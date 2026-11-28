@@ -78,6 +78,7 @@ const VFX_SHEET_META = {
   vfx_piercing_lance: { fw: 72, fh: 28, cols: 8, frames: 8 },
   vfx_poison_dart: { fw: 96, fh: 40, cols: 8, frames: 18 },
   vfx_electrified_aura: { fw: 48, fh: 56, cols: 8, frames: 14 },
+  vfx_magic_motes: { fw: 64, fh: 64, cols: 8, frames: 24 },
 };
 
 const PROJ_SHEET_MAP = {
@@ -913,12 +914,11 @@ export function renderFrame(ts) {
     ctx.ellipse(sx, sy, 18, 8, 0, 0, Math.PI * 2);
     ctx.fill();
     ctx.stroke();
-    for (let k = 0; k < 3; k++) {
-      const a = ts * 0.006 + (k * Math.PI * 2) / 3;
-      ctx.fillStyle = k === 0 ? "#c7d2fe" : "#38bdf8";
-      ctx.beginPath();
-      ctx.arc(sx + Math.cos(a) * 18, sy + Math.sin(a) * 8, 2.2, 0, Math.PI * 2);
-      ctx.fill();
+    if (assets.vfx_magic_motes) {
+      const mMeta = VFX_SHEET_META.vfx_magic_motes;
+      const mFrame = Math.floor((ts * 0.016) % mMeta.frames);
+      ctx.globalAlpha = fade * 0.9;
+      drawGridVfxFrame(ctx, assets.vfx_magic_motes, mMeta, mFrame, p.x * TILE_SIZE - 32, p.y * TILE_SIZE - 34 - pz, 64, 64);
     }
     ctx.restore();
   }
