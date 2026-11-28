@@ -434,9 +434,11 @@ export function damageEnemy(enemy, rawDmg, isCrit = false, sourceLabel = "strike
                       ? ITEMS.aged_cheese
                       : r < 0.88
                         ? ITEMS.fried_egg
-                        : r < 0.94
+                        : r < 0.92
                           ? ITEMS.hearty_pie
-                          : Math.random() < 0.65 ? ITEMS.copper_key : ITEMS.silver_key;
+                          : r < 0.96
+                            ? ITEMS.wax_candle
+                            : Math.random() < 0.60 ? ITEMS.copper_key : (Math.random() < 0.8 ? ITEMS.silver_key : ITEMS.golden_chalice);
           spawnGroundItem(drop, enemy.x, enemy.y);
           addFloat(enemy.x, enemy.y - 0.35, `Dropped ${drop.name}`, drop.grantGold ? "#facc15" : "#fde047");
           addLog(`${enemy.name} dropped ${drop.name} on the ground.`, "loot");

@@ -541,7 +541,9 @@ export function interactProp(prop) {
       ITEMS.health_potion,
       ITEMS.mana_potion,
       ITEMS.hearty_pie,
+      ITEMS.wax_candle,
       ITEMS.silver_key,
+      ITEMS.golden_chalice,
     ];
     const drop = Math.random() < 0.16
       ? chestConsumables[Math.floor(Math.random() * chestConsumables.length)]

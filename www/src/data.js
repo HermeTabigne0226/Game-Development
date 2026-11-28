@@ -2069,6 +2069,8 @@ export const ITEMS = {
   helm_warlord_horn: { id: "helm_warlord_horn", name: "Horned Warlord Helm", type: "armor", slot: "helmet", rarity: "legendary", icon: "assets/16x16 RPG Item Pack/Item__47.png", def: 12, maxHp: 32, atk: 5, crit: 5, desc: "+12 DEF, +32 Max HP, +5 ATK, +5% CRIT" },
   hat_scholar: { id: "hat_scholar", name: "Worn Scholar Hat", type: "armor", slot: "helmet", rarity: "common", reqClass: "mage", icon: "assets/16x16 RPG Item Pack/Item__52.png", def: 1, maxMp: 10, desc: "[Mage] +1 DEF, +10 Max MP" },
   hat_astral_witch: { id: "hat_astral_witch", name: "Astral Witch Hat", type: "armor", slot: "helmet", rarity: "rare", reqClass: "mage", icon: "assets/16x16 RPG Item Pack/Item__53.png", def: 3, maxMp: 18, atk: 4, desc: "[Mage] +3 DEF, +18 Max MP, +4 ATK" },
+  hat_halo_circlet: { id: "hat_halo_circlet", name: "Seraphic Halo Circlet", type: "armor", slot: "helmet", rarity: "unique", reqClass: "mage", icon: "assets/16x16 RPG Item Pack/Item__54.png", def: 5, maxMp: 28, atk: 7, crit: 4, desc: "[Mage] +5 DEF, +28 Max MP, +7 ATK, +4% CRIT" },
+  hat_shadow_hood: { id: "hat_shadow_hood", name: "Nightstalker Hood", type: "armor", slot: "helmet", rarity: "legendary", icon: "assets/16x16 RPG Item Pack/Item__55.png", def: 9, maxHp: 24, atk: 6, crit: 8, speed: 0.25, desc: "+9 DEF, +24 Max HP, +6 ATK, +8% CRIT, +0.25 Speed" },
 
   armor_leather_jerkin: { id: "armor_leather_jerkin", name: "Leather Jerkin", type: "armor", slot: "armor", rarity: "common", icon: "assets/16x16 RPG Item Pack/Item__56.png", def: 2, maxHp: 8, desc: "+2 DEF, +8 Max HP" },
   armor_steel_cuirass: { id: "armor_steel_cuirass", name: "Steel Cuirass", type: "armor", slot: "armor", rarity: "rare", icon: "assets/16x16 RPG Item Pack/Item__57.png", def: 6, maxHp: 18, desc: "+6 DEF, +18 Max HP" },
@@ -2114,6 +2116,48 @@ export const ITEMS = {
   tome_crimson_scroll: { id: "tome_crimson_scroll", name: "Crimson Arcane Scroll", type: "armor", slot: "subweapon", subType: "book", rarity: "rare", icon: "assets/16x16 RPG Item Pack/Item__37.png", atk: 5, maxMp: 14, crit: 3, desc: "+5 ATK, +14 Max MP, +3% CRIT" },
   tome_runed_parchment: { id: "tome_runed_parchment", name: "Runed Parchment Tome", type: "armor", slot: "subweapon", subType: "book", rarity: "unique", icon: "assets/16x16 RPG Item Pack/Item__38.png", atk: 9, maxMp: 22, crit: 6, desc: "+9 ATK, +22 Max MP, +6% CRIT" },
   tome_obsidian_tablet: { id: "tome_obsidian_tablet", name: "Obsidian Grimoire Tablet", type: "armor", slot: "subweapon", subType: "book", rarity: "legendary", icon: "assets/16x16 RPG Item Pack/Item__39.png", atk: 14, maxMp: 34, crit: 10, desc: "+14 ATK, +34 Max MP, +10% CRIT" },
+
+  dagger_iron: { id: "dagger_iron", name: "Iron Dirk", type: "weapon", slot: "weapon", weaponType: "melee", attackCd: 0.24, rarity: "common", icon: "assets/16x16 RPG Item Pack/Item__02.png", atk: 2, crit: 4, desc: "+2 ATK, +4% CRIT · Fast Melee" },
+  blade_scimitar: { id: "blade_scimitar", name: "Desert Scimitar", type: "weapon", slot: "weapon", weaponType: "melee", attackCd: 0.26, rarity: "rare", icon: "assets/16x16 RPG Item Pack/Item__03.png", atk: 8, crit: 7, desc: "+8 ATK, +7% CRIT · Fast Melee" },
+  blade_gold_fang: { id: "blade_gold_fang", name: "Gilded Fang Kukri", type: "weapon", slot: "weapon", weaponType: "melee", attackCd: 0.25, rarity: "unique", icon: "assets/16x16 RPG Item Pack/Item__04.png", atk: 13, crit: 11, speed: 0.2, desc: "+13 ATK, +11% CRIT, +0.2 Speed" },
+  sword_sunsteel: { id: "sword_sunsteel", name: "Sunsteel Longsword", type: "weapon", slot: "weapon", weaponType: "melee", attackCd: 0.27, rarity: "legendary", icon: "assets/16x16 RPG Item Pack/Item__01.png", atk: 19, crit: 14, maxHp: 18, desc: "+19 ATK, +14% CRIT, +18 Max HP" },
+
+  spear_ash: { id: "spear_ash", name: "Ashwood Spear", type: "weapon", slot: "weapon", weaponType: "melee", rarity: "common", icon: "assets/16x16 RPG Item Pack/Item__08.png", atk: 4, def: 1, desc: "+4 ATK, +1 DEF · Polearm" },
+  spear_crimson: { id: "spear_crimson", name: "Crimson Pennant Pike", type: "weapon", slot: "weapon", weaponType: "melee", rarity: "rare", icon: "assets/16x16 RPG Item Pack/Item__09.png", atk: 10, def: 3, crit: 4, desc: "+10 ATK, +3 DEF, +4% CRIT" },
+  spear_trident: { id: "spear_trident", name: "Stormcrest Trident", type: "weapon", slot: "weapon", weaponType: "melee", rarity: "unique", icon: "assets/16x16 RPG Item Pack/Item__10.png", atk: 15, def: 5, crit: 7, desc: "+15 ATK, +5 DEF, +7% CRIT" },
+  spear_halberd: { id: "spear_halberd", name: "Valkyrie Glaive", type: "weapon", slot: "weapon", weaponType: "melee", rarity: "legendary", icon: "assets/16x16 RPG Item Pack/Item__11.png", atk: 22, def: 7, crit: 10, maxHp: 16, desc: "+22 ATK, +7 DEF, +10% CRIT, +16 Max HP" },
+
+  axe_hatchet: { id: "axe_hatchet", name: "Woodsman Hatchet", type: "weapon", slot: "weapon", weaponType: "melee", rarity: "common", icon: "assets/16x16 RPG Item Pack/Item__12.png", atk: 4, maxHp: 4, desc: "+4 ATK, +4 Max HP" },
+  hammer_iron: { id: "hammer_iron", name: "Forged Warhammer", type: "weapon", slot: "weapon", weaponType: "melee", rarity: "rare", icon: "assets/16x16 RPG Item Pack/Item__13.png", atk: 10, def: 2, maxHp: 12, desc: "+10 ATK, +2 DEF, +12 Max HP" },
+  axe_battle: { id: "axe_battle", name: "Twin-Edge Battleaxe", type: "weapon", slot: "weapon", weaponType: "melee", rarity: "unique", icon: "assets/16x16 RPG Item Pack/Item__14.png", atk: 16, maxHp: 18, crit: 5, desc: "+16 ATK, +18 Max HP, +5% CRIT" },
+  axe_reaver: { id: "axe_reaver", name: "Crescent Reaver", type: "weapon", slot: "weapon", weaponType: "melee", rarity: "legendary", icon: "assets/16x16 RPG Item Pack/Item__15.png", atk: 23, maxHp: 28, crit: 8, desc: "+23 ATK, +28 Max HP, +8% CRIT" },
+
+  gauntlet_leather: { id: "gauntlet_leather", name: "Brawler Wraps", type: "armor", slot: "subweapon", subType: "shield", rarity: "common", icon: "assets/16x16 RPG Item Pack/Item__60.png", atk: 1, def: 1, desc: "+1 ATK, +1 DEF" },
+  gauntlet_hide: { id: "gauntlet_hide", name: "Studded Hide Gloves", type: "armor", slot: "subweapon", subType: "shield", rarity: "rare", icon: "assets/16x16 RPG Item Pack/Item__61.png", atk: 4, def: 4, maxHp: 10, desc: "+4 ATK, +4 DEF, +10 Max HP" },
+  gauntlet_steel: { id: "gauntlet_steel", name: "Steel War Gauntlets", type: "armor", slot: "subweapon", subType: "shield", rarity: "unique", icon: "assets/16x16 RPG Item Pack/Item__62.png", atk: 7, def: 7, maxHp: 16, crit: 4, desc: "+7 ATK, +7 DEF, +16 Max HP, +4% CRIT" },
+  gauntlet_obsidian: { id: "gauntlet_obsidian", name: "Obsidian Fistguards", type: "armor", slot: "subweapon", subType: "shield", rarity: "legendary", icon: "assets/16x16 RPG Item Pack/Item__63.png", atk: 11, def: 10, maxHp: 24, crit: 8, desc: "+11 ATK, +10 DEF, +24 Max HP, +8% CRIT" },
+
+  wax_candle: {
+    id: "wax_candle",
+    name: "Sanctuary Candle",
+    type: "consumable",
+    rarity: "uncommon",
+    icon: "assets/16x16 RPG Item Pack/Item__70.png",
+    healHp: 20,
+    healMp: 20,
+    price: 24,
+    desc: "Warm sanctuary light. Restores 20 HP & 20 MP.",
+  },
+  golden_chalice: {
+    id: "golden_chalice",
+    name: "Royal Golden Chalice",
+    type: "consumable",
+    rarity: "legendary",
+    icon: "assets/16x16 RPG Item Pack/Item__71.png",
+    grantGold: 85,
+    price: 85,
+    desc: "Converts into +85 Gold on pickup.",
+  },
 };
 
 const DROP_TABLES = {
