@@ -5,14 +5,18 @@ export const GAME_VERSION = "v.1.3.0.0 Beta";
 export const PATCH_NOTES = [
   {
     version: "v.1.3.0.0 Beta",
-    title: "Act IV Mirror Sanctum, New Act II Boss, Boss VFX & Stat Balance",
+    title: "Act IV Mirror Sanctum, Kaelen Boss, New Mage Skills & Item Overhaul",
+    icons: [
+      { src: "assets/generated/skill_pyro_beam.png", label: "Pyroclast Beam" },
+      { src: "assets/generated/skill_inferno_pillar.png", label: "Inferno Vortex" },
+      { src: "assets/generated/skill_glacial_blizzard.png", label: "Glacial Blizzard" },
+    ],
     notes: [
-      "Act IV — The Mirror Sanctum (Floors 13–16): Extended the campaign from 12 to 16 floors with 4 Crown Shards and Endless Abyss starting at Floor 17+.",
-      "New Act IV Boss — Mirror Champion: Mirrors your chosen Hero Class, appearance, and 4 equipped skills with tactical AI (kites/strafes at range as Archmage or Ranger, rushes and flanks as Gilded Knight).",
-      "New Act II Boss — Kaelen, Foundry Executioner: Replaces Sir Aurelius on Floor 8 with full animated sprite sheets and new skills: Executioner Dash (dash cleave + stun), Judgment Bladefall (3-target sword drop), Aegis Counter (+DEF & 35% Reflect), and Phase 2 Crimson Cross sweeps.",
-      "Boss VFX & Difficulty-Scaled AI Overhaul: Added animated sprite-sheet VFX to King Grak, Kaelen, Malakor, and Mirror Champion. Bosses now scale cooldowns, windups, dodge frequency, and Phase 2 Enrage thresholds (50% Normal / 55% Hard / 65% Nightmare) with CC diminishing returns and uninterruptible Nightmare skill channels.",
-      "Single-Player ATK, CRIT & DEF Rebalance (PvP Unchanged): Differentiated level-up growth per class (Knight: +1–2 DEF & +10 HP; Archmage: +6 MP & Arcane scaling; Ranger: +CRIT every 3rd level), lowered PvE CRIT cap to 55% (75% in PvP), tuned PvE basic-attack crits to 1.40x (skills remain primary burst), and raised Boss HP/DEF plus 18% basic-attack armor deflection.",
-      "Hero Passive System UI: Added clear Passive Skill, Growth Focus, and Dash Bonus breakdowns directly on Hero Selection cards and inside your Hero Profile sidebar.",
+      "Act IV — The Mirror Sanctum (Floors 13–16): Extended the campaign from 12 to 16 floors with 4 Crown Shards, Endless Abyss at Floor 17+, and the new Mirror Champion boss that mirrors your class and 4 equipped skills.",
+      "New Act II Boss — Kaelen, Foundry Executioner & Boss AI Overhaul: Replaces Sir Aurelius on Floor 8 with Executioner Dash, Judgment Bladefall, and Aegis Counter; bosses across all acts scale cooldowns, windups, and Phase 2 Enrage by difficulty.",
+      "New Mage Elemental Skill Set & Freeze-Encase: Added Pyroclast Beam (Slot 1, follows movement), Inferno Vortex (Slot 2), and Glacial Blizzard (Slot 3, freezes enemies inside cracking ice crystals), plus directional AoE targeting when no enemy is in sight.",
+      "Expanded Gear, Consumables & 3-Tier Vials: Added 4-tier rarity weapons, helmets, armor, boots, gauntlets, rings, necklaces, shields, and tomes; food drops & auto-gold keys/chalice; and Small/Medium/Large HP & MP vials (starting with Small Vials, with Shrines awarding random vial sizes).",
+      "Single-Player ATK, CRIT & DEF Rebalance (PvP Unchanged): Differentiated class level-up growth, lowered PvE CRIT cap to 55% (1.40x basic-attack crits), and raised Boss HP/DEF with 18% basic-attack armor deflection.",
     ],
   },
   {
