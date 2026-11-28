@@ -425,20 +425,24 @@ export function damageEnemy(enemy, rawDmg, isCrit = false, sourceLabel = "strike
             : r < 0.38
               ? ITEMS.small_mana_potion
               : r < 0.48
-                ? ITEMS.large_health_potion
+                ? ITEMS.medium_health_potion
                 : r < 0.56
-                  ? ITEMS.large_mana_potion
-                  : r < 0.68
-                    ? ITEMS.green_apple
-                    : r < 0.78
-                      ? ITEMS.aged_cheese
-                      : r < 0.88
-                        ? ITEMS.fried_egg
-                        : r < 0.92
-                          ? ITEMS.hearty_pie
-                          : r < 0.96
-                            ? ITEMS.wax_candle
-                            : Math.random() < 0.60 ? ITEMS.copper_key : (Math.random() < 0.8 ? ITEMS.silver_key : ITEMS.golden_chalice);
+                  ? ITEMS.medium_mana_potion
+                  : r < 0.61
+                    ? ITEMS.health_potion
+                    : r < 0.65
+                      ? ITEMS.mana_potion
+                      : r < 0.75
+                        ? ITEMS.green_apple
+                        : r < 0.83
+                          ? ITEMS.aged_cheese
+                          : r < 0.90
+                            ? ITEMS.fried_egg
+                            : r < 0.94
+                              ? ITEMS.hearty_pie
+                              : r < 0.97
+                                ? ITEMS.wax_candle
+                                : Math.random() < 0.60 ? ITEMS.copper_key : (Math.random() < 0.8 ? ITEMS.silver_key : ITEMS.golden_chalice);
           spawnGroundItem(drop, enemy.x, enemy.y);
           addFloat(enemy.x, enemy.y - 0.35, `Dropped ${drop.name}`, drop.grantGold ? "#facc15" : "#fde047");
           addLog(`${enemy.name} dropped ${drop.name} on the ground.`, "loot");

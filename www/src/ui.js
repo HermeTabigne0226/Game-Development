@@ -577,8 +577,12 @@ export function updateUI() {
     eqEl.appendChild(setSummary);
   }
 
-  const hpCount = p.inventory.find((i) => i.id === "health_potion")?.qty || 0;
-  const mpCount = p.inventory.find((i) => i.id === "mana_potion")?.qty || 0;
+  const hpCount = p.inventory
+    .filter((i) => i.id === "health_potion" || i.id === "medium_health_potion" || i.id === "small_health_potion")
+    .reduce((sum, i) => sum + (i.qty || 1), 0);
+  const mpCount = p.inventory
+    .filter((i) => i.id === "mana_potion" || i.id === "medium_mana_potion" || i.id === "small_mana_potion")
+    .reduce((sum, i) => sum + (i.qty || 1), 0);
   document.getElementById("quick-hp-count").textContent = hpCount;
   document.getElementById("quick-mp-count").textContent = mpCount;
 

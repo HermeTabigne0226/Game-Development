@@ -86,8 +86,8 @@ export function createNewRun(heroName, difficultyId, loadout = DEFAULT_LOADOUT, 
   const maxMp = 20 + arc * 6 + cls.bonusMp;
 
   const inventory = [
-    { ...ITEMS.health_potion, qty: 1 + prov },
-    { ...ITEMS.mana_potion, qty: 1 },
+    { ...ITEMS.small_health_potion, qty: 1 + prov },
+    { ...ITEMS.small_mana_potion, qty: 1 },
   ];
 
   const startWeapon = ITEMS[cls.startWeapon] ? { ...ITEMS[cls.startWeapon] } : { ...ITEMS.iron_sword };
@@ -134,7 +134,7 @@ export function createNewRun(heroName, difficultyId, loadout = DEFAULT_LOADOUT, 
     xpNext: 20,
     skillPoints: 1 + (sfScholar >= 2 ? 1 : 0),
     skillRanks: Object.fromEntries(SPELLS.map((s) => [s.id, 0])),
-    shortcuts: ["health_potion", "mana_potion", null, null],
+    shortcuts: ["small_health_potion", "small_mana_potion", null, null],
     hp: maxHp,
     maxHp,
     mp: maxMp,
@@ -536,8 +536,10 @@ export function interactProp(prop) {
     p.gold += gold;
     const chestConsumables = [
       ITEMS.scroll_smite,
-      ITEMS.large_health_potion,
-      ITEMS.large_mana_potion,
+      ITEMS.small_health_potion,
+      ITEMS.small_mana_potion,
+      ITEMS.medium_health_potion,
+      ITEMS.medium_mana_potion,
       ITEMS.health_potion,
       ITEMS.mana_potion,
       ITEMS.hearty_pie,

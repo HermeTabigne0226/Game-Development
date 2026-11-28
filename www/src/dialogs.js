@@ -137,7 +137,12 @@ export function useInventoryItem(index) {
 
 export function quickPotion(id) {
   if (!runtime.state) return;
-  const idx = runtime.state.player.inventory.findIndex((i) => i.id === id);
+  const inv = runtime.state.player.inventory;
+  const hpIds = ["small_health_potion", "medium_health_potion", "health_potion"];
+  const mpIds = ["small_mana_potion", "medium_mana_potion", "mana_potion"];
+  const candidates = id.includes("health") ? hpIds : id.includes("mana") ? mpIds : [id];
+  let idx = inv.findIndex((i) => i.id === id);
+  if (idx < 0) idx = inv.findIndex((i) => candidates.includes(i.id));
   if (idx >= 0) useInventoryItem(idx);
   else addLog("None left in your satchel!", "info");
 }
@@ -1038,14 +1043,23 @@ export function openShrineDialog(prop) {
       const p = s.player;
       const stats = getPlayerStats();
       if (choice.cost) p.gold -= choice.cost;
+      const rollRandomVial = () => {
+        const sizeRoll = Math.random();
+        const isHp = Math.random() < 0.5;
+        if (sizeRoll < 0.5) return isHp ? ITEMS.small_health_potion : ITEMS.small_mana_potion;
+        if (sizeRoll < 0.85) return isHp ? ITEMS.medium_health_potion : ITEMS.medium_mana_potion;
+        return isHp ? ITEMS.health_potion : ITEMS.mana_potion;
+      };
       if (choice.effect === "shrine_blood_atk") {
         const hpCost = Math.max(1, Math.floor(p.hp * 0.25));
         p.hp = Math.max(1, p.hp - hpCost);
         p.baseAtk += 3;
         p.baseCrit += 4;
+        const vial = rollRandomVial();
+        giveOrDropItem(vial, p.x, p.y, { requireLeave: true });
         sfx.ultSlam();
         addFloat(p.x, p.y - 0.4, "+3 ATK +4% CRIT!", "#ef4444");
-        addLog(`Offered ${hpCost} HP at the Altar (+3 ATK, +4% CRIT).`, "story");
+        addLog(`Offered ${hpCost} HP at the Altar (+3 ATK, +4% CRIT) & received ${vial.name}.`, "story");
         prop.used = true;
       } else if (choice.effect === "shrine_skill_pt") {
         p.skillPoints = (p.skillPoints || 0) + 1;
@@ -1058,17 +1072,21 @@ export function openShrineDialog(prop) {
         p.maxMp += 8;
         p.hp = stats.maxHp;
         p.mp = stats.maxMp + 8;
+        const vial = rollRandomVial();
+        giveOrDropItem(vial, p.x, p.y, { requireLeave: true });
         sfx.heal();
-        addFloat(p.x, p.y - 0.4, "+8 MAX MP · FULL HEAL", "#38bdf8");
-        addLog("Drank Starlight: Full HP/MP and +8 Max MP!", "heal");
+        addFloat(p.x, p.y - 0.4, `+8 MAX MP · ${vial.name}`, "#38bdf8");
+        addLog(`Drank Starlight: Full HP/MP, +8 Max MP & received ${vial.name}!`, "heal");
         prop.used = true;
       } else if (choice.effect === "shrine_aegis_def") {
         p.baseDef += 3;
         p.maxHp += 12;
         p.hp = Math.min(getPlayerStats().maxHp, p.hp + 12);
+        const vial = rollRandomVial();
+        giveOrDropItem(vial, p.x, p.y, { requireLeave: true });
         sfx.heal();
-        addFloat(p.x, p.y - 0.4, "+3 DEF · +12 MAX HP!", "#facc15");
-        addLog("Shrine of Aegis blessed your armor (+3 DEF, +12 Max HP)!", "loot");
+        addFloat(p.x, p.y - 0.4, `+3 DEF · ${vial.name}!`, "#facc15");
+        addLog(`Shrine of Aegis blessed your armor (+3 DEF, +12 Max HP) & granted ${vial.name}!`, "loot");
         prop.used = true;
       } else if (choice.effect === "shrine_dash_mp") {
         p.dashMpDiscount = Math.min(3, (p.dashMpDiscount || 0) + 1);

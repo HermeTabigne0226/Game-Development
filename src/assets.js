@@ -215,6 +215,11 @@ export async function loadAllAssets(onProgress = null) {
     vfx_magic_motes: "assets/generated/vfx_skills/magic_motes.png",
   };
 
+  for (let i = 0; i < 72; i++) {
+    const itemPath = `assets/16x16 RPG Item Pack/Item__${String(i).padStart(2, "0")}.png`;
+    manifest[itemPath] = itemPath;
+  }
+
   const list = Object.entries(manifest);
   let loaded = 0;
   const total = list.length;
