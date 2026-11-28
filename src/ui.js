@@ -401,14 +401,25 @@ export function updateUI() {
   }
   const passiveCard = document.getElementById("hero-passive-card");
   if (passiveCard) {
-    const passiveIcon = `assets/generated/hero_icons/passive_${cls.id === "gilded" ? "gilded" : cls.id === "ranger" ? "ranger" : "mage"}.png`;
+    const clsKey = cls.id === "gilded" ? "gilded" : cls.id === "ranger" ? "ranger" : "mage";
+    const passiveIcon = `assets/generated/hero_icons/passive_${clsKey}.png`;
+    const dashIcon = `assets/generated/hero_icons/dash_${clsKey}.png`;
     passiveCard.innerHTML = `
-      <div class="hero-passive-head">
-        <img src="${passiveIcon}" alt="" class="hero-passive-icon" />
-        <div class="hero-passive-title">Passive &middot; ${cls.passiveName}</div>
+      <div class="hero-passive-block">
+        <div class="hero-passive-head">
+          <img src="${passiveIcon}" alt="" class="hero-passive-icon" />
+          <div class="hero-passive-title">Passive &middot; ${cls.passiveName}</div>
+        </div>
+        <div class="hero-passive-desc">${cls.passiveDesc}</div>
+        ${cls.growthDesc ? `<div class="hero-passive-growth">${cls.growthDesc}</div>` : ""}
       </div>
-      <div class="hero-passive-desc">${cls.passiveDesc}</div>
-      ${cls.growthDesc ? `<div class="hero-passive-growth">${cls.growthDesc}</div>` : ""}
+      <div class="hero-passive-block hero-dash-block">
+        <div class="hero-passive-head">
+          <img src="${dashIcon}" alt="" class="hero-passive-icon" />
+          <div class="hero-passive-title dash-title">Dash &middot; ${cls.dashName}</div>
+        </div>
+        <div class="hero-passive-desc">${cls.dashDesc}</div>
+      </div>
     `;
   }
   document.getElementById("act-subtitle").textContent = `Floor ${s.floor} — ${s.level.act.name}`;
@@ -473,6 +484,17 @@ export function updateUI() {
 
   const eqEl = document.getElementById("equipment-slots");
   eqEl.innerHTML = "";
+  const eqIsRanger = p.heroClass === "ranger";
+  const eqIsMage = p.heroClass === "mage";
+  const eqSilMap = {
+    helmet: "helmet",
+    necklace: "necklace",
+    armor: "armor",
+    ring: "ring",
+    boots: "boots",
+    weapon: eqIsRanger ? "bow" : eqIsMage ? "staff" : "sword",
+    subweapon: eqIsRanger ? "quiver" : eqIsMage ? "tome" : "shield",
+  };
   const slotOrder = ["helmet", "necklace", "weapon", "armor", "subweapon", "ring", "boots"];
   for (const slot of slotOrder) {
     const item = p.equipment?.[slot] || null;
@@ -484,13 +506,13 @@ export function updateUI() {
       const rInfo = getRarityInfo(item);
       row.style.borderLeft = `3px solid ${rInfo.color}`;
       row.style.cursor = "pointer";
-      row.innerHTML += `<img src="${item.icon}" class="pixel-icon" alt="" /><span style="color:${rInfo.color}">${item.name}</span>`;
-      row.title = `[${rInfo.label}] ${item.desc} — Click to Unequip or Delete`;
+      row.innerHTML += `<span class="equip-item-wrap"><img src="${item.icon}" class="pixel-icon" alt="" /><span style="color:${rInfo.color}">${item.name}</span></span>`;
+      row.title = `[${rInfo.label}] ${item.name} — Click to Unequip or Delete`;
       row.addEventListener("click", () => {
         if (uiHooks.openEquippedActionDialog) uiHooks.openEquippedActionDialog(slot);
       });
     } else {
-      row.innerHTML += `<span style="color:var(--muted)">Empty</span>`;
+      row.innerHTML += `<span class="equip-empty-text">Empty</span><img src="assets/generated/slot_silhouettes/${eqSilMap[slot]}.png" class="equip-slot-sil" alt="" />`;
     }
     eqEl.appendChild(row);
   }

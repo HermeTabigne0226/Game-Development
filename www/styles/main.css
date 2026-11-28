@@ -634,112 +634,214 @@ body[data-btn-size="big"] {
   }
   #panel-stats.mobile-open {
     display: grid;
-    grid-template-columns: minmax(0, 1.06fr) minmax(0, 0.94fr);
-    grid-template-rows: auto auto auto minmax(0, 1fr);
-    align-content: start;
-    gap: clamp(4px, 1vh, 8px) clamp(8px, 1.4vw, 14px);
-    padding: clamp(6px, 1.2vh, 12px) clamp(8px, 1.6vw, 14px);
-    inset: clamp(4px, 1vh, 10px);
+    grid-template-columns: minmax(0, 1.06fr) minmax(0, 1fr) minmax(0, 0.86fr);
+    grid-template-rows: auto auto minmax(0, 1fr);
+    align-items: stretch;
+    gap: clamp(5px, 1vh, 9px) clamp(8px, 1.3vw, 14px);
+    padding: clamp(6px, 1.2vh, 12px) clamp(10px, 1.8vw, 18px);
+    inset: 0;
+    overflow: hidden;
+    background: rgba(8, 12, 22, 0.56);
+    backdrop-filter: blur(2px);
+    border: none;
+    box-shadow: none;
+    font-family: ui-monospace, "Cascadia Mono", "Consolas", "Courier New", monospace;
   }
   #panel-stats.mobile-open .mobile-drawer-head {
     grid-column: 1 / -1;
-    padding-bottom: clamp(4px, 0.8vh, 8px);
-    font-size: clamp(0.8rem, 2vh, 0.96rem);
+    padding-bottom: 0;
+    border-bottom: none;
+    font-size: clamp(0.82rem, 2.1vh, 1.02rem);
+  }
+  #panel-stats.mobile-open .mobile-drawer-head strong {
+    display: inline-flex;
+    align-items: center;
+    padding: clamp(3px, 0.6vh, 6px) clamp(10px, 1.4vw, 14px);
+    border-radius: 7px;
+    background-color: #121828;
+    border: 2px solid #ca8a04;
+    box-shadow: inset 0 0 0 2px #090b12, 0 4px 12px rgba(0, 0, 0, 0.6);
+    color: #facc15;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+  }
+  #panel-stats.mobile-open #btn-close-stats {
+    border-radius: 7px;
+    background: linear-gradient(180deg, #5c222a, #331318);
+    border: 2px solid #a83a46;
+    color: #fecdd3;
   }
   #panel-stats.mobile-open .mobile-drawer-head .btn {
-    padding: clamp(3px, 0.6vh, 6px) clamp(7px, 1.2vw, 11px);
-    font-size: clamp(0.66rem, 1.6vh, 0.78rem);
+    padding: clamp(3px, 0.6vh, 6px) clamp(8px, 1.2vw, 12px);
+    font-size: clamp(0.64rem, 1.55vh, 0.78rem);
+    font-family: ui-monospace, "Cascadia Mono", "Consolas", "Courier New", monospace;
+    text-transform: uppercase;
+  }
+  #panel-stats.mobile-open .hero-card,
+  #panel-stats.mobile-open .equip-section,
+  #panel-stats.mobile-open .shards-section,
+  #panel-stats.mobile-open .relics-section {
+    border-radius: 9px;
+    background-color: #101522;
+    background-image:
+      linear-gradient(rgba(250, 204, 21, 0.03) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(250, 204, 21, 0.03) 1px, transparent 1px);
+    background-size: 8px 8px;
+    border: 2px solid #475569;
+    box-shadow: inset 0 0 0 2px #090b12, inset 0 0 0 3px rgba(148, 163, 184, 0.14), 0 10px 26px rgba(0, 0, 0, 0.6);
+    padding: clamp(6px, 1vh, 10px) clamp(8px, 1.2vw, 12px);
+    min-height: 0;
   }
   #panel-stats.mobile-open .hero-card {
     grid-column: 1;
-    grid-row: 2 / 5;
+    grid-row: 2 / 4;
     display: flex;
     flex-direction: column;
-    gap: clamp(4px, 0.8vh, 7px);
-    min-height: 0;
+    gap: clamp(3px, 0.6vh, 6px);
+    overflow: hidden;
   }
   #panel-stats.mobile-open .hero-header {
     gap: clamp(6px, 1vw, 10px);
   }
   #panel-stats.mobile-open #hero-portrait {
-    width: clamp(34px, 6.2vh, 50px);
-    height: clamp(34px, 6.2vh, 50px);
+    width: clamp(32px, 5.8vh, 46px);
+    height: clamp(32px, 5.8vh, 46px);
   }
   #panel-stats.mobile-open #hero-name {
-    font-size: clamp(0.82rem, 2.1vh, 1.02rem);
+    font-size: clamp(0.78rem, 1.9vh, 0.96rem);
     margin: 0;
   }
   #panel-stats.mobile-open .hero-class {
-    font-size: clamp(0.64rem, 1.6vh, 0.78rem);
+    font-size: clamp(0.6rem, 1.45vh, 0.74rem);
     margin: 0;
   }
   #panel-stats.mobile-open .bars {
-    gap: clamp(3px, 0.55vh, 5px);
+    gap: clamp(2px, 0.45vh, 4px);
   }
   #panel-stats.mobile-open .bar-label {
-    font-size: clamp(0.62rem, 1.5vh, 0.74rem);
+    font-size: clamp(0.58rem, 1.4vh, 0.72rem);
   }
   #panel-stats.mobile-open .bar-track {
-    height: clamp(5px, 0.9vh, 7px);
+    height: clamp(4px, 0.8vh, 6px);
   }
   #panel-stats.mobile-open .stat-grid {
     grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: clamp(3px, 0.6vw, 6px);
+    gap: clamp(3px, 0.5vw, 5px);
   }
   #panel-stats.mobile-open .stat-pill {
-    padding: clamp(3px, 0.6vh, 5px) clamp(4px, 0.7vw, 7px);
-    font-size: clamp(0.62rem, 1.5vh, 0.76rem);
+    padding: clamp(2px, 0.5vh, 4px) clamp(3px, 0.5vw, 6px);
+    font-size: clamp(0.58rem, 1.4vh, 0.72rem);
+    flex-direction: column;
+    align-items: center;
+    gap: 1px;
   }
   #panel-stats.mobile-open .hero-passive-card {
     margin-top: 0;
-    padding: clamp(4px, 0.8vh, 7px) clamp(6px, 1vw, 9px);
+    padding: clamp(4px, 0.7vh, 6px) clamp(6px, 0.9vw, 8px);
+    gap: clamp(3px, 0.6vh, 5px);
+    flex: 1;
+    min-height: 0;
+    justify-content: space-evenly;
+    overflow: hidden;
+  }
+  .hero-passive-block {
+    display: flex;
+    flex-direction: column;
     gap: 2px;
   }
+  .hero-dash-block {
+    padding-top: clamp(3px, 0.5vh, 5px);
+    border-top: 1px solid rgba(56, 189, 248, 0.22);
+  }
+  .hero-passive-title.dash-title {
+    color: #38bdf8;
+  }
   #panel-stats.mobile-open .hero-passive-icon {
-    width: clamp(16px, 2.8vh, 22px);
-    height: clamp(16px, 2.8vh, 22px);
+    width: clamp(14px, 2.5vh, 20px);
+    height: clamp(14px, 2.5vh, 20px);
   }
   #panel-stats.mobile-open .hero-passive-title {
-    font-size: clamp(0.64rem, 1.6vh, 0.75rem);
+    font-size: clamp(0.58rem, 1.4vh, 0.7rem);
   }
   #panel-stats.mobile-open .hero-passive-desc,
   #panel-stats.mobile-open .hero-passive-growth {
-    font-size: clamp(0.58rem, 1.4vh, 0.7rem);
-    line-height: 1.22;
+    font-size: clamp(0.54rem, 1.25vh, 0.66rem);
+    line-height: 1.2;
   }
   #panel-stats.mobile-open .equip-section {
     grid-column: 2;
-    grid-row: 2;
+    grid-row: 2 / 4;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
   }
   #panel-stats.mobile-open .shards-section {
-    grid-column: 2;
-    grid-row: 3;
+    grid-column: 3;
+    grid-row: 2;
   }
-  #panel-stats.mobile-open .relics-section {
-    grid-column: 2;
-    grid-row: 4;
-    min-height: 0;
-    overflow-y: auto;
-  }
-  #panel-stats.mobile-open section h3 {
-    font-size: clamp(0.64rem, 1.55vh, 0.76rem);
-    margin: 0 0 clamp(3px, 0.55vh, 5px);
-  }
-  #panel-stats.mobile-open .equip-grid {
+  #panel-stats.mobile-open .crown-shards {
+    display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: clamp(3px, 0.6vh, 6px);
-  }
-  #panel-stats.mobile-open .equip-slot {
-    padding: clamp(3px, 0.6vh, 6px) clamp(5px, 0.8vw, 8px);
-    font-size: clamp(0.6rem, 1.45vh, 0.72rem);
+    gap: clamp(4px, 0.8vh, 7px);
   }
   #panel-stats.mobile-open .shard-slot {
-    padding: clamp(3px, 0.55vh, 5px) 0;
-    font-size: clamp(0.62rem, 1.5vh, 0.74rem);
+    padding: clamp(5px, 1.1vh, 10px) 0;
+    font-size: clamp(0.72rem, 1.8vh, 0.92rem);
+    font-weight: 800;
+  }
+  #panel-stats.mobile-open .relics-section {
+    grid-column: 3;
+    grid-row: 3;
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+    overflow: hidden;
+  }
+  #panel-stats.mobile-open section h3 {
+    font-size: clamp(0.6rem, 1.45vh, 0.74rem);
+    margin: 0 0 clamp(4px, 0.7vh, 6px);
+    text-align: center;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+  }
+  #panel-stats.mobile-open .equip-grid {
+    flex: 1;
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: clamp(3px, 0.55vh, 5px);
+    align-content: stretch;
+  }
+  #panel-stats.mobile-open .equip-slot {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+    padding: clamp(3px, 0.6vh, 6px) clamp(6px, 0.9vw, 9px);
+    font-size: clamp(0.58rem, 1.38vh, 0.7rem);
+  }
+  .equip-item-wrap {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    min-width: 0;
+  }
+  .equip-empty-text {
+    color: var(--muted);
+  }
+  .equip-slot-sil {
+    width: clamp(14px, 2.6vh, 20px);
+    height: clamp(14px, 2.6vh, 20px);
+    object-fit: contain;
+    opacity: 0.45;
+    flex-shrink: 0;
   }
   #panel-stats.mobile-open .relics-list {
-    font-size: clamp(0.6rem, 1.45vh, 0.72rem);
-    gap: clamp(3px, 0.5vh, 5px);
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    padding-right: 3px;
+    font-size: clamp(0.56rem, 1.32vh, 0.68rem);
+    gap: clamp(3px, 0.55vh, 5px);
   }
   #panel-bag.mobile-open {
     display: grid;
