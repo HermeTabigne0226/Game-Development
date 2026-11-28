@@ -841,9 +841,12 @@ body[data-btn-size="big"] {
     image-rendering: pixelated;
     object-fit: contain;
   }
-  .paperdoll-slot .pd-svg-silhouette {
-    color: #94a3b8;
-    opacity: 0.62;
+  .paperdoll-slot .pd-img-silhouette {
+    width: clamp(24px, 5.4vh, 36px);
+    height: clamp(24px, 5.4vh, 36px);
+    object-fit: contain;
+    image-rendering: auto;
+    opacity: 0.72;
     pointer-events: none;
   }
   .paperdoll-slot .pd-label {

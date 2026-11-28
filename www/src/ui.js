@@ -502,19 +502,6 @@ export function updateUI() {
     const isMage = p.heroClass === "mage";
     const weaponType = isRanger ? "bow" : isMage ? "staff" : "sword";
     const subType = isRanger ? "quiver" : isMage ? "tome" : "shield";
-    const silhouetteSvgs = {
-      helmet: `<svg viewBox="0 0 24 24" class="pd-svg-silhouette" aria-hidden="true"><path d="M12 3c-4 0-7 3-7 7v7l3 2v-5h2v2h4v-2h2v5l3-2v-7c0-4-3-7-7-7zm-4.5 8.5c0-1.4 1.3-2.5 3-2.5v3.5h-3v-1zm6 1V9c1.7 0 3 1.1 3 2.5v1h-3z" fill="currentColor"/></svg>`,
-      necklace: `<svg viewBox="0 0 24 24" class="pd-svg-silhouette" aria-hidden="true"><path d="M12 4c-4.4 0-8 2.8-8 6.2 0 2.7 2.2 5 5.4 5.8l.6-1.9C7.6 13.5 6 12 6 10.2 6 7.8 8.7 6 12 6s6 1.8 6 4.2c0 1.8-1.6 3.3-4 3.9l.6 1.9c3.2-.8 5.4-3.1 5.4-5.8C20 6.8 16.4 4 12 4z" fill="currentColor"/><path d="M12 13l3.5 3.5L12 20l-3.5-3.5z" fill="currentColor"/></svg>`,
-      armor: `<svg viewBox="0 0 24 24" class="pd-svg-silhouette" aria-hidden="true"><path d="M8 4l-5 3 2 4 2-1v9h10v-9l2 1 2-4-5-3-2 2a3 3 0 0 1-4 0L8 4z" fill="currentColor"/></svg>`,
-      boots: `<svg viewBox="0 0 24 24" class="pd-svg-silhouette" aria-hidden="true"><path d="M6 5h5v7l3 1.5V16H5v-2.5L6 12V5zm7 2h5v7l3 1.5V18h-9v-2.5L13 14V7z" fill="currentColor"/></svg>`,
-      ring: `<svg viewBox="0 0 24 24" class="pd-svg-silhouette" aria-hidden="true"><path d="M12 3l3 2.5L13.5 8h-3L9 5.5 12 3zm0 5.5A5.5 5.5 0 1 0 17.5 14 5.5 5.5 0 0 0 12 8.5zm0 2.5a3 3 0 1 1-3 3 3 3 0 0 1 3-3z" fill="currentColor"/></svg>`,
-      sword: `<svg viewBox="0 0 24 24" class="pd-svg-silhouette" aria-hidden="true"><path d="M19 3l-2 6-7 7 2 2-1.5 1.5-2-2-2.5 2.5-1.5-1.5 2.5-2.5-2-2L6.5 12.5l2 2 7-7L19 3z" fill="currentColor"/></svg>`,
-      shield: `<svg viewBox="0 0 24 24" class="pd-svg-silhouette" aria-hidden="true"><path d="M12 3L5 6v5.5c0 4.5 3 8.2 7 9.5 4-1.3 7-5 7-9.5V6l-7-3z" fill="currentColor"/></svg>`,
-      bow: `<svg viewBox="0 0 24 24" class="pd-svg-silhouette" aria-hidden="true"><path d="M16.5 3.5c-2.5 2-4 5-4 8.5s1.5 6.5 4 8.5l-1.5 1.5c-3-2.5-4.8-6-4.8-10s1.8-7.5 4.8-10l1.5 1.5zM16 5v14h-1.2V5H16zM4 11h13v2H4v-2z" fill="currentColor"/></svg>`,
-      quiver: `<svg viewBox="0 0 24 24" class="pd-svg-silhouette" aria-hidden="true"><path d="M9 4l2 2-1 2 4 11H8L7 8l2-4zm4-1l2 2-1 3 1 1-1.5 1L12 6l1-3zm3 2l2 2-1.5 3L15 9l1-4z" fill="currentColor"/></svg>`,
-      staff: `<svg viewBox="0 0 24 24" class="pd-svg-silhouette" aria-hidden="true"><path d="M16.5 3a3.5 3.5 0 0 0-2.6 5.8L4.5 18.2l1.4 1.4 9.4-9.4A3.5 3.5 0 1 0 16.5 3z" fill="currentColor"/></svg>`,
-      tome: `<svg viewBox="0 0 24 24" class="pd-svg-silhouette" aria-hidden="true"><path d="M6 4h11a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2zm1 3v10h9V7H7zm2 2h5v2H9V9zm0 4h5v1.5H9V13z" fill="currentColor"/></svg>`,
-    };
     const layout = [
       { slot: null },
       { slot: "helmet", label: "Head", sil: "helmet" },
@@ -546,7 +533,7 @@ export function updateUI() {
           if (uiHooks.openEquippedActionDialog) uiHooks.openEquippedActionDialog(cell.slot);
         });
       } else {
-        box.innerHTML = `${silhouetteSvgs[cell.sil] || ""}<span class="pd-empty">${cell.label}</span>`;
+        box.innerHTML = `<img src="assets/generated/slot_silhouettes/${cell.sil}.png" class="pd-img-silhouette" alt="" /><span class="pd-empty">${cell.label}</span>`;
         box.title = `${cell.label} (Empty)`;
       }
       paperdollEl.appendChild(box);
