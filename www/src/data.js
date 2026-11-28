@@ -2419,7 +2419,7 @@ export const SHRINE_ENCOUNTERS = {
     choices: [
       { label: "Blood Offering", desc: "Offer 25% Current HP -> +3 ATK & +4% CRIT", icon: "assets/generated/skill_tempest_cleave.jpg", effect: "shrine_blood_atk" },
       { label: "Claim Relic", desc: "Offer 35 Gold -> +1 Random Relic", icon: "spritecook-inventory-icons/ring.png", effect: "shrine_relic", cost: 35 },
-      { label: "Leave Untouched", desc: "Exit without altering the altar", icon: "assets/generated/vfx/shrine_depleted.png", effect: "none" },
+      { label: "Leave Untouched", desc: "Exit without altering the altar", icon: "assets/generated/npc_icons/shrine_leave.png", effect: "none" },
     ],
   },
   sanctum: {
@@ -2440,9 +2440,9 @@ export const SHRINE_ENCOUNTERS = {
     role: "Ancient Shrine",
     desc: "A consecrated golden orb shields the sanctum, radiating bastion fortitude.",
     choices: [
-      { label: "Claim Ward Blessing", desc: "+3 DEF & +12 Max HP", icon: "assets/generated/skill_aegis_bulwark.jpg", effect: "shrine_aegis_def" },
-      { label: "Sacred Protection", desc: "+1 Random Relic (30 Gold)", icon: "spritecook-inventory-icons/ring.png", effect: "shrine_relic", cost: 30 },
-      { label: "Leave Untouched", desc: "Exit without altering the altar", icon: "assets/generated/vfx/shrine_depleted.png", effect: "none" },
+      { label: "Claim Ward Blessing", desc: "+3 DEF & +12 Max HP", icon: "assets/generated/npc_icons/aegis_ward_blessing.png", effect: "shrine_aegis_def" },
+      { label: "Sacred Protection", desc: "+1 Random Relic (30 Gold)", icon: "assets/generated/npc_icons/aegis_sacred_protection.png", effect: "shrine_relic", cost: 30 },
+      { label: "Leave Untouched", desc: "Exit without altering the altar", icon: "assets/generated/npc_icons/shrine_leave.png", effect: "none" },
     ],
   },
 };
