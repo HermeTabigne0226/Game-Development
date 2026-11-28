@@ -38,9 +38,10 @@ const VFX_SHEET_META = {
   vfx_holy_lance: { fw: 72, fh: 28, cols: 8, frames: 8 },
   vfx_magic_missile: { fw: 156, fh: 60, cols: 8, frames: 28 },
   vfx_arcane_burst: { fw: 72, fh: 72, cols: 8, frames: 20 },
-  vfx_pyro_beam: { fw: 250, fh: 130, cols: 8, frames: 8 },
-  vfx_inferno_pillar: { fw: 108, fh: 185, cols: 8, frames: 8 },
-  vfx_glacial_blizzard: { fw: 166, fh: 130, cols: 8, frames: 8 },
+  vfx_pyro_beam: { fw: 128, fh: 48, cols: 8, frames: 16 },
+  vfx_inferno_pillar: { fw: 48, fh: 80, cols: 8, frames: 16 },
+  vfx_glacial_blizzard: { fw: 80, fh: 56, cols: 8, frames: 16 },
+  vfx_freeze_encase: { fw: 56, fh: 64, cols: 8, frames: 20 },
   vfx_fire_explosion: { fw: 64, fh: 64, cols: 4, frames: 16 },
   vfx_void_rift: { fw: 64, fh: 94, cols: 8, frames: 24 },
   vfx_storm_field: { fw: 124, fh: 129, cols: 8, frames: 24 },
@@ -742,7 +743,24 @@ export function renderFrame(ts) {
 
     if ((e.frozenTimer || 0) > 0) {
       ctx.save();
-      if (assets.vfx_frozen_crystal) {
+      if (assets.vfx_freeze_encase) {
+        const fMeta = VFX_SHEET_META.vfx_freeze_encase;
+        const fMax = Math.max(e.frozenMaxTimer || e.frozenTimer || 1.6, e.frozenTimer);
+        const fProg = Math.max(0, Math.min(0.999, 1 - e.frozenTimer / fMax));
+        let fIdx = 8;
+        if (fProg < 0.18) {
+          fIdx = Math.min(5, Math.floor((fProg / 0.18) * 6));
+        } else if (fProg < 0.72) {
+          fIdx = 6 + (Math.floor(ts * 0.008) % 6);
+        } else {
+          fIdx = Math.min(fMeta.frames - 1, 12 + Math.floor(((fProg - 0.72) / 0.28) * 8));
+        }
+        ctx.imageSmoothingEnabled = false;
+        ctx.globalAlpha = e.frozenTimer < 0.18 ? Math.max(0.5, e.frozenTimer / 0.18) : 0.94;
+        const fW = size * 1.25;
+        const fH = fW * (fMeta.fh / fMeta.fw);
+        drawGridVfxFrame(ctx, assets.vfx_freeze_encase, fMeta, fIdx, cx - fW / 2, cy - fH * 0.62 - ez, fW, fH);
+      } else if (assets.vfx_frozen_crystal) {
         ctx.imageSmoothingEnabled = false;
         ctx.globalAlpha = e.frozenTimer < 0.3 ? Math.max(0.45, e.frozenTimer / 0.3) : 0.92;
         const fz = size * 1.18;
@@ -926,11 +944,23 @@ export function renderFrame(ts) {
     ctx.restore();
   }
 
-  if ((p.frozenTimer || 0) > 0 && assets.vfx_frozen_crystal) {
+  if ((p.frozenTimer || 0) > 0 && (assets.vfx_freeze_encase || assets.vfx_frozen_crystal)) {
     ctx.save();
     ctx.imageSmoothingEnabled = false;
-    ctx.globalAlpha = 0.88;
-    ctx.drawImage(assets.vfx_frozen_crystal, p.x * TILE_SIZE - 22, p.y * TILE_SIZE - 22 - pz, 44, 44);
+    ctx.globalAlpha = 0.92;
+    if (assets.vfx_freeze_encase) {
+      const fMeta = VFX_SHEET_META.vfx_freeze_encase;
+      const fMax = Math.max(p.frozenMaxTimer || p.frozenTimer || 1.6, p.frozenTimer);
+      const fProg = Math.max(0, Math.min(0.999, 1 - p.frozenTimer / fMax));
+      const fIdx = fProg < 0.18
+        ? Math.min(5, Math.floor((fProg / 0.18) * 6))
+        : fProg < 0.72
+          ? 6 + (Math.floor(ts * 0.008) % 6)
+          : Math.min(fMeta.frames - 1, 12 + Math.floor(((fProg - 0.72) / 0.28) * 8));
+      drawGridVfxFrame(ctx, assets.vfx_freeze_encase, fMeta, fIdx, p.x * TILE_SIZE - 22, p.y * TILE_SIZE - 30 - pz, 44, 50);
+    } else {
+      ctx.drawImage(assets.vfx_frozen_crystal, p.x * TILE_SIZE - 22, p.y * TILE_SIZE - 22 - pz, 44, 44);
+    }
     ctx.restore();
   }
 
@@ -1320,7 +1350,8 @@ export function renderFrame(ts) {
       if (!sheet || !meta) continue;
       const maxL = Math.max(0.01, va.maxLife || 0.5);
       const t = Math.max(0, Math.min(0.999, 1 - va.life / maxL));
-      const frameIdx = Math.min(meta.frames - 1, Math.floor(t * meta.frames));
+      const tLoop = (va.loops && va.loops > 1) ? ((t * va.loops) % 1) : t;
+      const frameIdx = Math.min(meta.frames - 1, Math.floor(tLoop * meta.frames));
       const sc = (va.scaleStart || 1) + ((va.scaleEnd || 1) - (va.scaleStart || 1)) * t;
       const dw = (va.sizePx || 64) * sc;
       const dh = meta.fw === meta.fh ? dw : dw * (meta.fh / meta.fw);

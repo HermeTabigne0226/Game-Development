@@ -308,6 +308,10 @@ export function damageEnemy(enemy, rawDmg, isCrit = false, sourceLabel = "strike
   enemy.hurtTimer = 0.16;
   enemy.kbX += knockX;
   enemy.kbY += knockY;
+  if (options.freezeDur && enemy.hp > 0) {
+    enemy.frozenTimer = Math.max(enemy.frozenTimer || 0, options.freezeDur);
+    enemy.frozenMaxTimer = Math.max(enemy.frozenMaxTimer || 0, enemy.frozenTimer);
+  }
   s.shake = Math.max(s.shake, isCrit ? 5 : 2.5);
   if (isCrit) {
     s.hitstop = Math.max(s.hitstop, 0.03);
@@ -963,10 +967,10 @@ export function castSpell(spellId) {
     }
     const endX = p.x + dirX * endDist;
     const endY = p.y + dirY * endDist;
-    const beamPx = Math.max(112, Math.round(endDist * TILE_SIZE));
-    spawnVfxAnim(p.x + dirX * 0.3, p.y + dirY * 0.3, "vfx_pyro_beam", beamPx, 0.48, { angle, anchorX: 0, anchorY: 0.5 });
+    const beamPx = Math.max(128, Math.round(endDist * TILE_SIZE));
+    spawnVfxAnim(p.x + dirX * 0.25, p.y + dirY * 0.25, "vfx_pyro_beam", beamPx, 2.0, { angle, anchorX: 0, anchorY: 0.5, loops: 2 });
     spawnBurst(endX, endY, "#fb923c", 16, 1.2);
-    if (s.isPvp) broadcastPvpAction({ kind: "vfx", x: p.x + dirX * 0.3, y: p.y + dirY * 0.3, sheetKey: "vfx_pyro_beam", sizePx: beamPx, duration: 0.48, angle, anchorX: 0, anchorY: 0.5 });
+    if (s.isPvp) broadcastPvpAction({ kind: "vfx", x: p.x + dirX * 0.25, y: p.y + dirY * 0.25, sheetKey: "vfx_pyro_beam", sizePx: beamPx, duration: 2.0, angle, anchorX: 0, anchorY: 0.5, loops: 2 });
     s.shake = Math.max(s.shake, 5.0);
 
     const dmg = Math.round(stats.atk * spell.mults[rIdx]) + (spell.flats?.[rIdx] || 0);
@@ -987,12 +991,12 @@ export function castSpell(spellId) {
     const rad = spell.radius || 2.3;
     const dmg = Math.round(stats.atk * spell.mults[rIdx]) + (spell.flats?.[rIdx] || 0);
     const vfxW = Math.round(rad * TILE_SIZE * 1.45);
-    spawnVfxAnim(tx, ty + 0.25, "vfx_inferno_pillar", vfxW, 0.72, { anchorX: 0.5, anchorY: 0.88 });
+    spawnVfxAnim(tx, ty + 0.25, "vfx_inferno_pillar", vfxW, 2.0, { anchorX: 0.5, anchorY: 0.88, loops: 2 });
     spawnRing(tx, ty, rad * TILE_SIZE, "#ef4444", 0.42);
     spawnBurst(tx, ty, "#fb923c", 18, 1.3);
     s.shake = Math.max(s.shake, 5.5);
     if (s.isPvp) {
-      broadcastPvpAction({ kind: "vfx", x: tx, y: ty + 0.25, sheetKey: "vfx_inferno_pillar", sizePx: vfxW, duration: 0.72, anchorX: 0.5, anchorY: 0.88 });
+      broadcastPvpAction({ kind: "vfx", x: tx, y: ty + 0.25, sheetKey: "vfx_inferno_pillar", sizePx: vfxW, duration: 2.0, anchorX: 0.5, anchorY: 0.88, loops: 2 });
       broadcastPvpAction({ kind: "ring", x: tx, y: ty, radPx: rad * TILE_SIZE, color: "#ef4444", dur: 0.42 });
     }
     for (const e of [...s.level.enemies]) {
@@ -1015,13 +1019,13 @@ export function castSpell(spellId) {
     const dmg = Math.round(stats.atk * spell.mults[rIdx]) + (spell.flats?.[rIdx] || 0);
     const freezeDur = spell.freezes?.[rIdx] || 1.6;
     const chillDur = spell.chills?.[rIdx] || 3.0;
-    const vfxSize = Math.round(rad * TILE_SIZE * 2.0);
-    spawnVfxAnim(tx, ty, "vfx_glacial_blizzard", vfxSize, 0.78, { anchorX: 0.5, anchorY: 0.65 });
+    const vfxSize = Math.round(rad * TILE_SIZE * 2.1);
+    spawnVfxAnim(tx, ty, "vfx_glacial_blizzard", vfxSize, 2.2, { anchorX: 0.5, anchorY: 0.72, loops: 2 });
     spawnRing(tx, ty, rad * TILE_SIZE, "#38bdf8", 0.45);
     spawnBurst(tx, ty, "#bae6fd", 18, 1.25);
     s.shake = Math.max(s.shake, 4.5);
     if (s.isPvp) {
-      broadcastPvpAction({ kind: "vfx", x: tx, y: ty, sheetKey: "vfx_glacial_blizzard", sizePx: vfxSize, duration: 0.78, anchorX: 0.5, anchorY: 0.65 });
+      broadcastPvpAction({ kind: "vfx", x: tx, y: ty, sheetKey: "vfx_glacial_blizzard", sizePx: vfxSize, duration: 2.2, anchorX: 0.5, anchorY: 0.72, loops: 2 });
       broadcastPvpAction({ kind: "ring", x: tx, y: ty, radPx: rad * TILE_SIZE, color: "#38bdf8", dur: 0.45 });
     }
     for (const e of [...s.level.enemies]) {
