@@ -1020,6 +1020,11 @@ export function castSpell(spellId) {
         const ang = Math.atan2(e.y - ty, e.x - tx);
         damageEnemy(e, dmg, false, spell.name, Math.cos(ang) * 3.2, Math.sin(ang) * 3.2, { isSkill: true, isAoe: true, canInterrupt: true });
         spawnBurst(e.x, e.y, "#f97316", 10, 0.9);
+        if (e.hp > 0) {
+          e.infernoBurnTimer = 3.0;
+          e.infernoBurnTick = 0.5;
+          e.infernoBurnCap = Math.max(2, Math.round(dmg * 0.12));
+        }
       }
     }
     return;

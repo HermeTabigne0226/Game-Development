@@ -289,6 +289,20 @@ export function updateEnemiesAndBosses(dt) {
       }
     }
 
+    // Inferno Vortex burn: 1.25% of current HP every 0.5s for 3s
+    if ((e.infernoBurnTimer || 0) > 0) {
+      e.infernoBurnTimer = Math.max(0, e.infernoBurnTimer - dt);
+      e.infernoBurnTick = (e.infernoBurnTick || 0) - dt;
+      if (e.infernoBurnTick <= 0) {
+        e.infernoBurnTick = 0.5;
+        let burn = Math.max(1, Math.ceil(Math.max(0, e.hp) * 0.0125));
+        if (e.isBoss) burn = Math.min(burn, e.infernoBurnCap || burn);
+        spawnBurst(e.x, e.y, "#f97316", 3, 0.6);
+        damageEnemy(e, burn, false, "Inferno Burn", 0, 0, { noOnHit: true, isAoe: true });
+        if (e.hp <= 0) continue;
+      }
+    }
+
     const chillFactor = e.chilled > 0 ? 0.5 : 1;
     if (e.defBuffTimer > 0) {
       e.defBuffTimer = Math.max(0, e.defBuffTimer - dt);
