@@ -968,17 +968,18 @@ export function castSpell(spellId) {
     const endX = p.x + dirX * endDist;
     const endY = p.y + dirY * endDist;
     const beamPx = Math.max(128, Math.round(endDist * TILE_SIZE));
-    spawnVfxAnim(p.x + dirX * 0.25, p.y + dirY * 0.25, "vfx_pyro_beam", beamPx, 2.0, {
+    const handOffsetY = -10;
+    spawnVfxAnim(p.x + dirX * 0.3, p.y + dirY * 0.3, "vfx_pyro_beam", beamPx, 2.0, {
       angle,
-      anchorX: 0,
-      anchorY: 0.5,
+      anchorX: 0.05,
+      anchorY: 0.67,
       loops: 2,
       followTarget: p,
-      offsetX: dirX * 0.25 * TILE_SIZE,
-      offsetY: dirY * 0.25 * TILE_SIZE,
+      offsetX: dirX * 0.3 * TILE_SIZE,
+      offsetY: dirY * 0.3 * TILE_SIZE + handOffsetY,
     });
     spawnBurst(endX, endY, "#fb923c", 16, 1.2);
-    if (s.isPvp) broadcastPvpAction({ kind: "vfx", x: p.x + dirX * 0.25, y: p.y + dirY * 0.25, sheetKey: "vfx_pyro_beam", sizePx: beamPx, duration: 2.0, angle, anchorX: 0, anchorY: 0.5, loops: 2 });
+    if (s.isPvp) broadcastPvpAction({ kind: "vfx", x: p.x + dirX * 0.3, y: p.y + dirY * 0.3 - 0.31, sheetKey: "vfx_pyro_beam", sizePx: beamPx, duration: 2.0, angle, anchorX: 0.05, anchorY: 0.67, loops: 2 });
     s.shake = Math.max(s.shake, 5.0);
 
     const dmg = Math.round(stats.atk * spell.mults[rIdx]) + (spell.flats?.[rIdx] || 0);
