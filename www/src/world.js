@@ -1324,8 +1324,8 @@ export function updateSimulation(dt) {
       my /= len;
       p.aimAngle = touchAim.active ? touchAim.angle : Math.atan2(my, mx);
       p.facingLeft = touchAim.active ? Math.cos(touchAim.angle) < 0 : (mx < -0.1 ? true : mx > 0.1 ? false : p.facingLeft);
-      p.vx = mx * stats.moveSpeed;
-      p.vy = my * stats.moveSpeed;
+      p.vx = mx * stats.moveSpeed * ((p.slowTimer || 0) > 0 ? 0.6 : 1);
+      p.vy = my * stats.moveSpeed * ((p.slowTimer || 0) > 0 ? 0.6 : 1);
       moveWithSlide(p, p.vx * dt, p.vy * dt, 0.28);
       if (p.animTimer <= 0) p.anim = "walk";
       p.stepTimer += dt;
@@ -1816,6 +1816,7 @@ export function updateSimulation(dt) {
   }
 
   // Glacial Blizzard zones (ultimate): >1s inside => freeze + damage once, then 3s slow
+  if ((p.slowTimer || 0) > 0) p.slowTimer = Math.max(0, p.slowTimer - dt);
   if (Array.isArray(s.blizzardZones) && s.blizzardZones.length) {
     for (let zi = s.blizzardZones.length - 1; zi >= 0; zi--) {
       const bz = s.blizzardZones[zi];
@@ -1832,7 +1833,7 @@ export function updateSimulation(dt) {
           bz.done.add(e.uid);
           e.chilled = Math.max(e.chilled || 0, bz.chillDur + bz.freezeDur);
           spawnBurst(e.x, e.y, "#bae6fd", 12, 1.1);
-          damageEnemy(e, bz.dmg, false, bz.name, 0, 0, { isSkill: true, isAoe: true, freezeDur: bz.freezeDur, canInterrupt: true });
+          damageEnemy(e, bz.dmg, false, bz.name, 0, 0, { isSkill: true, isAoe: true, freezeDur: bz.freezeDur, chillDur: bz.chillDur, canInterrupt: true });
         }
       }
       if (bz.timer <= 0) s.blizzardZones.splice(zi, 1);

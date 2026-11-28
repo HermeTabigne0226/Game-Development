@@ -280,6 +280,7 @@ export function damageEnemy(enemy, rawDmg, isCrit = false, sourceLabel = "strike
       knockY,
       stunDur: options.stunDur || 0,
       freezeDur: options.freezeDur || 0,
+      chillDur: options.chillDur || 0,
       sunderDur: options.sunderDur || 0,
       isSkill: Boolean(options.isSkill),
       isRanged: Boolean(options.isRanged || options.isAoe || p.heroClass !== "gilded"),

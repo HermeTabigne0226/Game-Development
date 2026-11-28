@@ -1263,6 +1263,18 @@ export function updatePvpFrame(dt) {
     opp.y += (opp.targetY - opp.y) * Math.min(1, dt * 16);
     if (opp.hurtTimer > 0) opp.hurtTimer = Math.max(0, opp.hurtTimer - dt);
     if (opp.chilled > 0) opp.chilled = Math.max(0, opp.chilled - dt);
+    // Inferno Vortex burn on the rival: 1.25% current HP every 0.5s for 3s
+    if ((opp.infernoBurnTimer || 0) > 0 && opp.hp > 0 && !s.pvpRoundEnded) {
+      opp.infernoBurnTimer = Math.max(0, opp.infernoBurnTimer - dt);
+      opp.infernoBurnTick = (opp.infernoBurnTick || 0) - dt;
+      if (opp.infernoBurnTick <= 0) {
+        opp.infernoBurnTick = 0.5;
+        const burnDmg = Math.max(1, Math.ceil(opp.hp * 0.0125));
+        spawnBurst(opp.x, opp.y, "#f97316", 3, 0.6);
+        addFloat(opp.x, opp.y, `${burnDmg}`, "#fb923c");
+        sendPvpHit({ dmg: burnDmg, isCrit: false, source: "Inferno Burn", knockX: 0, knockY: 0, stunDur: 0, freezeDur: 0, chillDur: 0, sunderDur: 0, isSkill: true, isRanged: true });
+      }
+    }
     if (opp.sunderTimer > 0) opp.sunderTimer = Math.max(0, opp.sunderTimer - dt);
     if (opp.frozenTimer > 0) opp.frozenTimer = Math.max(0, opp.frozenTimer - dt);
     if (opp.stunTimer > 0) opp.stunTimer = Math.max(0, opp.stunTimer - dt);
@@ -1521,6 +1533,7 @@ function applyRemoteOpponentAction(msg) {
       flipX: Boolean(act.flipX),
       anchorX: act.anchorX ?? 0.5,
       anchorY: act.anchorY ?? 0.5,
+      loops: act.loops || 1,
     };
     spawnVfxAnim(act.x, act.y, act.sheetKey, act.sizePx || 88, act.duration ?? act.dur ?? 0.45, opts);
   } else if (act.kind === "pyro_beam") {
@@ -1760,6 +1773,7 @@ function applyIncomingPvpHit(msg) {
   p.pvpLastIFrameTs = wallNow;
   if (msg.stunDur) p.stunTimer = Math.max(p.stunTimer || 0, Number(msg.stunDur));
   if (msg.freezeDur) p.frozenTimer = Math.max(p.frozenTimer || 0, Number(msg.freezeDur));
+  if (msg.chillDur) p.slowTimer = Math.max(p.slowTimer || 0, Number(msg.chillDur));
   if (msg.sunderDur) p.sunderTimer = Math.max(p.sunderTimer || 0, Number(msg.sunderDur));
   p.kbX += Number(msg.knockX) || 0;
   p.kbY += Number(msg.knockY) || 0;

@@ -663,6 +663,7 @@ function handleClientMessage(client, msg) {
       knockY: clampNum(msg.knockY, -8, 8, 0),
       stunDur: clampNum(msg.stunDur, 0, 1.8, 0),
       freezeDur: clampNum(msg.freezeDur, 0, 2.2, 0),
+      chillDur: clampNum(msg.chillDur, 0, 4.0, 0),
       sunderDur: clampNum(msg.sunderDur, 0, 4.0, 0),
       isSkill: Boolean(msg.isSkill),
       isRanged: Boolean(msg.isRanged),
