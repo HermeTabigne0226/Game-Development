@@ -534,8 +534,17 @@ export function interactProp(prop) {
     sfx.loot();
     const gold = 12 + s.floor * 5;
     p.gold += gold;
-    const drop = Math.random() < 0.14
-      ? (Math.random() < 0.45 ? ITEMS.scroll_smite : Math.random() < 0.5 ? ITEMS.health_potion : ITEMS.mana_potion)
+    const chestConsumables = [
+      ITEMS.scroll_smite,
+      ITEMS.large_health_potion,
+      ITEMS.large_mana_potion,
+      ITEMS.health_potion,
+      ITEMS.mana_potion,
+      ITEMS.hearty_pie,
+      ITEMS.silver_key,
+    ];
+    const drop = Math.random() < 0.16
+      ? chestConsumables[Math.floor(Math.random() * chestConsumables.length)]
       : rollEquipmentByFloor(s.floor, "chest");
     const rInfo = getRarityInfo(drop);
     spawnBurst(prop.x + 0.5, prop.y + 0.5, rInfo.color, 14);

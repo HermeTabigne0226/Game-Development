@@ -76,14 +76,29 @@ export function getAimAngle() {
 /** Find nearest visible enemy in range, or fall back to directional ground point before walls. */
 function findVisibleTargetPos(p, angle, maxRange, fallbackDist = Math.min(3.8, maxRange * 0.72)) {
   const s = runtime.state;
+  const dirX = Math.cos(angle);
+  const dirY = Math.sin(angle);
+  const useCursor = !touchAim.active && mouse.inside && mouse.x !== null && mouse.y !== null;
   let bestEnemy = null;
-  let bestDist = maxRange + 0.4;
+  let bestScore = Infinity;
   for (const e of s.level.enemies) {
     if (e.isBoss && !s.bossFightStarted) continue;
     if (!s.level.visible[Math.floor(e.y)]?.[Math.floor(e.x)]) continue;
-    const d = Math.hypot(e.x - p.x, e.y - p.y);
-    if (d <= bestDist) {
-      bestDist = d;
+    const dx = e.x - p.x;
+    const dy = e.y - p.y;
+    const d = Math.hypot(dx, dy);
+    if (d > maxRange + 0.4) continue;
+    let score = d;
+    if (useCursor) {
+      const cursorDist = Math.hypot(e.x - mouse.x, e.y - mouse.y);
+      if (cursorDist <= 2.4) score = cursorDist * 0.5;
+      else score = d + 3.0;
+    } else if (d > 0.1) {
+      const dot = (dx / d) * dirX + (dy / d) * dirY;
+      if (dot < 0.2) score = d + 3.5;
+    }
+    if (score < bestScore) {
+      bestScore = score;
       bestEnemy = e;
     }
   }
@@ -91,8 +106,6 @@ function findVisibleTargetPos(p, angle, maxRange, fallbackDist = Math.min(3.8, m
     p.facingLeft = bestEnemy.x < p.x;
     return { tx: bestEnemy.x, ty: bestEnemy.y, target: bestEnemy };
   }
-  const dirX = Math.cos(angle);
-  const dirY = Math.sin(angle);
   let dist = 0.8;
   for (let step = 0.3; step <= fallbackDist; step += 0.3) {
     if (canOccupy(p.x + dirX * step, p.y + dirY * step, 0.25)) dist = step;
@@ -405,10 +418,27 @@ export function damageEnemy(enemy, rawDmg, isCrit = false, sourceLabel = "strike
           spawnGroundItem(drop, enemy.x, enemy.y);
           addFloat(enemy.x, enemy.y - 0.35, `Dropped ${drop.name}`, rInfo.color);
           addLog(`${enemy.name} dropped [${rInfo.label}] ${drop.name}.`, "loot");
-        } else if (mobRoll < 0.30) {
-          const drop = Math.random() < 0.55 ? ITEMS.health_potion : Math.random() < 0.5 ? ITEMS.mana_potion : ITEMS.bread;
+        } else if (mobRoll < 0.32) {
+          const r = Math.random();
+          const drop = r < 0.22
+            ? ITEMS.small_health_potion
+            : r < 0.38
+              ? ITEMS.small_mana_potion
+              : r < 0.48
+                ? ITEMS.large_health_potion
+                : r < 0.56
+                  ? ITEMS.large_mana_potion
+                  : r < 0.68
+                    ? ITEMS.green_apple
+                    : r < 0.78
+                      ? ITEMS.aged_cheese
+                      : r < 0.88
+                        ? ITEMS.fried_egg
+                        : r < 0.94
+                          ? ITEMS.hearty_pie
+                          : Math.random() < 0.65 ? ITEMS.copper_key : ITEMS.silver_key;
           spawnGroundItem(drop, enemy.x, enemy.y);
-          addFloat(enemy.x, enemy.y - 0.35, `Dropped ${drop.name}`, "#fde047");
+          addFloat(enemy.x, enemy.y - 0.35, `Dropped ${drop.name}`, drop.grantGold ? "#facc15" : "#fde047");
           addLog(`${enemy.name} dropped ${drop.name} on the ground.`, "loot");
         }
       }

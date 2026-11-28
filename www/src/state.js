@@ -514,6 +514,15 @@ export function moveWithSlide(entity, dx, dy, radius) {
 }
 
 export function addItemToInventory(itemTpl, qty = itemTpl?.qty || 1, { silentFull = false } = {}) {
+  if (itemTpl?.grantGold) {
+    const goldGain = itemTpl.grantGold * qty;
+    const p = runtime.state.player;
+    p.gold += goldGain;
+    addFloat(p.x, p.y, `+${goldGain} GOLD`, "#fde047");
+    addLog(`Found ${itemTpl.name}: converted into +${goldGain} Gold!`, "loot");
+    runtime.uiDirty = true;
+    return true;
+  }
   const inv = runtime.state.player.inventory;
   const maxInv = getMaxInventory();
   if (itemTpl.type === "consumable") {

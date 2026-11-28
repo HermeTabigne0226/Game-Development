@@ -88,6 +88,13 @@ export function useInventoryItem(index) {
       spawnBurst(p.x, p.y, "#fde047", 14);
       addLog(`Read ${item.name}: permanently gained +${item.buffAtk} ATK!`, "loot");
     }
+    if (item.grantGold) {
+      p.gold += item.grantGold;
+      sfx.loot();
+      addFloat(p.x, p.y, `+${item.grantGold} GOLD`, "#fde047");
+      spawnBurst(p.x, p.y, "#fde047", 12);
+      addLog(`Used ${item.name}: gained +${item.grantGold} Gold!`, "loot");
+    }
     item.qty -= 1;
     if (item.qty <= 0) inv.splice(index, 1);
     runtime.uiDirty = true;
