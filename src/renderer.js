@@ -655,12 +655,17 @@ export function renderFrame(ts) {
       const dw = (va.sizePx || 64) * sc;
       const dh = meta.fw === meta.fh ? dw : dw * (meta.fh / meta.fw);
       const fade = va.life < 0.08 ? va.life / 0.08 : 1;
-      const vx = va.followTarget ? va.followTarget.x * TILE_SIZE + (va.offsetX || 0) : va.x;
-      const vy = va.followTarget ? va.followTarget.y * TILE_SIZE + (va.offsetY || 0) : va.y;
+      const liveAng = va.followAim && va.followTarget ? getAimAngle() : va.angle;
+      const vx = va.followTarget
+        ? va.followTarget.x * TILE_SIZE + (va.followAim ? Math.cos(liveAng) * 0.3 * TILE_SIZE : (va.offsetX || 0))
+        : va.x;
+      const vy = va.followTarget
+        ? va.followTarget.y * TILE_SIZE + (va.followAim ? Math.sin(liveAng) * 0.3 * TILE_SIZE - 10 : (va.offsetY || 0))
+        : va.y;
       ctx.save();
       ctx.globalAlpha = Math.max(0, Math.min(1, (va.alpha ?? 1) * fade));
       ctx.translate(vx, vy);
-      if (va.angle) ctx.rotate(va.angle);
+      if (liveAng) ctx.rotate(liveAng);
       if (va.flipX) ctx.scale(-1, 1);
       drawGridVfxFrame(
         ctx,

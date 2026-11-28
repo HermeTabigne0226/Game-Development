@@ -1,5 +1,5 @@
 import { sfx } from "./audio.js";
-import { combatHooks, damageEnemy, hurtPlayer, performMeleeAttack, stunPlayer, unlockCodex } from "./combat.js";
+import { combatHooks, damageEnemy, getAimAngle, hurtPlayer, performMeleeAttack, stunPlayer, unlockCodex } from "./combat.js";
 import { DEFAULT_LOADOUT, ELITE_AFFIXES, HERO_CLASSES, ITEMS, NPC_ENCOUNTERS, RELICS, SHRINE_ENCOUNTERS, SPELLS, rollEquipmentByFloor } from "./data.js";
 import { MAP_H, MAP_W, TILE, computeFOV, createScaledEnemy, generateFloor } from "./dungeon.js";
 import { checkBossSpotted, revealBossRoom, startBossMatch, updateEnemiesAndBosses } from "./enemyAI.js";
@@ -1775,6 +1775,40 @@ export function updateSimulation(dt) {
       }
       if (z.timer <= 0) s.frostZones.splice(i, 1);
     }
+  }
+
+  // Pyroclast Beam: sustained flamethrower that re-aims with live direction
+  if (p.pyroBeam) {
+    const pb = p.pyroBeam;
+    pb.timer -= dt;
+    pb.tickTimer -= dt;
+    if ((p.stunTimer || 0) > 0 || (p.frozenTimer || 0) > 0 || p.hp <= 0) {
+      if (pb.vfx) pb.vfx.life = 0;
+      pb.timer = 0;
+    }
+    if (pb.timer > 0 && pb.tickTimer <= 0) {
+      pb.tickTimer = pb.tickInterval;
+      const ang = getAimAngle();
+      const bx = Math.cos(ang);
+      const by = Math.sin(ang);
+      let endDist = pb.range;
+      for (let d = 0.25; d <= pb.range; d += 0.25) {
+        const tx = Math.floor(p.x + bx * d);
+        const ty = Math.floor(p.y + by * d);
+        if (tx < 0 || ty < 0 || tx >= MAP_W || ty >= MAP_H || s.level.grid[ty][tx] === TILE.WALL) {
+          endDist = Math.max(1.0, d - 0.1);
+          break;
+        }
+      }
+      const ex = p.x + bx * endDist;
+      const ey = p.y + by * endDist;
+      for (const e of [...s.level.enemies]) {
+        if (distPointToSegment(e.x, e.y, p.x, p.y, ex, ey) <= 0.78) {
+          damageEnemy(e, pb.tickDmg, false, pb.name, bx * 0.8, by * 0.8, { isSkill: true, pierce: true, isAoe: true, noOnHit: true });
+        }
+      }
+    }
+    if (pb.timer <= 0) p.pyroBeam = null;
   }
 
   // Siege Barrage Arrow Storms

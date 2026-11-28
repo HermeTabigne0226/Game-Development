@@ -975,20 +975,26 @@ export function castSpell(spellId) {
       anchorY: 0.67,
       loops: 2,
       followTarget: p,
+      followAim: true,
       offsetX: dirX * 0.3 * TILE_SIZE,
       offsetY: dirY * 0.3 * TILE_SIZE + handOffsetY,
     });
+    const beamVfx = s.vfxAnims[s.vfxAnims.length - 1];
     spawnBurst(endX, endY, "#fb923c", 16, 1.2);
     if (s.isPvp) broadcastPvpAction({ kind: "vfx", x: p.x + dirX * 0.3, y: p.y + dirY * 0.3 - 0.31, sheetKey: "vfx_pyro_beam", sizePx: beamPx, duration: 2.0, angle, anchorX: 0.05, anchorY: 0.67, loops: 2 });
     s.shake = Math.max(s.shake, 5.0);
 
     const dmg = Math.round(stats.atk * spell.mults[rIdx]) + (spell.flats?.[rIdx] || 0);
-    for (const e of [...s.level.enemies]) {
-      if (distPointToSegment(e.x, e.y, p.x, p.y, endX, endY) <= 0.78) {
-        damageEnemy(e, dmg, false, spell.name, dirX * 3.2, dirY * 3.2, { isSkill: true, pierce: true, canInterrupt: true });
-        spawnBurst(e.x, e.y, "#f97316", 12, 1.0);
-      }
-    }
+    // Sustained flamethrower: re-aims with the caster's live direction for 2s (ticks every 0.25s)
+    p.pyroBeam = {
+      timer: 2.0,
+      tickInterval: 0.25,
+      tickTimer: 0,
+      range: maxRange,
+      tickDmg: Math.max(1, Math.round(dmg * 0.2)),
+      name: spell.name,
+      vfx: beamVfx,
+    };
     return;
   }
 
