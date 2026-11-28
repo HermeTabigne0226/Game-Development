@@ -1523,6 +1523,17 @@ function applyRemoteOpponentAction(msg) {
       anchorY: act.anchorY ?? 0.5,
     };
     spawnVfxAnim(act.x, act.y, act.sheetKey, act.sizePx || 88, act.duration ?? act.dur ?? 0.45, opts);
+  } else if (act.kind === "pyro_beam") {
+    if (opp) {
+      spawnVfxAnim(opp.x, opp.y, "vfx_pyro_beam", act.sizePx || 128, act.duration || 2.0, {
+        anchorX: 0.05,
+        anchorY: 0.67,
+        loops: 2,
+        followTarget: opp,
+        followAim: true,
+      });
+      sfx.smite();
+    }
   } else if (act.kind === "decal") {
     spawnGroundDecal(act.x, act.y, act.sheetKey, act.sizePx || 84, act.duration || 0.5, act.opts || {});
   } else if (act.kind === "ring") {

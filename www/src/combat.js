@@ -981,7 +981,7 @@ export function castSpell(spellId) {
     });
     const beamVfx = s.vfxAnims[s.vfxAnims.length - 1];
     spawnBurst(endX, endY, "#fb923c", 16, 1.2);
-    if (s.isPvp) broadcastPvpAction({ kind: "vfx", x: p.x + dirX * 0.3, y: p.y + dirY * 0.3 - 0.31, sheetKey: "vfx_pyro_beam", sizePx: beamPx, duration: 2.0, angle, anchorX: 0.05, anchorY: 0.67, loops: 2 });
+    if (s.isPvp) broadcastPvpAction({ kind: "pyro_beam", sizePx: beamPx, duration: 2.0 });
     s.shake = Math.max(s.shake, 5.0);
 
     const dmg = Math.round(stats.atk * spell.mults[rIdx]) + (spell.flats?.[rIdx] || 0);
@@ -991,7 +991,7 @@ export function castSpell(spellId) {
       tickInterval: 0.25,
       tickTimer: 0,
       range: maxRange,
-      tickDmg: Math.max(1, Math.round(dmg * 0.2)),
+      tickDmg: Math.max(1, Math.round(dmg * 0.12)),
       name: spell.name,
       vfx: beamVfx,
     };

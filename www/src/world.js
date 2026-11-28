@@ -1804,7 +1804,11 @@ export function updateSimulation(dt) {
       const ey = p.y + by * endDist;
       for (const e of [...s.level.enemies]) {
         if (distPointToSegment(e.x, e.y, p.x, p.y, ex, ey) <= 0.78) {
-          damageEnemy(e, pb.tickDmg, false, pb.name, bx * 0.8, by * 0.8, { isSkill: true, pierce: true, isAoe: true, noOnHit: true });
+          // Burn: extra 1.5% of the target's current HP per tick (capped on bosses)
+          let burn = Math.max(1, Math.ceil(Math.max(0, e.hp) * 0.015));
+          if (e.isBoss) burn = Math.min(burn, Math.max(1, Math.round(pb.tickDmg * 1.5)));
+          damageEnemy(e, pb.tickDmg + burn, false, pb.name, bx * 0.8, by * 0.8, { isSkill: true, pierce: true, isAoe: true, noOnHit: true });
+          spawnBurst(e.x, e.y, "#f97316", 4, 0.7);
         }
       }
     }

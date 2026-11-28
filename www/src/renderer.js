@@ -655,7 +655,9 @@ export function renderFrame(ts) {
       const dw = (va.sizePx || 64) * sc;
       const dh = meta.fw === meta.fh ? dw : dw * (meta.fh / meta.fw);
       const fade = va.life < 0.08 ? va.life / 0.08 : 1;
-      const liveAng = va.followAim && va.followTarget ? getAimAngle() : va.angle;
+      const liveAng = va.followAim && va.followTarget
+        ? (va.followTarget === p ? getAimAngle() : (va.followTarget.aimAngle || 0))
+        : va.angle;
       const vx = va.followTarget
         ? va.followTarget.x * TILE_SIZE + (va.followAim ? Math.cos(liveAng) * 0.3 * TILE_SIZE : (va.offsetX || 0))
         : va.x;
