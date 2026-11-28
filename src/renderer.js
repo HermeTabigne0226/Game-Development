@@ -900,12 +900,26 @@ export function renderFrame(ts) {
   );
   ctx.restore();
 
-  if ((p.manaShieldTimer || 0) > 0 && assets.vfx_mana_shield) {
-    const meta = VFX_SHEET_META.vfx_mana_shield;
-    const mFrame = Math.floor(ts / 55) % meta.frames;
+  if ((p.manaShieldTimer || 0) > 0) {
+    const fade = p.manaShieldTimer < 0.8 ? p.manaShieldTimer / 0.8 : 1;
+    const sx = p.x * TILE_SIZE;
+    const sy = p.y * TILE_SIZE + 10 - pz * 0.5;
     ctx.save();
-    ctx.globalAlpha = Math.min(0.68, (p.manaShieldTimer < 0.8 ? p.manaShieldTimer / 0.8 : 1) * 0.65);
-    drawGridVfxFrame(ctx, assets.vfx_mana_shield, meta, mFrame, p.x * TILE_SIZE - 36, p.y * TILE_SIZE - 38 - pz, 72, 70);
+    ctx.globalAlpha = fade * (0.7 + Math.sin(ts * 0.012) * 0.15);
+    ctx.strokeStyle = "#818cf8";
+    ctx.fillStyle = "rgba(99, 102, 241, 0.12)";
+    ctx.lineWidth = 1.8;
+    ctx.beginPath();
+    ctx.ellipse(sx, sy, 18, 8, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+    for (let k = 0; k < 3; k++) {
+      const a = ts * 0.006 + (k * Math.PI * 2) / 3;
+      ctx.fillStyle = k === 0 ? "#c7d2fe" : "#38bdf8";
+      ctx.beginPath();
+      ctx.arc(sx + Math.cos(a) * 18, sy + Math.sin(a) * 8, 2.2, 0, Math.PI * 2);
+      ctx.fill();
+    }
     ctx.restore();
   }
 

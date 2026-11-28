@@ -2362,7 +2362,7 @@ export const NPC_ENCOUNTERS = {
     ],
     choices: [
       { label: "Receive Blessing", desc: "Full HP & MP Restore", icon: "assets/generated/skill_sovereign_grace.jpg", effect: "full_heal" },
-      { label: "Ask for Provisions", desc: "+1 Crimson Vial & +1 Azure Vial", icon: "spritecook-inventory-icons/health_potion.png", effect: "gift_potions" },
+      { label: "Ask for Provisions", desc: "+1 Crimson Vial & +1 Azure Vial", icon: "assets/generated/npc_icons/provisions.png", effect: "gift_potions" },
       { label: "Expand Satchel", desc: "+1 Max Inventory Slot", icon: "assets/generated/npc_icons/expand_satchel.png", effect: "upgrade_inventory" },
     ],
   },

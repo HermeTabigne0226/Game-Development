@@ -711,6 +711,10 @@ export function performDash() {
   p.dashCd = s.isPvp ? 6.0 : getDashCooldown(p);
   p.iFrames = Math.max(p.iFrames, 0.24);
   p.facingLeft = dx < 0;
+  if (p.heroClass === "mage") {
+    p.anim = "dash";
+    p.animTimer = Math.max(p.animTimer || 0, 0.24);
+  }
   sfx.dash();
 
   const stats = getPlayerStats();
