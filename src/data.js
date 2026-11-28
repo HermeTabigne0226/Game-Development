@@ -2417,7 +2417,7 @@ export const SHRINE_ENCOUNTERS = {
     role: "Ancient Shrine",
     desc: "A crimson orb burns atop the altar. Sacrifice vitality for brutal combat power?",
     choices: [
-      { label: "Blood Offering", desc: "Offer 25% Current HP -> +3 ATK & +4% CRIT", icon: "assets/generated/skill_tempest_cleave.jpg", effect: "shrine_blood_atk" },
+      { label: "Blood Offering", desc: "Offer 25% Current HP -> +3 ATK & +4% CRIT", icon: "assets/generated/npc_icons/blood_offering.png", effect: "shrine_blood_atk" },
       { label: "Claim Relic", desc: "Offer 35 Gold -> +1 Random Relic", icon: "spritecook-inventory-icons/ring.png", effect: "shrine_relic", cost: 35 },
       { label: "Leave Untouched", desc: "Exit without altering the altar", icon: "assets/generated/npc_icons/shrine_leave.png", effect: "none" },
     ],

@@ -713,7 +713,7 @@ export function performDash() {
   p.facingLeft = dx < 0;
   if (p.heroClass === "mage") {
     p.anim = "dash";
-    p.animTimer = Math.max(p.animTimer || 0, 0.24);
+    p.animTimer = Math.max(p.animTimer || 0, 0.36);
   }
   sfx.dash();
 
@@ -743,11 +743,12 @@ export function performDash() {
     p.x = bx;
     p.y = by;
     p.dashTimer = 0.04;
-    spawnVfxAnim(bx, by, "vfx_arcane_burst", 96, 0.45);
-    spawnRing(bx, by, 60, "#38bdf8", 0.3);
+    spawnVfxAnim(bx, by, "vfx_shockwave_ring", 96, 0.34, { alpha: 0.7 });
+    spawnRing(bx, by, 54, "#c084fc", 0.28, { lineWidth: 1.8 });
+    spawnBurst(bx, by, "#38bdf8", 8, 0.95);
     if (s.isPvp) {
       broadcastPvpAction({ kind: "vfx", x: startX, y: startY, sheetKey: "vfx_blink_dash", sizePx: 84, duration: 0.48, angle: Math.atan2(dy, dx) });
-      broadcastPvpAction({ kind: "vfx", x: bx, y: by, sheetKey: "vfx_arcane_burst", sizePx: 96, duration: 0.45 });
+      broadcastPvpAction({ kind: "vfx", x: bx, y: by, sheetKey: "vfx_shockwave_ring", sizePx: 96, duration: 0.34 });
     }
     const dmg = Math.max(2, Math.round(stats.atk * 0.75));
     for (const e of [...s.level.enemies]) {
