@@ -941,6 +941,96 @@ export function castSpell(spellId) {
     return;
   }
 
+  if (spell.type === "pyro_beam") {
+    sfx.smite();
+    p.anim = p.heroClass === "mage" ? "cast" : "attack";
+    p.animTimer = 0.34;
+    const maxRange = spell.range || 6.8;
+    const dirX = Math.cos(angle);
+    const dirY = Math.sin(angle);
+    let endDist = maxRange;
+    for (let d = 0.25; d <= maxRange; d += 0.25) {
+      const tx = Math.floor(p.x + dirX * d);
+      const ty = Math.floor(p.y + dirY * d);
+      if (tx < 0 || ty < 0 || tx >= MAP_W || ty >= MAP_H || s.level.grid[ty][tx] === TILE.WALL) {
+        endDist = Math.max(1.0, d - 0.1);
+        break;
+      }
+    }
+    const endX = p.x + dirX * endDist;
+    const endY = p.y + dirY * endDist;
+    const beamPx = Math.max(112, Math.round(endDist * TILE_SIZE));
+    spawnVfxAnim(p.x + dirX * 0.3, p.y + dirY * 0.3, "vfx_pyro_beam", beamPx, 0.48, { angle, anchorX: 0, anchorY: 0.5 });
+    spawnBurst(endX, endY, "#fb923c", 16, 1.2);
+    if (s.isPvp) broadcastPvpAction({ kind: "vfx", x: p.x + dirX * 0.3, y: p.y + dirY * 0.3, sheetKey: "vfx_pyro_beam", sizePx: beamPx, duration: 0.48, angle, anchorX: 0, anchorY: 0.5 });
+    s.shake = Math.max(s.shake, 5.0);
+
+    const dmg = Math.round(stats.atk * spell.mults[rIdx]) + (spell.flats?.[rIdx] || 0);
+    for (const e of [...s.level.enemies]) {
+      if (distPointToSegment(e.x, e.y, p.x, p.y, endX, endY) <= 0.78) {
+        damageEnemy(e, dmg, false, spell.name, dirX * 3.2, dirY * 3.2, { isSkill: true, pierce: true, canInterrupt: true });
+        spawnBurst(e.x, e.y, "#f97316", 12, 1.0);
+      }
+    }
+    return;
+  }
+
+  if (spell.type === "inferno_pillar") {
+    sfx.nova();
+    p.anim = p.heroClass === "mage" ? "cast" : "attack";
+    p.animTimer = 0.34;
+    const { tx, ty } = findVisibleTargetPos(p, angle, spell.range || 5.5, 3.8);
+    const rad = spell.radius || 2.3;
+    const dmg = Math.round(stats.atk * spell.mults[rIdx]) + (spell.flats?.[rIdx] || 0);
+    const vfxW = Math.round(rad * TILE_SIZE * 1.45);
+    spawnVfxAnim(tx, ty + 0.25, "vfx_inferno_pillar", vfxW, 0.72, { anchorX: 0.5, anchorY: 0.88 });
+    spawnRing(tx, ty, rad * TILE_SIZE, "#ef4444", 0.42);
+    spawnBurst(tx, ty, "#fb923c", 18, 1.3);
+    s.shake = Math.max(s.shake, 5.5);
+    if (s.isPvp) {
+      broadcastPvpAction({ kind: "vfx", x: tx, y: ty + 0.25, sheetKey: "vfx_inferno_pillar", sizePx: vfxW, duration: 0.72, anchorX: 0.5, anchorY: 0.88 });
+      broadcastPvpAction({ kind: "ring", x: tx, y: ty, radPx: rad * TILE_SIZE, color: "#ef4444", dur: 0.42 });
+    }
+    for (const e of [...s.level.enemies]) {
+      const d = Math.hypot(e.x - tx, e.y - ty);
+      if (d <= rad + 0.45) {
+        const ang = Math.atan2(e.y - ty, e.x - tx);
+        damageEnemy(e, dmg, false, spell.name, Math.cos(ang) * 3.2, Math.sin(ang) * 3.2, { isSkill: true, isAoe: true, canInterrupt: true });
+        spawnBurst(e.x, e.y, "#f97316", 10, 0.9);
+      }
+    }
+    return;
+  }
+
+  if (spell.type === "glacial_blizzard") {
+    sfx.magicOrb();
+    p.anim = p.heroClass === "mage" ? "cast" : "attack";
+    p.animTimer = 0.34;
+    const { tx, ty } = findVisibleTargetPos(p, angle, spell.range || 5.8, 3.8);
+    const rad = spell.radius || 2.6;
+    const dmg = Math.round(stats.atk * spell.mults[rIdx]) + (spell.flats?.[rIdx] || 0);
+    const freezeDur = spell.freezes?.[rIdx] || 1.6;
+    const chillDur = spell.chills?.[rIdx] || 3.0;
+    const vfxSize = Math.round(rad * TILE_SIZE * 2.0);
+    spawnVfxAnim(tx, ty, "vfx_glacial_blizzard", vfxSize, 0.78, { anchorX: 0.5, anchorY: 0.65 });
+    spawnRing(tx, ty, rad * TILE_SIZE, "#38bdf8", 0.45);
+    spawnBurst(tx, ty, "#bae6fd", 18, 1.25);
+    s.shake = Math.max(s.shake, 4.5);
+    if (s.isPvp) {
+      broadcastPvpAction({ kind: "vfx", x: tx, y: ty, sheetKey: "vfx_glacial_blizzard", sizePx: vfxSize, duration: 0.78, anchorX: 0.5, anchorY: 0.65 });
+      broadcastPvpAction({ kind: "ring", x: tx, y: ty, radPx: rad * TILE_SIZE, color: "#38bdf8", dur: 0.45 });
+    }
+    for (const e of [...s.level.enemies]) {
+      const d = Math.hypot(e.x - tx, e.y - ty);
+      if (d <= rad + 0.5) {
+        e.chilled = Math.max(e.chilled || 0, chillDur);
+        damageEnemy(e, dmg, false, spell.name, 0, 0, { isSkill: true, isAoe: true, freezeDur, canInterrupt: true });
+        spawnBurst(e.x, e.y, "#7dd3fc", 10, 1.0);
+      }
+    }
+    return;
+  }
+
   if (spell.type === "chain_lightning") {
     sfx.nova();
     p.anim = p.heroClass === "mage" ? "cast" : "attack";
