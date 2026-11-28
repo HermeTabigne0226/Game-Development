@@ -903,8 +903,8 @@ export function renderFrame(ts) {
     const meta = VFX_SHEET_META.vfx_mana_shield;
     const mFrame = Math.floor(ts / 55) % meta.frames;
     ctx.save();
-    ctx.globalAlpha = Math.min(0.84, (p.manaShieldTimer < 0.8 ? p.manaShieldTimer / 0.8 : 1) * 0.82);
-    drawGridVfxFrame(ctx, assets.vfx_mana_shield, meta, mFrame, p.x * TILE_SIZE - 28, p.y * TILE_SIZE - 28 - pz, 56, 54);
+    ctx.globalAlpha = Math.min(0.68, (p.manaShieldTimer < 0.8 ? p.manaShieldTimer / 0.8 : 1) * 0.65);
+    drawGridVfxFrame(ctx, assets.vfx_mana_shield, meta, mFrame, p.x * TILE_SIZE - 36, p.y * TILE_SIZE - 38 - pz, 72, 70);
     ctx.restore();
   }
 
@@ -1803,7 +1803,7 @@ function drawEntityChargesAndAuras(ctx, assets, ts, entity) {
     drawHasteRegenAura(ctx, assets, ts, entity, ez);
   }
 
-  if (entity.tempDefTimer > 0) {
+  if (entity.tempDefTimer > 0 && !(entity.manaShieldTimer > 0)) {
     ctx.save();
     if (assets.vfx_aegis_guard) {
       ctx.imageSmoothingEnabled = false;

@@ -960,8 +960,8 @@ export function castSpell(spellId) {
     p.tempDef = bonus;
     p.tempDefTimer = spell.duration;
     p.manaShieldTimer = spell.duration;
-    spawnVfxAnim(p.x, p.y, "vfx_mana_shield", 84, 0.72);
-    if (s.isPvp) broadcastPvpAction({ kind: "vfx", x: p.x, y: p.y, sheetKey: "vfx_mana_shield", sizePx: 84, duration: 0.72 });
+    spawnVfxAnim(p.x, p.y, "vfx_mana_shield", 96, 0.72, { anchorX: 0.5, anchorY: 0.54 });
+    if (s.isPvp) broadcastPvpAction({ kind: "vfx", x: p.x, y: p.y, sheetKey: "vfx_mana_shield", sizePx: 96, duration: 0.72 });
     spawnRing(p.x, p.y, 40, "#818cf8", 0.38);
     addFloat(p.x, p.y - 0.4, `SHIELD +${bonus} DEF · +${gained} HP`, "#818cf8");
     addLog(`${spell.name}: Arcane Barrier active (+${bonus} DEF, +${gained} HP for ${spell.duration}s).`, "heal");
