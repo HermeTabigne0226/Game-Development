@@ -64,6 +64,7 @@ const PRECACHE_URLS = [
   "./assets/generated/mage_hero/mage_idle.png",
   "./assets/generated/mage_hero/mage_walk.png",
   "./assets/generated/mage_hero/mage_attack.png",
+  "./assets/generated/mage_hero/mage_cast.png",
   "./assets/generated/vfx_mage/vfx_arcane_beam.png",
   "./assets/generated/vfx_mage/vfx_arcane_orb.png",
   "./assets/generated/vfx_mage/vfx_blink_dash.png",

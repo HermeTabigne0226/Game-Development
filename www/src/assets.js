@@ -48,6 +48,7 @@ export async function loadAllAssets(onProgress = null) {
     mage_idle: "assets/generated/mage_hero/mage_idle.png",
     mage_walk: "assets/generated/mage_hero/mage_walk.png",
     mage_attack: "assets/generated/mage_hero/mage_attack.png",
+    mage_cast: "assets/generated/mage_hero/mage_cast.png",
 
     arrow_proj: "assets/generated/tiny-rpg/Arrow01(32x32).png",
 

@@ -865,11 +865,15 @@ export function castSpell(spellId) {
   const angle = getAimAngle();
   p.aimAngle = angle;
   p.facingLeft = Math.cos(angle) < 0;
+  if (p.heroClass === "mage") {
+    p.anim = "cast";
+    p.animTimer = Math.max(p.animTimer || 0, 0.34);
+  }
 
   if (spell.type === "arcane_beam") {
     sfx.smite();
-    p.anim = "attack";
-    p.animTimer = 0.24;
+    p.anim = p.heroClass === "mage" ? "cast" : "attack";
+    p.animTimer = 0.32;
     const maxRange = spell.range || 6.5;
     const dirX = Math.cos(angle);
     const dirY = Math.sin(angle);
@@ -902,8 +906,8 @@ export function castSpell(spellId) {
 
   if (spell.type === "chain_lightning") {
     sfx.nova();
-    p.anim = "attack";
-    p.animTimer = 0.22;
+    p.anim = p.heroClass === "mage" ? "cast" : "attack";
+    p.animTimer = 0.32;
     const maxBounces = spell.bounces?.[rIdx] || 3;
     const dmg = Math.round(stats.atk * spell.mults[rIdx]) + spell.flats[rIdx];
     const hitUids = new Set();
@@ -966,8 +970,8 @@ export function castSpell(spellId) {
 
   if (spell.type === "meteor_strike") {
     sfx.magicOrb();
-    p.anim = "attack";
-    p.animTimer = 0.32;
+    p.anim = p.heroClass === "mage" ? "cast" : "attack";
+    p.animTimer = 0.36;
     const dirX = Math.cos(angle);
     const maxRange = spell.range || 6.2;
     const { tx, ty } = findVisibleTargetPos(p, angle, maxRange, 3.8);
@@ -1040,8 +1044,8 @@ export function castSpell(spellId) {
 
   if (spell.type === "projectile") {
     sfx.frost();
-    p.anim = "attack";
-    p.animTimer = 0.18;
+    p.anim = p.heroClass === "mage" ? "cast" : "attack";
+    p.animTimer = 0.3;
     const speed = 11.5;
     const range = spell.range || 7.5;
     s.projectiles.push({
