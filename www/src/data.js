@@ -2375,8 +2375,8 @@ export const NPC_ENCOUNTERS = {
       "Keep your wits sharp. King Grak hoards the First Shard down below—and Goblin Slingers guard every junction. Need supplies?",
     ],
     choices: [
-      { label: "Scroll of Valor", desc: "+2 Permanent ATK (25 Gold)", icon: "spritecook-inventory-icons/scroll.png", effect: "buy_scroll", cost: 25 },
-      { label: "Shadow Step Training", desc: "-1 Dash MP Cost (min 7 MP) & +15 XP", icon: "assets/generated/skill_void_rift.png", effect: "dash_mp_discount" },
+      { label: "Scroll of Valor", desc: "+2 Permanent ATK (25 Gold)", icon: "assets/generated/npc_icons/scroll_of_valor.png", effect: "buy_scroll", cost: 25 },
+      { label: "Shadow Step Training", desc: "-1 Dash MP Cost (min 7 MP) & +15 XP", icon: "assets/generated/npc_icons/shadow_step_training.png", effect: "dash_mp_discount" },
       { label: "Expand Satchel", desc: "+1 Max Inventory Slot", icon: "assets/generated/npc_icons/expand_satchel.png", effect: "upgrade_inventory" },
     ],
   },
