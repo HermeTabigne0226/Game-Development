@@ -1,21 +1,27 @@
 // Game data: classes, storyline acts, relics, items, spells, enemies, elites, and meta-upgrades
 
-export const GAME_VERSION = "v.1.3.0.0 Beta";
+export const GAME_VERSION = "v.1.3.1.0 Beta";
 
 export const PATCH_NOTES = [
   {
-    version: "v.1.3.0.0 Beta",
-    title: "Act IV Mirror Sanctum, Kaelen Boss, New Mage Skills & Item Overhaul",
+    version: "v.1.3.1.0 Beta",
+    title: "New Mage Skills, Freeze-Encase & Item Pack Overhaul",
     icons: [
       { src: "assets/generated/skill_pyro_beam.png", label: "Pyroclast Beam" },
       { src: "assets/generated/skill_inferno_pillar.png", label: "Inferno Vortex" },
       { src: "assets/generated/skill_glacial_blizzard.png", label: "Glacial Blizzard" },
     ],
     notes: [
-      "Act IV — The Mirror Sanctum (Floors 13–16): Extended the campaign from 12 to 16 floors with 4 Crown Shards, Endless Abyss at Floor 17+, and the new Mirror Champion boss that mirrors your class and 4 equipped skills.",
-      "New Act II Boss — Kaelen, Foundry Executioner & Boss AI Overhaul: Replaces Sir Aurelius on Floor 8 with Executioner Dash, Judgment Bladefall, and Aegis Counter; bosses across all acts scale cooldowns, windups, and Phase 2 Enrage by difficulty.",
       "New Mage Elemental Skill Set & Freeze-Encase: Added Pyroclast Beam (Slot 1, follows movement), Inferno Vortex (Slot 2), and Glacial Blizzard (Slot 3, freezes enemies inside cracking ice crystals), plus directional AoE targeting when no enemy is in sight.",
       "Expanded Gear, Consumables & 3-Tier Vials: Added 4-tier rarity weapons, helmets, armor, boots, gauntlets, rings, necklaces, shields, and tomes; food drops & auto-gold keys/chalice; and Small/Medium/Large HP & MP vials (starting with Small Vials, with Shrines awarding random vial sizes).",
+    ],
+  },
+  {
+    version: "v.1.3.0.0 Beta",
+    title: "Act IV Mirror Sanctum, Kaelen Boss & Stat Balance",
+    notes: [
+      "Act IV — The Mirror Sanctum (Floors 13–16): Extended the campaign from 12 to 16 floors with 4 Crown Shards, Endless Abyss at Floor 17+, and the new Mirror Champion boss that mirrors your class and 4 equipped skills.",
+      "New Act II Boss — Kaelen, Foundry Executioner & Boss AI Overhaul: Replaces Sir Aurelius on Floor 8 with Executioner Dash, Judgment Bladefall, and Aegis Counter; bosses across all acts scale cooldowns, windups, and Phase 2 Enrage by difficulty.",
       "Single-Player ATK, CRIT & DEF Rebalance (PvP Unchanged): Differentiated class level-up growth, lowered PvE CRIT cap to 55% (1.40x basic-attack crits), and raised Boss HP/DEF with 18% basic-attack armor deflection.",
     ],
   },
