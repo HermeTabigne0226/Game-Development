@@ -940,7 +940,7 @@ async function init() {
     return res;
   });
 
-  const minLoadMs = 1100;
+  const minLoadMs = 150;
   const loadStart = performance.now();
   await new Promise((resolve) => {
     let settled = false;
@@ -950,11 +950,13 @@ async function init() {
       if (settled) return;
       const elapsed = performance.now() - loadStart;
       const timeProgress = Math.min(1, elapsed / minLoadMs);
-      const displayPct = Math.round(Math.min(timeProgress, assetProgress || timeProgress * 0.9) * 100);
+      const displayPct = assetsReady
+        ? 100
+        : Math.round(Math.min(0.99, assetProgress || timeProgress * 0.15) * 100);
       if (barFill) barFill.style.width = `${displayPct}%`;
       if (statusEl) {
         statusEl.textContent =
-          displayPct < 100
+          !assetsReady || displayPct < 100
             ? `Loading realms & sprites... (${loadedCount}/${totalCount}) ${displayPct}%`
             : "Entering Oakhaven Bastion...";
       }

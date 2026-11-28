@@ -598,7 +598,18 @@ export function renderFrame(ts) {
       ctx.strokeStyle = rInfo.color;
       ctx.lineWidth = 1.5;
       ctx.stroke();
-      const iconImg = assets[gItem.item?.icon];
+      let iconImg = assets[gItem.item?.icon];
+      if (!iconImg && gItem.item?.icon) {
+        if (!assets._pendingIcons) assets._pendingIcons = new Set();
+        if (!assets._pendingIcons.has(gItem.item.icon)) {
+          assets._pendingIcons.add(gItem.item.icon);
+          const lazyImg = new Image();
+          lazyImg.onload = () => {
+            assets[gItem.item.icon] = lazyImg;
+          };
+          lazyImg.src = gItem.item.icon;
+        }
+      }
       if (iconImg) {
         ctx.imageSmoothingEnabled = false;
         ctx.drawImage(iconImg, px - 10, py - 10, 20, 20);
