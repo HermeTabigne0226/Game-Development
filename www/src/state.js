@@ -378,7 +378,7 @@ export function spawnVfxAnim(
   sheetKey,
   sizePx = 64,
   duration = 0.55,
-  { angle = 0, flipX = false, scaleStart = 1, scaleEnd = 1, anchorX = 0.5, anchorY = 0.5, alpha = 1, loops = 1 } = {}
+  { angle = 0, flipX = false, scaleStart = 1, scaleEnd = 1, anchorX = 0.5, anchorY = 0.5, alpha = 1, loops = 1, followTarget = null, offsetX = 0, offsetY = 0 } = {}
 ) {
   const s = runtime.state;
   if (!s) return;
@@ -399,6 +399,9 @@ export function spawnVfxAnim(
     anchorY,
     alpha,
     loops,
+    followTarget,
+    offsetX,
+    offsetY,
   });
 }
 

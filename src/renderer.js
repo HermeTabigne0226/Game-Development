@@ -630,6 +630,41 @@ export function renderFrame(ts) {
     ctx.restore();
   }
 
+  // Skill VFX animations (drawn behind enemies and characters)
+  if (s.vfxAnims?.length) {
+    for (const va of s.vfxAnims) {
+      const sheet = assets[va.sheetKey];
+      const meta = VFX_SHEET_META[va.sheetKey];
+      if (!sheet || !meta) continue;
+      const maxL = Math.max(0.01, va.maxLife || 0.5);
+      const t = Math.max(0, Math.min(0.999, 1 - va.life / maxL));
+      const tLoop = (va.loops && va.loops > 1) ? ((t * va.loops) % 1) : t;
+      const frameIdx = Math.min(meta.frames - 1, Math.floor(tLoop * meta.frames));
+      const sc = (va.scaleStart || 1) + ((va.scaleEnd || 1) - (va.scaleStart || 1)) * t;
+      const dw = (va.sizePx || 64) * sc;
+      const dh = meta.fw === meta.fh ? dw : dw * (meta.fh / meta.fw);
+      const fade = va.life < 0.08 ? va.life / 0.08 : 1;
+      const vx = va.followTarget ? va.followTarget.x * TILE_SIZE + (va.offsetX || 0) : va.x;
+      const vy = va.followTarget ? va.followTarget.y * TILE_SIZE + (va.offsetY || 0) : va.y;
+      ctx.save();
+      ctx.globalAlpha = Math.max(0, Math.min(1, (va.alpha ?? 1) * fade));
+      ctx.translate(vx, vy);
+      if (va.angle) ctx.rotate(va.angle);
+      if (va.flipX) ctx.scale(-1, 1);
+      drawGridVfxFrame(
+        ctx,
+        sheet,
+        meta,
+        frameIdx,
+        -dw * (va.anchorX ?? 0.5),
+        -dh * (va.anchorY ?? 0.5),
+        dw,
+        dh
+      );
+      ctx.restore();
+    }
+  }
+
   // Enemies
   for (const e of lvl.enemies) {
     if (e.isBoss && (!s.bossFightStarted || s.bossIntroTimer > 0)) continue;
@@ -1339,38 +1374,6 @@ export function renderFrame(ts) {
       ctx.beginPath();
       ctx.ellipse(mx, my, radPx * Math.max(0.12, 1 - prog), radPx * 0.65 * Math.max(0.12, 1 - prog), 0, 0, Math.PI * 2);
       ctx.stroke();
-      ctx.restore();
-    }
-  }
-
-  if (s.vfxAnims?.length) {
-    for (const va of s.vfxAnims) {
-      const sheet = assets[va.sheetKey];
-      const meta = VFX_SHEET_META[va.sheetKey];
-      if (!sheet || !meta) continue;
-      const maxL = Math.max(0.01, va.maxLife || 0.5);
-      const t = Math.max(0, Math.min(0.999, 1 - va.life / maxL));
-      const tLoop = (va.loops && va.loops > 1) ? ((t * va.loops) % 1) : t;
-      const frameIdx = Math.min(meta.frames - 1, Math.floor(tLoop * meta.frames));
-      const sc = (va.scaleStart || 1) + ((va.scaleEnd || 1) - (va.scaleStart || 1)) * t;
-      const dw = (va.sizePx || 64) * sc;
-      const dh = meta.fw === meta.fh ? dw : dw * (meta.fh / meta.fw);
-      const fade = va.life < 0.08 ? va.life / 0.08 : 1;
-      ctx.save();
-      ctx.globalAlpha = Math.max(0, Math.min(1, (va.alpha ?? 1) * fade));
-      ctx.translate(va.x, va.y);
-      if (va.angle) ctx.rotate(va.angle);
-      if (va.flipX) ctx.scale(-1, 1);
-      drawGridVfxFrame(
-        ctx,
-        sheet,
-        meta,
-        frameIdx,
-        -dw * (va.anchorX ?? 0.5),
-        -dh * (va.anchorY ?? 0.5),
-        dw,
-        dh
-      );
       ctx.restore();
     }
   }
