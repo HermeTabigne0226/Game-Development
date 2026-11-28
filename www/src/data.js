@@ -2363,7 +2363,7 @@ export const NPC_ENCOUNTERS = {
     choices: [
       { label: "Receive Blessing", desc: "Full HP & MP Restore", icon: "assets/generated/skill_sovereign_grace.jpg", effect: "full_heal" },
       { label: "Ask for Provisions", desc: "+1 Crimson Vial & +1 Azure Vial", icon: "spritecook-inventory-icons/health_potion.png", effect: "gift_potions" },
-      { label: "Expand Satchel", desc: "+1 Max Inventory Slot", icon: "spritecook-inventory-icons/armour.png", effect: "upgrade_inventory" },
+      { label: "Expand Satchel", desc: "+1 Max Inventory Slot", icon: "assets/generated/npc_icons/expand_satchel.png", effect: "upgrade_inventory" },
     ],
   },
   rogue: {
@@ -2377,7 +2377,7 @@ export const NPC_ENCOUNTERS = {
     choices: [
       { label: "Scroll of Valor", desc: "+2 Permanent ATK (25 Gold)", icon: "spritecook-inventory-icons/scroll.png", effect: "buy_scroll", cost: 25 },
       { label: "Shadow Step Training", desc: "-1 Dash MP Cost (min 7 MP) & +15 XP", icon: "assets/generated/skill_void_rift.png", effect: "dash_mp_discount" },
-      { label: "Expand Satchel", desc: "+1 Max Inventory Slot", icon: "spritecook-inventory-icons/armour.png", effect: "upgrade_inventory" },
+      { label: "Expand Satchel", desc: "+1 Max Inventory Slot", icon: "assets/generated/npc_icons/expand_satchel.png", effect: "upgrade_inventory" },
     ],
   },
   robot: {
@@ -2389,9 +2389,9 @@ export const NPC_ENCOUNTERS = {
       "CALIBRATING... Sir Aurelius ordered this foundry sealed 3,650 days ago. Clockwork Sentinels still patrol these halls, bound by the Second Shard.",
     ],
     choices: [
-      { label: "Overclock Weapon", desc: "+3 Permanent ATK for this run (20 Gold)", icon: "spritecook-inventory-icons/sword.png", effect: "buy_atk", cost: 20 },
-      { label: "Thruster Calibration", desc: "-0.15s Dash Cooldown & +1 Azure Vial", icon: "assets/generated/skill_tempest_field.png", effect: "dash_cd_discount" },
-      { label: "Expand Satchel", desc: "+1 Max Inventory Slot", icon: "spritecook-inventory-icons/armour.png", effect: "upgrade_inventory" },
+      { label: "Overclock Weapon", desc: "+3 Permanent ATK for this run (20 Gold)", icon: "assets/generated/npc_icons/overclock_weapon.png", effect: "buy_atk", cost: 20 },
+      { label: "Thruster Calibration", desc: "-0.15s Dash Cooldown & +1 Azure Vial", icon: "assets/generated/npc_icons/thruster_calibration.png", effect: "dash_cd_discount" },
+      { label: "Expand Satchel", desc: "+1 Max Inventory Slot", icon: "assets/generated/npc_icons/expand_satchel.png", effect: "upgrade_inventory" },
     ],
   },
   pirate: {
@@ -2405,7 +2405,7 @@ export const NPC_ENCOUNTERS = {
     choices: [
       { label: "Buy Gilded Aegis", desc: "+7 DEF, +12 Max HP Shield (40 Gold)", icon: "spritecook-inventory-icons/shield.png", effect: "buy_aegis", cost: 40 },
       { label: "Share a Toast", desc: "Restore +18 HP & +10 MP", icon: "spritecook-inventory-icons/bread.png", effect: "small_heal" },
-      { label: "Expand Satchel", desc: "+1 Max Inventory Slot", icon: "spritecook-inventory-icons/armour.png", effect: "upgrade_inventory" },
+      { label: "Expand Satchel", desc: "+1 Max Inventory Slot", icon: "assets/generated/npc_icons/expand_satchel.png", effect: "upgrade_inventory" },
     ],
   },
 };

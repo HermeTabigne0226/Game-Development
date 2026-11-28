@@ -207,6 +207,7 @@ export async function loadAllAssets(onProgress = null) {
     vfx_poisoned_aura: "assets/generated/vfx_skills/poisoned_aura.png",
     vfx_piercing_lance: "assets/generated/vfx_skills/piercing_lance.png",
     vfx_poison_dart: "assets/generated/vfx_skills/poison_dart.png",
+    vfx_electrified_aura: "assets/generated/vfx_skills/electrified_aura.png",
   };
 
   const list = Object.entries(manifest);

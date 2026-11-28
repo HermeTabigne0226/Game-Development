@@ -77,6 +77,7 @@ const VFX_SHEET_META = {
   vfx_poisoned_aura: { fw: 64, fh: 80, cols: 8, frames: 18 },
   vfx_piercing_lance: { fw: 72, fh: 28, cols: 8, frames: 8 },
   vfx_poison_dart: { fw: 96, fh: 40, cols: 8, frames: 18 },
+  vfx_electrified_aura: { fw: 48, fh: 56, cols: 8, frames: 14 },
 };
 
 const PROJ_SHEET_MAP = {
@@ -1496,19 +1497,21 @@ function drawPowerUpAura(ctx, assets, ts, entity, ez = 0) {
 
 function drawHasteRegenAura(ctx, assets, ts, entity, ez = 0) {
   ctx.save();
-  if (assets.vfx_regen_aura) {
-    const meta = VFX_SHEET_META.vfx_regen_aura;
+  const useElectric = Boolean(entity.stormField);
+  const sheet = useElectric ? assets.vfx_electrified_aura : assets.vfx_regen_aura;
+  const meta = useElectric ? VFX_SHEET_META.vfx_electrified_aura : VFX_SHEET_META.vfx_regen_aura;
+  if (sheet && meta) {
     const frameIdx = Math.floor((ts * 0.016) % meta.frames);
     const dw = 64;
     const dh = dw * (meta.fh / meta.fw);
     ctx.globalAlpha = 0.88;
     drawGridVfxFrame(
       ctx,
-      assets.vfx_regen_aura,
+      sheet,
       meta,
       frameIdx,
       entity.x * TILE_SIZE - dw * 0.5,
-      entity.y * TILE_SIZE + 14 - ez * 0.5 - dh * 0.89,
+      entity.y * TILE_SIZE + 14 - ez * 0.5 - dh * (useElectric ? 0.84 : 0.89),
       dw,
       dh
     );
