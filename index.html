@@ -358,13 +358,18 @@
           <div id="mobile-hud" class="mobile-hud">
             <!-- Top-Left: Character Portrait (opens Stats), Name/Lv, HP/MP/XP bars, Inventory & 4 Shortcuts -->
             <div class="mhud-top-left">
-              <button type="button" id="btn-mobile-stats" class="mhud-char-btn" title="Open Character Stats & Gear">
-                <canvas id="mobile-portrait" width="44" height="44" aria-hidden="true"></canvas>
-                <div class="mhud-char-meta">
-                  <strong id="mhud-name">Sir Aldric</strong>
-                  <span>Lv <strong id="mhud-level">1</strong></span>
-                </div>
-              </button>
+              <div class="mhud-profile-row">
+                <button type="button" id="btn-mobile-stats" class="mhud-char-btn" title="Open Character Stats &amp; Gear">
+                  <canvas id="mobile-portrait" width="44" height="44" aria-hidden="true"></canvas>
+                  <div class="mhud-char-meta">
+                    <strong id="mhud-name">Sir Aldric</strong>
+                    <span>Lv <strong id="mhud-level">1</strong></span>
+                  </div>
+                </button>
+                <button type="button" id="btn-mobile-logs" class="mhud-inv-btn mhud-logs-btn" title="Open Adventure Logs">
+                  <span>Logs</span>
+                </button>
+              </div>
               <div class="mhud-bars">
                 <div class="mhud-bar-track"><div id="mhud-bar-hp" class="bar-fill hp" style="width:100%"></div><span id="mhud-hp">42/42</span></div>
                 <div class="mhud-bar-track"><div id="mhud-bar-mp" class="bar-fill mp" style="width:100%"></div><span id="mhud-mp">20/20</span></div>
@@ -376,9 +381,6 @@
                   <span>Bag</span>
                   <span id="mobile-bag-count" class="mhud-bag-count">0</span>
                   <span id="mobile-bag-upgrade" class="mhud-bag-upgrade" hidden>▲ Gear</span>
-                </button>
-                <button type="button" id="btn-mobile-logs" class="mhud-inv-btn mhud-logs-btn" title="Open Adventure Logs">
-                  <span>Logs</span>
                 </button>
               </div>
             </div>

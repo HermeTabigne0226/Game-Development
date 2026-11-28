@@ -449,6 +449,16 @@ body[data-btn-size="big"] {
     transform: scale(var(--hud-auto-scale, 1));
     pointer-events: auto;
   }
+  .mhud-profile-row {
+    display: flex;
+    align-items: stretch;
+    gap: 5px;
+  }
+  .mhud-logs-btn {
+    padding: 0 10px;
+    font-size: 0.72rem;
+    font-weight: 700;
+  }
   .mhud-char-btn {
     display: flex;
     align-items: center;
@@ -869,10 +879,15 @@ body[data-btn-size="big"] {
   #panel-bag.mobile-open .section-head {
     display: flex;
     align-items: center;
-    justify-content: space-between;
+    justify-content: flex-start;
     gap: 8px;
     padding-bottom: 0;
     border-bottom: none;
+  }
+  #panel-bag.mobile-open .inv-upgrade-pill {
+    font-size: clamp(0.56rem, 1.35vh, 0.68rem);
+    padding: 1px 7px;
+    line-height: 1.25;
   }
   #panel-bag.mobile-open .section-head h3,
   #panel-logs.mobile-open .log-section h3,
