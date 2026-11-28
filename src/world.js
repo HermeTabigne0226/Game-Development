@@ -1815,6 +1815,30 @@ export function updateSimulation(dt) {
     if (pb.timer <= 0) p.pyroBeam = null;
   }
 
+  // Glacial Blizzard zones (ultimate): >1s inside => freeze + damage once, then 3s slow
+  if (Array.isArray(s.blizzardZones) && s.blizzardZones.length) {
+    for (let zi = s.blizzardZones.length - 1; zi >= 0; zi--) {
+      const bz = s.blizzardZones[zi];
+      bz.timer -= dt;
+      for (const e of [...s.level.enemies]) {
+        if (e.hp <= 0 || bz.done.has(e.uid)) continue;
+        if (Math.hypot(e.x - bz.x, e.y - bz.y) > bz.rad + 0.4) {
+          bz.exposure.delete(e.uid);
+          continue;
+        }
+        const t = (bz.exposure.get(e.uid) || 0) + dt;
+        bz.exposure.set(e.uid, t);
+        if (t >= bz.freezeAfter) {
+          bz.done.add(e.uid);
+          e.chilled = Math.max(e.chilled || 0, bz.chillDur + bz.freezeDur);
+          spawnBurst(e.x, e.y, "#bae6fd", 12, 1.1);
+          damageEnemy(e, bz.dmg, false, bz.name, 0, 0, { isSkill: true, isAoe: true, freezeDur: bz.freezeDur, canInterrupt: true });
+        }
+      }
+      if (bz.timer <= 0) s.blizzardZones.splice(zi, 1);
+    }
+  }
+
   // Siege Barrage Arrow Storms
   if (p.stormField) {
     const sf = p.stormField;

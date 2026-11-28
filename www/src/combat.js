@@ -1035,27 +1035,35 @@ export function castSpell(spellId) {
     p.anim = p.heroClass === "mage" ? "cast" : "attack";
     p.animTimer = 0.34;
     const { tx, ty } = findVisibleTargetPos(p, angle, spell.range || 5.8, 3.8);
-    const rad = spell.radius || 2.6;
+    const rad = spell.radii?.[rIdx] || 2.8;
     const dmg = Math.round(stats.atk * spell.mults[rIdx]) + (spell.flats?.[rIdx] || 0);
-    const freezeDur = spell.freezes?.[rIdx] || 1.6;
+    const freezeDur = spell.freezes?.[rIdx] || 1.5;
     const chillDur = spell.chills?.[rIdx] || 3.0;
+    const zoneDur = spell.duration || 3.5;
     const vfxSize = Math.round(rad * TILE_SIZE * 2.1);
-    spawnVfxAnim(tx, ty, "vfx_glacial_blizzard", vfxSize, 2.2, { anchorX: 0.5, anchorY: 0.72, loops: 2 });
+    spawnVfxAnim(tx, ty, "vfx_glacial_blizzard", vfxSize, zoneDur, { anchorX: 0.5, anchorY: 0.72, loops: 3 });
     spawnRing(tx, ty, rad * TILE_SIZE, "#38bdf8", 0.45);
     spawnBurst(tx, ty, "#bae6fd", 18, 1.25);
     s.shake = Math.max(s.shake, 4.5);
     if (s.isPvp) {
-      broadcastPvpAction({ kind: "vfx", x: tx, y: ty, sheetKey: "vfx_glacial_blizzard", sizePx: vfxSize, duration: 2.2, anchorX: 0.5, anchorY: 0.72, loops: 2 });
+      broadcastPvpAction({ kind: "vfx", x: tx, y: ty, sheetKey: "vfx_glacial_blizzard", sizePx: vfxSize, duration: zoneDur, anchorX: 0.5, anchorY: 0.72, loops: 3 });
       broadcastPvpAction({ kind: "ring", x: tx, y: ty, radPx: rad * TILE_SIZE, color: "#38bdf8", dur: 0.45 });
     }
-    for (const e of [...s.level.enemies]) {
-      const d = Math.hypot(e.x - tx, e.y - ty);
-      if (d <= rad + 0.5) {
-        e.chilled = Math.max(e.chilled || 0, chillDur);
-        damageEnemy(e, dmg, false, spell.name, 0, 0, { isSkill: true, isAoe: true, freezeDur, canInterrupt: true });
-        spawnBurst(e.x, e.y, "#7dd3fc", 10, 1.0);
-      }
-    }
+    // Persistent zone: enemies staying inside > freezeAfter seconds get frozen, hit once, then slowed
+    if (!Array.isArray(s.blizzardZones)) s.blizzardZones = [];
+    s.blizzardZones.push({
+      x: tx,
+      y: ty,
+      rad,
+      timer: zoneDur,
+      dmg,
+      freezeDur,
+      chillDur,
+      freezeAfter: spell.freezeAfter || 1.0,
+      name: spell.name,
+      exposure: new Map(),
+      done: new Set(),
+    });
     return;
   }
 
