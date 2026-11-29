@@ -1,8 +1,17 @@
 // Game data: classes, storyline acts, relics, items, spells, enemies, elites, and meta-upgrades
 
-export const GAME_VERSION = "v.1.3.1.3 Beta";
+export const GAME_VERSION = "v.1.3.1.4 Beta";
 
 export const PATCH_NOTES = [
+  {
+    version: "v.1.3.1.4 Beta",
+    title: "4-Column PvP Skill Select, Themed Arena Tiles & Match Flow Fixes",
+    notes: [
+      "4-Column PvP Skill Loadout: Replaced the PvE skill wizard in PvP with a dedicated 4-column skill selector (1st, 2nd, 3rd, Ultimate) showing all choices at a glance.",
+      "Themed Arena Visuals & Hidden Traps: Added green moss (Goblin), orange forge (Sunken Foundry), blue arcane (Abyssal Sanctum), and crimson blood-stone (Crimson Courtyard) tile details + ambient tints; PvP traps are now invisible until stepped on and fade out.",
+      "Random Power-Ups & Match Fixes: Power-up vials now spawn randomly away from the center with VFX, SFX, and spawn alerts; fixed Host-leave slot promotion, sprites facing each other, and post-match winner overlay reliability.",
+    ],
+  },
   {
     version: "v.1.3.1.3 Beta",
     title: "PvP Window Redesign, VS Matchup Cards & Themed Arena Hazards",

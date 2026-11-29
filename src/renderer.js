@@ -253,6 +253,15 @@ export function renderFrame(ts) {
   const viewMinY = camera.y - 64;
   const viewMaxY = camera.y + canvas.height + 64;
 
+  const pvpMapId = lvl.isPvp ? (lvl.pvpMap?.id ?? 0) : -1;
+  const PVP_TILE_THEMES = [
+    { floorTint: "rgba(22, 101, 52, 0.34)", wallTint: "rgba(20, 83, 45, 0.44)", detailA: "rgba(74, 222, 128, 0.38)", detailB: "rgba(21, 128, 61, 0.52)", wallEdge: "rgba(74, 222, 128, 0.28)", ambient: "rgba(16, 185, 129, 0.07)" },
+    { floorTint: "rgba(154, 52, 18, 0.36)", wallTint: "rgba(124, 45, 18, 0.48)", detailA: "rgba(251, 146, 60, 0.42)", detailB: "rgba(250, 204, 21, 0.32)", wallEdge: "rgba(251, 146, 60, 0.32)", ambient: "rgba(249, 115, 22, 0.08)" },
+    { floorTint: "rgba(29, 78, 216, 0.32)", wallTint: "rgba(30, 58, 138, 0.48)", detailA: "rgba(56, 189, 248, 0.42)", detailB: "rgba(129, 140, 248, 0.38)", wallEdge: "rgba(56, 189, 248, 0.34)", ambient: "rgba(56, 189, 248, 0.08)" },
+    { floorTint: "rgba(127, 29, 29, 0.36)", wallTint: "rgba(127, 29, 29, 0.5)", detailA: "rgba(248, 113, 113, 0.36)", detailB: "rgba(185, 28, 28, 0.5)", wallEdge: "rgba(248, 113, 113, 0.3)", ambient: "rgba(220, 38, 38, 0.08)" },
+  ];
+  const pvpTheme = pvpMapId >= 0 ? (PVP_TILE_THEMES[pvpMapId] || PVP_TILE_THEMES[0]) : null;
+
   for (let y = minTY; y <= maxTY; y++) {
     for (let x = minTX; x <= maxTX; x++) {
       if (!lvl.explored[y]?.[x]) continue;
@@ -273,6 +282,65 @@ export function renderFrame(ts) {
       } else {
         ctx.fillStyle = tile === TILE.WALL ? "#1e2436" : "#2e3548";
         ctx.fillRect(dx, dy, TILE_SIZE, TILE_SIZE);
+      }
+
+      if (pvpTheme) {
+        ctx.fillStyle = tile === TILE.WALL ? pvpTheme.wallTint : pvpTheme.floorTint;
+        ctx.fillRect(dx, dy, TILE_SIZE, TILE_SIZE);
+        const h = (x * 37 + y * 73) & 15;
+        if (tile === TILE.WALL) {
+          ctx.fillStyle = pvpTheme.wallEdge;
+          ctx.fillRect(dx + 1, dy + 1, TILE_SIZE - 2, 2);
+          if (h < 5) {
+            ctx.fillStyle = pvpTheme.detailA;
+            ctx.fillRect(dx + 6 + h * 3, dy + 8, 3, 2);
+          }
+        } else {
+          if (pvpMapId === 0) {
+            // Goblin Catacombs: mossy stone specks & acid-green cracks
+            if (h < 6) {
+              ctx.fillStyle = pvpTheme.detailB;
+              ctx.fillRect(dx + 4 + (h * 4) % 20, dy + 6 + (h * 5) % 18, 4, 3);
+            }
+            if (h === 1 || h === 7 || h === 12) {
+              ctx.fillStyle = pvpTheme.detailA;
+              ctx.fillRect(dx + 8 + h, dy + 14, 2, 2);
+              ctx.fillRect(dx + 14, dy + 22, 3, 2);
+            }
+          } else if (pvpMapId === 1) {
+            // Sunken Foundry: iron grate rivets & warm ember seams
+            if (h % 3 === 0) {
+              ctx.fillStyle = pvpTheme.detailA;
+              ctx.fillRect(dx + 3, dy + 3, 2, 2);
+              ctx.fillRect(dx + TILE_SIZE - 5, dy + TILE_SIZE - 5, 2, 2);
+            }
+            if (h === 2 || h === 9) {
+              ctx.fillStyle = pvpTheme.detailB;
+              ctx.fillRect(dx + 7, dy + 15, 10, 2);
+            }
+          } else if (pvpMapId === 2) {
+            // Abyssal Sanctum: blueish arcane runes & starlight flecks
+            if (h === 0 || h === 5 || h === 11) {
+              ctx.fillStyle = pvpTheme.detailA;
+              ctx.fillRect(dx + 12, dy + 12, 8, 1);
+              ctx.fillRect(dx + 15, dy + 9, 2, 7);
+            } else if (h < 8) {
+              ctx.fillStyle = pvpTheme.detailB;
+              ctx.fillRect(dx + 5 + h * 3, dy + 7 + (h * 3) % 16, 2, 2);
+            }
+          } else {
+            // Crimson Courtyard: blood-stone cracks & crimson tile trim
+            if (h % 4 === 0) {
+              ctx.fillStyle = pvpTheme.detailB;
+              ctx.fillRect(dx + 2, dy + TILE_SIZE - 2, TILE_SIZE - 4, 1);
+            }
+            if (h === 3 || h === 8 || h === 14) {
+              ctx.fillStyle = pvpTheme.detailA;
+              ctx.fillRect(dx + 9, dy + 10, 3, 2);
+              ctx.fillRect(dx + 18, dy + 20, 2, 3);
+            }
+          }
+        }
       }
 
       if (tile === TILE.STAIRS) {
@@ -322,37 +390,22 @@ export function renderFrame(ts) {
     }
   }
 
-  // Floor Traps (hidden until stepped on in PvE; subtle tactical plates + themed VFX in PvP)
+  // Floor Traps (invisible until stepped on; reveals on contact then fades away)
   if (Array.isArray(lvl.traps)) {
     for (const tr of lvl.traps) {
       if (!lvl.explored[tr.y]?.[tr.x]) continue;
+      if ((tr.animTimer || 0) <= 0) continue;
       const tx = tr.x * TILE_SIZE;
       const ty = tr.y * TILE_SIZE;
-      if (tr.isPvpTrap && (tr.animTimer || 0) <= 0) {
-        const armed = (tr.hitCd || 0) <= 0;
-        const plateColor =
-          tr.kind === "poison_trap" ? (armed ? "rgba(74, 222, 128, 0.48)" : "rgba(74, 222, 128, 0.16)")
-            : tr.kind === "fire_trap" ? (armed ? "rgba(251, 146, 60, 0.5)" : "rgba(251, 146, 60, 0.16)")
-              : tr.kind === "lightning_trap" ? (armed ? "rgba(56, 189, 248, 0.52)" : "rgba(56, 189, 248, 0.16)")
-                : (armed ? "rgba(239, 68, 68, 0.5)" : "rgba(239, 68, 68, 0.16)");
-        ctx.save();
-        ctx.strokeStyle = plateColor;
-        ctx.lineWidth = 1.4;
-        ctx.strokeRect(tx + 5, ty + 5, TILE_SIZE - 10, TILE_SIZE - 10);
-        if (armed) {
-          ctx.fillStyle = plateColor;
-          ctx.fillRect(tx + 13, ty + 13, 6, 6);
-        }
-        ctx.restore();
-        continue;
-      }
-      if ((tr.animTimer || 0) <= 0) continue;
       const dur = tr.animDur || 1.15;
       const prog = Math.max(0, Math.min(1, 1 - tr.animTimer / dur));
       const warning = prog < 0.14;
       const extended = prog >= 0.14 && prog < 0.80;
       const retracting = prog >= 0.80;
       ctx.save();
+      if (tr.isPvpTrap) {
+        ctx.globalAlpha = Math.max(0, Math.min(1, tr.animTimer / 0.4));
+      }
       if (tr.kind === "poison_trap" || tr.kind === "fire_trap" || tr.kind === "lightning_trap") {
         const baseBg = tr.kind === "poison_trap" ? "#14532d" : tr.kind === "fire_trap" ? "#7c2d12" : "#1e1b4b";
         const glowCol = tr.kind === "poison_trap" ? "#4ade80" : tr.kind === "fire_trap" ? "#fb923c" : "#38bdf8";
@@ -1593,6 +1646,13 @@ export function renderFrame(ts) {
   }
 
   ctx.restore();
+
+  if (pvpTheme) {
+    ctx.save();
+    ctx.fillStyle = pvpTheme.ambient;
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    ctx.restore();
+  }
 
   if (s.isPvp && (s.pvpIntroTimer || 0) > 0) {
     const showThreshold = (s.pvpRound || 1) > 1 ? 3.05 : 1.55;

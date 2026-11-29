@@ -7,7 +7,6 @@ import {
   HERO_CLASSES,
   SPELLS,
 } from "./data.js";
-import { openLoadoutDialog } from "./dialogs.js";
 import { TILE } from "./dungeon.js";
 import {
   buildPvpArenaLevel,
@@ -93,10 +92,9 @@ export function openPvpDialog() {
   const vsRowEl = document.getElementById("pvp-vs-row");
   const hostMapBar = document.getElementById("pvp-host-map-bar");
   const hostMapGrid = document.getElementById("pvp-room-map-grid");
+  const closeForm = document.getElementById("pvp-close-form");
   const leaveBtn = document.getElementById("btn-pvp-leave");
   const loadoutBtn = document.getElementById("btn-pvp-loadout");
-  const readyBtn = document.getElementById("btn-pvp-ready");
-  const startBtn = document.getElementById("btn-pvp-start");
 
   if (!openPvpDialog._prefs) {
     openPvpDialog._prefs = {
@@ -124,8 +122,12 @@ export function openPvpDialog() {
       .replace(/\/ws$/i, "")
       .replace(/:8080$/i, "");
 
+  const PVP_NAME_KEY = "shattered_crown_pvp_name_v1";
   if (heroNameInput && !heroNameInput.value) {
-    heroNameInput.value = runtime.meta?.heroName || "Sir Aldric";
+    try {
+      const savedName = localStorage.getItem(PVP_NAME_KEY) || "";
+      if (savedName) heroNameInput.value = savedName;
+    } catch {}
   }
   if (urlInput && !urlInput.value) {
     urlInput.value = getSavedPvpServerUrl();
@@ -214,7 +216,34 @@ export function openPvpDialog() {
     }
   }
 
-  const getFighterName = () => heroNameInput?.value.trim() || runtime.meta?.heroName || "Sir Aldric";
+  const getFighterName = () => heroNameInput?.value.trim() || "";
+
+  function syncHeroNameHighlight() {
+    if (!heroNameInput) return;
+    const empty = !getFighterName();
+    heroNameInput.classList.toggle("is-empty", empty);
+    if (!empty) heroNameInput.classList.remove("is-invalid");
+  }
+
+  function requireFighterName() {
+    const name = getFighterName();
+    if (name) return name;
+    if (heroNameInput) {
+      heroNameInput.classList.add("is-empty", "is-invalid");
+      heroNameInput.focus();
+    }
+    if (pvpNet.room && roomErrorEl) {
+      roomErrorEl.hidden = false;
+      roomErrorEl.textContent = "Please enter your Fighter Name at the top first.";
+    } else if (statusEl) {
+      statusEl.hidden = false;
+      statusEl.textContent = "Please enter your Fighter Name at the top before joining or creating a match.";
+      statusEl.className = "pvp-status-msg error";
+    }
+    return "";
+  }
+
+  syncHeroNameHighlight();
 
   function renderLobbyCharacterSetup() {
     for (const hBtn of document.querySelectorAll(".pvp-hero-card-btn")) {
@@ -262,7 +291,15 @@ export function openPvpDialog() {
         ctx.clearRect(0, 0, cvs.width, cvs.height);
         ctx.imageSmoothingEnabled = false;
         const sheet = runtime.assets[`${heroId}_walk`] || runtime.assets[`${heroId}_idle`];
-        if (sheet) drawSheetFrame(ctx, sheet, previewAnimFrame, 2, 2, cvs.width - 4, cvs.height - 4);
+        if (sheet) {
+          ctx.save();
+          if (slot === 1) {
+            ctx.translate(cvs.width, 0);
+            ctx.scale(-1, 1);
+          }
+          drawSheetFrame(ctx, sheet, previewAnimFrame, 2, 2, cvs.width - 4, cvs.height - 4);
+          ctx.restore();
+        }
       }
     }
     previewRafId = requestAnimationFrame(tickHeroPreviews);
@@ -451,6 +488,14 @@ export function openPvpDialog() {
     if (refreshBtn) refreshBtn.disabled = !pvpNet.connected;
 
     const inRoom = Boolean(pvpNet.room);
+    if (connPill && inRoom && pvpNet.room) {
+      const pingTxt = typeof runtime.netPingMs === "number" ? ` · ${Math.round(runtime.netPingMs)} ms` : "";
+      const modeLbl = activeMode === "lan" ? "📡 LAN (Wi-Fi)" : "🌐 Online";
+      connPill.textContent = `${modeLbl}${pingTxt} · ${pvpNet.room.name}${pvpNet.room.hasPassword ? " 🔒" : ""}`;
+      connPill.className = "pvp-conn-pill online";
+    }
+    if (closeForm) closeForm.hidden = inRoom;
+    if (leaveBtn) leaveBtn.hidden = !inRoom;
     if (connShell) connShell.hidden = inRoom;
     if (browserView) browserView.hidden = inRoom;
     if (roomView) roomView.hidden = !inRoom;
@@ -554,6 +599,8 @@ export function openPvpDialog() {
             </div>
           `;
           card.querySelector("button").addEventListener("click", () => {
+            const fighterName = requireFighterName();
+            if (!fighterName) return;
             let pass = "";
             if (r.hasPassword) {
               pass = window.prompt(`Enter password for "${r.name}":`, "") || "";
@@ -563,7 +610,7 @@ export function openPvpDialog() {
               type: "join_lobby",
               roomId: r.id,
               password: pass,
-              heroName: getFighterName(),
+              heroName: fighterName,
               heroClass: pvpHeroClass,
               appVersion: GAME_VERSION,
               loadout: pvpLoadout,
@@ -606,7 +653,35 @@ export function openPvpDialog() {
           if (slot === 1) {
             const vsDiv = document.createElement("div");
             vsDiv.className = "pvp-vs-divider";
-            vsDiv.innerHTML = `<span class="pvp-vs-badge">VS</span>`;
+            const isReadyNow = Boolean(myPl?.ready);
+            const normVer = (v) => String(v || "").replace(/^v\.?/i, "").trim();
+            const canAllStart =
+              rm.players.length === 2 &&
+              !rm.versionMismatch &&
+              normVer(rm.players[0].appVersion) === normVer(rm.players[1].appVersion) &&
+              rm.players.every((p) => p.ready);
+            vsDiv.innerHTML = `
+              <span class="pvp-vs-badge">VS</span>
+              <div class="pvp-vs-center-actions">
+                <button type="button" id="btn-pvp-start" class="btn btn-primary btn-sm"${pvpNet.mySlot === 0 && canAllStart ? "" : " hidden"}>Start Now</button>
+                <button type="button" id="btn-pvp-ready" class="btn ${isReadyNow ? "btn-secondary" : "btn-primary"} pvp-ready-center-btn">${isReadyNow ? "Cancel" : "Ready Up"}</button>
+              </div>
+            `;
+            vsDiv.querySelector("#btn-pvp-ready")?.addEventListener("click", () => {
+              const fighterName = requireFighterName();
+              if (!fighterName) return;
+              pvpNet.send({
+                type: "update_player",
+                heroName: fighterName,
+                heroClass: pvpHeroClass,
+                appVersion: GAME_VERSION,
+                loadout: pvpLoadout,
+                ready: !readyState,
+              });
+            });
+            vsDiv.querySelector("#btn-pvp-start")?.addEventListener("click", () => {
+              pvpNet.send({ type: "start_match" });
+            });
             vsRowEl.appendChild(vsDiv);
           }
           const pl = rm.players[slot];
@@ -634,7 +709,7 @@ export function openPvpDialog() {
                 <span class="pvp-slot-tag">${slot === 0 ? "HOST" : "CHALLENGER"}${youTag}</span>
                 <span class="pvp-ready-pill ${pl.ready ? "is-ready" : ""}">${pl.ready ? "READY" : "Not Ready"}</span>
               </div>
-              <div class="pvp-vs-fighter">
+              <div class="pvp-room-fighter">
                 <canvas id="pvp-vs-sprite-${slot}" class="pvp-vs-sprite" width="44" height="44" data-hero="${safeHeroId}" aria-hidden="true"></canvas>
                 <div class="pvp-vs-fighter-meta">
                   <strong>${escapeHtml(pl.heroName || cls.name)}</strong>
@@ -710,16 +785,6 @@ export function openPvpDialog() {
           cdEl.hidden = true;
         }
       }
-      if (readyBtn) {
-        readyBtn.textContent = readyState ? "Unready" : "Ready Up";
-        readyBtn.className = `btn ${readyState ? "btn-primary" : "btn-secondary"}`;
-      }
-      if (startBtn) {
-        const isHost = pvpNet.mySlot === 0;
-        startBtn.hidden = !isHost || !allReady;
-        startBtn.disabled = !allReady;
-        startBtn.textContent = "Start Now";
-      }
     }
 
     if (evt === "error" && pvpNet.lastError && statusEl) {
@@ -755,11 +820,23 @@ export function openPvpDialog() {
     };
   }
   if (heroNameInput) {
+    heroNameInput.oninput = () => {
+      const val = getFighterName();
+      syncHeroNameHighlight();
+      try { localStorage.setItem(PVP_NAME_KEY, val); } catch {}
+      if (val && roomErrorEl && roomErrorEl.textContent.includes("Fighter Name")) {
+        roomErrorEl.hidden = true;
+      }
+      if (val && statusEl && statusEl.textContent.includes("Fighter Name")) {
+        statusEl.hidden = true;
+      }
+    };
     heroNameInput.onchange = () => {
-      if (pvpNet.room) {
+      const val = getFighterName();
+      if (pvpNet.room && val) {
         pvpNet.send({
           type: "update_player",
-          heroName: getFighterName(),
+          heroName: val,
           heroClass: pvpHeroClass,
           appVersion: GAME_VERSION,
           loadout: pvpLoadout,
@@ -946,6 +1023,8 @@ export function openPvpDialog() {
   }
   refreshBtn.onclick = () => pvpNet.send({ type: "list_lobbies" });
   createBtn.onclick = () => {
+    const fighterName = requireFighterName();
+    if (!fighterName) return;
     const roomName = roomNameInput?.value.trim() || "";
     if (!roomName) {
       roomNameInput?.classList.add("is-invalid");
@@ -961,31 +1040,20 @@ export function openPvpDialog() {
       name: roomName,
       password: roomPassInput?.value || "",
       mapId: selectedMapId,
-      heroName: getFighterName(),
+      heroName: fighterName,
       heroClass: pvpHeroClass,
       appVersion: GAME_VERSION,
       loadout: pvpLoadout,
     });
   };
-  leaveBtn.onclick = () => pvpNet.send({ type: "leave_lobby" });
-  readyBtn.onclick = () => {
-    pvpNet.send({
-      type: "update_player",
-      heroName: getFighterName(),
-      heroClass: pvpHeroClass,
-      appVersion: GAME_VERSION,
-      loadout: pvpLoadout,
-      ready: !readyState,
-    });
-  };
-  startBtn.onclick = () => pvpNet.send({ type: "start_match" });
+  if (leaveBtn) leaveBtn.onclick = () => pvpNet.send({ type: "leave_lobby" });
 
   let keepRoomOnClose = false;
   loadoutBtn.onclick = () => {
     keepRoomOnClose = true;
     dlg.close("pick");
     const reopen = () => openPvpDialog();
-    openLoadoutDialog(
+    openPvpLoadoutDialog(
       (chosenLoadout) => {
         pvpLoadout = [...chosenLoadout];
         prefs.loadout = [...pvpLoadout];
@@ -1039,5 +1107,104 @@ export function openPvpDialog() {
   if (!dlg.open) dlg.showModal();
 }
 
+
+export function openPvpLoadoutDialog(onConfirm, onBack, initialLoadout = null, heroClass = "mage") {
+  const dlg = document.getElementById("pvp-loadout-dialog");
+  if (!dlg) return;
+
+  const colsEl = document.getElementById("pvp-loadout-columns");
+  const heroPillEl = document.getElementById("pvp-loadout-hero-pill");
+  const confirmBtn = document.getElementById("btn-pvp-loadout-confirm");
+  const cancelBtn = document.getElementById("btn-pvp-loadout-cancel");
+
+  const resolvedClass = heroClass === "paladin" ? "gilded" : (heroClass || "mage");
+  const clsInfo = HERO_CLASSES[resolvedClass] || HERO_CLASSES.mage;
+  if (heroPillEl) heroPillEl.textContent = clsInfo.name;
+
+  const classSpells = SPELLS.filter((s) => !s.legacy && s.heroClass === resolvedClass);
+  const slotPools = [1, 2, 3, 4].map((slotNum) => classSpells.filter((s) => s.slot === slotNum));
+  const defaults = CLASS_DEFAULT_LOADOUTS[resolvedClass] || DEFAULT_LOADOUT;
+  const slotLabels = ["1st Skill", "2nd Skill", "3rd Skill", "Ultimate"];
+
+  const selectedSlots = slotPools.map((pool, idx) => {
+    const fromInit = Array.isArray(initialLoadout)
+      ? pool.find((sp) => sp.id === initialLoadout[idx] || initialLoadout.includes(sp.id))
+      : null;
+    if (fromInit) return fromInit.id;
+    const fromDef = pool.find((sp) => sp.id === defaults[idx]);
+    return (fromDef || pool[0])?.id || null;
+  });
+
+  function renderColumns() {
+    if (!colsEl) return;
+    colsEl.innerHTML = "";
+    const readyCount = selectedSlots.filter(Boolean).length;
+    if (confirmBtn) {
+      confirmBtn.disabled = readyCount !== 4;
+      confirmBtn.textContent = `Save Skills (${readyCount}/4)`;
+    }
+
+    slotPools.forEach((pool, idx) => {
+      const isUlt = idx === 3;
+      const col = document.createElement("div");
+      col.className = `pvp-skill-col${isUlt ? " is-ult" : ""}`;
+
+      const pickedSpell = pool.find((sp) => sp.id === selectedSlots[idx]) || pool[0];
+      const slotBox = document.createElement("div");
+      slotBox.className = "pvp-skill-slot-box";
+      slotBox.innerHTML = `
+        <span class="pvp-skill-slot-tag">${slotLabels[idx]}</span>
+        <div class="pvp-skill-slot-picked">
+          ${pickedSpell ? `<img src="${pickedSpell.icon}" alt="" /><strong>${escapeHtml(pickedSpell.name)}</strong>` : "<strong>Select 1</strong>"}
+        </div>
+      `;
+
+      const opts = document.createElement("div");
+      opts.className = "pvp-skill-options";
+      for (const sp of pool) {
+        const isSel = selectedSlots[idx] === sp.id;
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = `pvp-skill-option-card${isSel ? " selected" : ""}`;
+        btn.innerHTML = `
+          <div class="pvp-skill-opt-head">
+            <img src="${sp.icon}" alt="" />
+            <div class="pvp-skill-opt-title">
+              <strong>${escapeHtml(sp.name)}</strong>
+              <span>${isUlt ? "ULTIMATE · " : ""}${sp.mpCost} MP</span>
+            </div>
+          </div>
+          <div class="pvp-skill-opt-desc">${escapeHtml(sp.desc)}</div>
+        `;
+        btn.addEventListener("click", () => {
+          selectedSlots[idx] = sp.id;
+          sfx.uiClick?.();
+          renderColumns();
+        });
+        opts.appendChild(btn);
+      }
+
+      col.append(slotBox, opts);
+      colsEl.appendChild(col);
+    });
+  }
+
+  if (confirmBtn) {
+    confirmBtn.onclick = () => {
+      if (selectedSlots.some((id) => !id)) return;
+      dlg.close("confirm");
+      onConfirm([...selectedSlots]);
+    };
+  }
+  if (cancelBtn) {
+    cancelBtn.onclick = () => {
+      dlg.close("cancel");
+      if (onBack) onBack();
+    };
+  }
+
+  renderColumns();
+  if (!dlg.open) dlg.showModal();
+}
 
 pvpHooks.openPvpDialog = openPvpDialog;

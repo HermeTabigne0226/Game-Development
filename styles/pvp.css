@@ -1,7 +1,9 @@
 /* PvP Lobby, VS Matchup Screen, Winner Overlay & Street Fighter Arena HUD */
 #pvp-dialog {
-  width: min(860px, calc(100vw - 24px));
-  max-width: min(860px, calc(100vw - 24px));
+  width: calc(100vw - 12px);
+  max-width: min(1140px, calc(100vw - 12px));
+  height: calc(100dvh - 12px);
+  max-height: calc(100dvh - 12px);
 }
 
 #pvp-dialog:modal {
@@ -16,8 +18,9 @@
 .pvp-card {
   max-inline-size: 100%;
   width: 100%;
+  height: 100%;
+  max-height: 100%;
   box-sizing: border-box;
-  max-height: calc(100dvh - 20px);
   display: flex;
   flex-direction: column;
   padding: 0 !important;
@@ -26,7 +29,7 @@
 }
 
 .pvp-window-header {
-  padding: 12px 18px;
+  padding: 9px 16px;
   border-bottom: 1px solid var(--border);
   background: rgba(15, 23, 42, 0.72);
   flex-shrink: 0;
@@ -46,11 +49,46 @@
   flex-wrap: wrap;
 }
 
+.pvp-header-name {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.pvp-header-name label {
+  font-size: 0.72rem;
+  font-weight: 800;
+  color: #e2e8f0;
+  white-space: nowrap;
+}
+
+.pvp-hero-name-input {
+  width: 158px;
+  padding: 5px 9px;
+  border-radius: 7px;
+  border: 1.5px solid var(--border);
+  background: #0b0e16;
+  color: var(--text);
+  font-size: 0.78rem;
+  font-weight: 700;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.pvp-hero-name-input.is-empty {
+  border-color: #facc15;
+  box-shadow: 0 0 0 1px rgba(250, 204, 21, 0.38), 0 0 10px rgba(250, 204, 21, 0.18);
+}
+
+.pvp-hero-name-input.is-invalid {
+  border-color: #ef4444;
+  box-shadow: 0 0 0 1px rgba(239, 68, 68, 0.5), 0 0 12px rgba(239, 68, 68, 0.25);
+}
+
 .pvp-connection-shell {
   display: flex;
   flex-direction: column;
-  gap: 8px;
-  padding: 10px 18px;
+  gap: 6px;
+  padding: 8px 16px;
   border-bottom: 1px solid var(--border);
   background: rgba(11, 15, 26, 0.75);
   flex-shrink: 0;
@@ -274,10 +312,26 @@
 .pvp-window-body {
   flex: 1 1 auto;
   min-height: 0;
-  overflow-y: auto;
-  overscroll-behavior: contain;
-  scrollbar-gutter: stable;
-  padding: 16px 18px;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  padding: clamp(6px, 1.4vh, 12px) clamp(10px, 1.8vw, 16px);
+}
+
+.pvp-browser-view {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.pvp-room-view {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: clamp(5px, 1vh, 8px);
 }
 
 .pvp-tab-view {
@@ -615,18 +669,54 @@
   color: #fde047;
 }
 
+.pvp-room-vs-stage {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+  min-height: 0;
+  justify-content: center;
+  width: 100%;
+}
+
 .pvp-vs-row {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
-  gap: 8px;
-  align-items: stretch;
+  gap: clamp(6px, 1.2vw, 14px);
+  align-items: center;
+  width: 100%;
 }
 
 .pvp-vs-divider {
   display: flex;
+  flex-direction: column;
   align-items: center;
   justify-content: center;
+  gap: 8px;
   padding: 0 2px;
+}
+
+.pvp-vs-center-actions {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+}
+
+.pvp-ready-center-btn {
+  padding: clamp(6px, 1vh, 9px) clamp(12px, 1.8vw, 18px);
+  font-size: clamp(0.72rem, 1.3vw, 0.85rem);
+  font-weight: 900;
+  letter-spacing: 0.04em;
+  border-radius: 999px;
+  white-space: nowrap;
+}
+
+.pvp-ready-status-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
 }
 
 .pvp-vs-badge {
@@ -687,10 +777,10 @@
   color: #7dd3fc;
 }
 
-.pvp-vs-fighter {
+.pvp-room-fighter {
   display: flex;
   align-items: center;
-  gap: 9px;
+  gap: 10px;
   min-inline-size: 0;
 }
 
@@ -974,6 +1064,15 @@
   min-inline-size: 0;
 }
 
+.pvp-room-map-details {
+  font-size: 0.72rem;
+  color: #cbd5e1;
+  padding: 4px 8px;
+  border-radius: 6px;
+  background: rgba(15, 23, 42, 0.65);
+  border: 1px solid rgba(51, 65, 85, 0.7);
+}
+
 .pvp-room-footer-bar {
   display: flex;
   flex-wrap: wrap;
@@ -994,9 +1093,12 @@
 @media (max-width: 640px) {
   .pvp-create-layout,
   .pvp-map-grid,
-  .pvp-vs-row,
   .pvp-hero-select-grid {
     grid-template-columns: 1fr;
+  }
+  .pvp-vs-row {
+    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+    gap: 5px;
   }
   .pvp-lan-controls {
     justify-content: flex-start;
@@ -1007,23 +1109,49 @@
   .pvp-card {
     padding: 0 !important;
     gap: 0 !important;
-    max-height: calc(100dvh - 12px);
+    max-height: calc(100dvh - 8px);
   }
   .pvp-window-header {
-    padding: 8px 12px;
+    padding: 6px 10px;
   }
   .pvp-card .dialog-header h1 {
-    font-size: 1.02rem;
+    font-size: clamp(0.88rem, 2.2vw, 1.02rem);
   }
   .pvp-connection-shell {
-    padding: 7px 12px;
-    gap: 6px;
+    padding: 5px 10px;
+    gap: 4px;
   }
   .pvp-window-body {
-    padding: 10px 12px;
+    padding: 6px 10px;
   }
   .pvp-window-footer {
-    padding: 8px 12px;
+    padding: 6px 10px;
+  }
+  .pvp-vs-card {
+    padding: 6px 8px;
+    gap: 4px;
+  }
+  .pvp-vs-sprite {
+    width: 34px;
+    height: 34px;
+  }
+  .pvp-vs-fighter-meta strong {
+    font-size: 0.78rem;
+  }
+  .pvp-hero-role {
+    font-size: 0.62rem;
+  }
+  .pvp-vs-skill-chip {
+    padding: 2px 4px;
+    font-size: 0.58rem;
+  }
+  .pvp-vs-skill-chip img {
+    width: 13px;
+    height: 13px;
+  }
+  .pvp-room-map-details {
+    font-size: 0.64rem;
+    padding: 3px 6px;
   }
   .pvp-room-banner {
     padding: 6px 10px;
@@ -1719,5 +1847,230 @@ body.pvp-active .minimap-box {
   }
   .pvp-sf-timer {
     font-size: 1.25rem;
+  }
+}
+
+/* PvP 4-Column Skill Loadout Modal */
+#pvp-loadout-dialog {
+  width: min(980px, calc(100vw - 24px));
+  max-width: min(980px, calc(100vw - 24px));
+}
+
+#pvp-loadout-dialog:modal {
+  overscroll-behavior: contain;
+}
+
+#pvp-loadout-dialog::backdrop {
+  overflow: hidden;
+  overscroll-behavior: contain;
+}
+
+.pvp-loadout-card {
+  width: 100%;
+  max-inline-size: 100%;
+  box-sizing: border-box;
+  max-height: calc(100dvh - 20px);
+  display: flex;
+  flex-direction: column;
+  padding: 0 !important;
+  gap: 0 !important;
+  overflow: hidden !important;
+}
+
+.pvp-loadout-header {
+  padding: 12px 16px;
+  border-bottom: 1px solid var(--border);
+  background: rgba(15, 23, 42, 0.78);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-shrink: 0;
+}
+
+.pvp-loadout-title-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.pvp-loadout-title-row .pvp-net-pill {
+  margin-left: 0;
+}
+
+.pvp-loadout-header-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.pvp-loadout-columns {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+  padding: 14px 16px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.pvp-skill-col {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-inline-size: 0;
+}
+
+.pvp-skill-slot-box {
+  padding: 8px 10px;
+  border-radius: 9px;
+  background: rgba(15, 23, 42, 0.85);
+  border: 1.5px solid #334155;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.pvp-skill-col.is-ult .pvp-skill-slot-box {
+  border-color: rgba(249, 115, 22, 0.7);
+  background: linear-gradient(180deg, rgba(124, 45, 18, 0.32), rgba(15, 23, 42, 0.92));
+}
+
+.pvp-skill-slot-tag {
+  font-size: 0.64rem;
+  font-weight: 900;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: #7dd3fc;
+}
+
+.pvp-skill-col.is-ult .pvp-skill-slot-tag {
+  color: #fdba74;
+}
+
+.pvp-skill-slot-picked {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  min-inline-size: 0;
+}
+
+.pvp-skill-slot-picked img {
+  width: 24px;
+  height: 24px;
+  border-radius: 4px;
+  flex-shrink: 0;
+  border: 1px solid #475569;
+}
+
+.pvp-skill-slot-picked strong {
+  font-size: 0.78rem;
+  color: #f8fafc;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.pvp-skill-options {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  flex: 1;
+}
+
+.pvp-skill-option-card {
+  text-align: left;
+  padding: 8px 9px;
+  border-radius: 9px;
+  background: #0d121e;
+  border: 1.5px solid #293548;
+  color: var(--text);
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  transition: border-color 0.14s ease, background 0.14s ease, box-shadow 0.14s ease;
+}
+
+.pvp-skill-option-card:hover {
+  border-color: #64748b;
+  background: #131b2c;
+}
+
+.pvp-skill-option-card.selected {
+  border-color: #facc15;
+  background: linear-gradient(180deg, rgba(250, 204, 21, 0.16), rgba(13, 18, 30, 0.96));
+  box-shadow: 0 0 10px rgba(250, 204, 21, 0.2);
+}
+
+.pvp-skill-col.is-ult .pvp-skill-option-card.selected {
+  border-color: #f97316;
+  background: linear-gradient(180deg, rgba(249, 115, 22, 0.2), rgba(13, 18, 30, 0.96));
+  box-shadow: 0 0 10px rgba(249, 115, 22, 0.25);
+}
+
+.pvp-skill-opt-head {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  min-inline-size: 0;
+}
+
+.pvp-skill-opt-head img {
+  width: 28px;
+  height: 28px;
+  border-radius: 5px;
+  flex-shrink: 0;
+  border: 1px solid #334155;
+}
+
+.pvp-skill-opt-title {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-inline-size: 0;
+}
+
+.pvp-skill-opt-title strong {
+  font-size: 0.76rem;
+  color: #f8fafc;
+  line-height: 1.2;
+}
+
+.pvp-skill-opt-title span {
+  font-size: 0.65rem;
+  font-weight: 700;
+  color: #38bdf8;
+}
+
+.pvp-skill-col.is-ult .pvp-skill-opt-title span {
+  color: #fdba74;
+}
+
+.pvp-skill-opt-desc {
+  font-size: 0.67rem;
+  color: var(--muted);
+  line-height: 1.32;
+}
+
+@media (max-width: 720px) {
+  .pvp-loadout-columns {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-height: 540px) and (pointer: coarse) {
+  .pvp-loadout-header {
+    padding: 8px 12px;
+  }
+  .pvp-loadout-columns {
+    padding: 8px 12px;
+    gap: 7px;
+  }
+  .pvp-skill-slot-box {
+    padding: 5px 8px;
+  }
+  .pvp-skill-option-card {
+    padding: 6px 7px;
   }
 }

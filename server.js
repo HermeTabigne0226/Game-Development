@@ -286,14 +286,16 @@ function finishPvpRound(room, winnerIdx, reason = "ko") {
   }
 
   if (winnerIdx >= 0 && room.scores[winnerIdx] >= 2) {
+    const matchOverPayload = {
+      type: "match_over",
+      winnerSlot: winnerIdx,
+      scores: [...room.scores],
+      round: room.round,
+      reason,
+    };
+    room.lastMatchOver = matchOverPayload;
     for (const pl of room.players) {
-      sendWsJson(pl.client, {
-        type: "match_over",
-        winnerSlot: winnerIdx,
-        scores: [...room.scores],
-        round: room.round,
-        reason,
-      });
+      sendWsJson(pl.client, matchOverPayload);
     }
     room.status = "lobby";
     room.players.forEach((pl) => {
@@ -345,6 +347,7 @@ function finishPvpRound(room, winnerIdx, reason = "ko") {
 function launchPvpRoomMatch(room) {
   clearRoomAutoStart(room);
   clearRoomTimers(room);
+  room.lastMatchOver = null;
   room.status = "playing";
   room.round = 1;
   room.roundEnded = false;
@@ -371,8 +374,8 @@ function launchPvpRoomMatch(room) {
 
 function broadcastRoomUpdate(room) {
   const detail = serializeRoomDetail(room);
-  for (const pl of room.players) {
-    sendWsJson(pl.client, { type: "lobby_update", room: detail });
+  for (let i = 0; i < room.players.length; i++) {
+    sendWsJson(room.players[i].client, { type: "lobby_update", slot: i, room: detail });
   }
 }
 
@@ -568,12 +571,20 @@ function handleClientMessage(client, msg) {
   }
 
   if (msg.type === "round_lost") {
+    if (room.status === "lobby" && room.lastMatchOver) {
+      sendWsJson(client, room.lastMatchOver);
+      return;
+    }
     if (typeof msg.round === "number" && msg.round < room.round) return;
     finishPvpRound(room, pIdx === 0 ? 1 : 0, "ko");
     return;
   }
 
   if (msg.type === "claim_round_win") {
+    if (room.status === "lobby" && room.lastMatchOver) {
+      sendWsJson(client, room.lastMatchOver);
+      return;
+    }
     if (room.status !== "playing" || room.roundEnded || room.players.length < 2) return;
     if (typeof msg.round === "number" && msg.round < room.round) return;
     const peer = room.players[pIdx === 0 ? 1 : 0];

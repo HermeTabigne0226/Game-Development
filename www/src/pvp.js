@@ -889,6 +889,13 @@ class PvpNetworkClient {
         break;
       case "lobby_update":
         this.room = msg.room;
+        if (typeof msg.slot === "number") this.mySlot = msg.slot;
+        else if (Array.isArray(msg.room?.players) && msg.room.players.length === 1) this.mySlot = 0;
+        if (msg.room?.status === "lobby" && runtime.state?.isPvp && !runtime.state.pvpMatchOverShown) {
+          const sc = Array.isArray(msg.room.scores) ? msg.room.scores : (runtime.state.pvpScores || [0, 0]);
+          const winSlot = (sc[0] || 0) >= (sc[1] || 0) ? 0 : 1;
+          handleRemoteMatchOver({ winnerSlot: winSlot, scores: sc, round: runtime.state.pvpRound || 1, reason: "ko" });
+        }
         this.emitUI("lobby_update", msg);
         break;
       case "lobby_left":
@@ -1250,6 +1257,7 @@ export function notifyLocalPvpDefeat() {
   p.animTimer = 1.2;
   addFloat(p.x, p.y - 0.5, "K.O.!", "#ef4444");
   runtime.uiDirty = true;
+  if (pvpHooks.updateRoomAndBossHUD) pvpHooks.updateRoomAndBossHUD();
   pvpNet.send({
     type: "pvp_sync",
     round: roundNum,
@@ -1457,7 +1465,41 @@ function updatePvpArenaHazards(dt) {
   }
 }
 
-/** Spawn a random arena vial every 15s (host-authoritative) and handle walk-over claims. */
+function pickRandomPvpPowerupSpot(lvl, active = []) {
+  const rm = lvl?.rooms?.[0];
+  if (!rm || !lvl?.grid) return null;
+  const candidates = [];
+  for (let y = rm.y + 1; y < rm.y + rm.h - 1; y++) {
+    for (let x = rm.x + 1; x < rm.x + rm.w - 1; x++) {
+      if (lvl.grid[y]?.[x] !== TILE.FLOOR) continue;
+      if (Math.hypot(x - rm.cx, y - rm.cy) < 2.5) continue;
+      if ((lvl.pvpSpawns || []).some((sp) => Math.hypot(x - sp.x, y - sp.y) < 2.2)) continue;
+      if ((lvl.props || []).some((pr) => pr.solid && !pr.broken && pr.x === x && pr.y === y)) continue;
+      if ((lvl.pvpHazards || []).some((hz) => hz.x === x && hz.y === y)) continue;
+      if (active.some((pu) => pu.x === x && pu.y === y)) continue;
+      candidates.push({ x, y });
+    }
+  }
+  if (!candidates.length) return null;
+  return candidates[Math.floor(Math.random() * candidates.length)];
+}
+
+function triggerPvpPowerupSpawnEffects(pu) {
+  const s = runtime.state;
+  const p = s?.player;
+  const px = pu.x + 0.5;
+  const py = pu.y + 0.5;
+  spawnRing(px, py, 44, pu.color, 0.55);
+  spawnBurst(px, py, pu.color, 16, 1.15);
+  addFloat(px, py - 0.45, `✨ ${pu.name}!`, pu.color);
+  if (!p || Math.hypot(p.x - px, p.y - py) <= 16) {
+    sfx.loot();
+  }
+  showFloorBanner(`✨ New Power-Up: ${pu.name} (${pu.label})!`);
+  addLog(`✨ ${pu.name} (${pu.label}) spawned in the arena!`, "loot");
+}
+
+/** Spawn a random arena vial every 15s (host-authoritative, non-center) and handle walk-over claims. */
 function updatePvpPowerups(dt) {
   const s = runtime.state;
   const p = s?.player;
@@ -1469,13 +1511,8 @@ function updatePvpPowerups(dt) {
       s.pvpPowerupTimer = 15.0;
       const active = s.pvpPowerups || [];
       if (active.length < 3) {
-        const spots = (s.level?.pvpPowerupSpots || []).filter(
-          (sp) => !active.some((pu) => pu.x === sp.x && pu.y === sp.y)
-        );
-        if (spots.length > 0) {
-          const spot = s.pvpNextPowerupId === 1
-            ? spots[0]
-            : spots[Math.floor(Math.random() * spots.length)];
+        const spot = pickRandomPvpPowerupSpot(s.level, active);
+        if (spot) {
           const tpl = PVP_POWERUP_TYPES[Math.floor(Math.random() * PVP_POWERUP_TYPES.length)];
           const hpPct = tpl.kind === "hp" ? 5 + Math.floor(Math.random() * 16) : 0;
           const powerup = {
@@ -1490,8 +1527,7 @@ function updatePvpPowerups(dt) {
             y: spot.y,
           };
           s.pvpPowerups.push(powerup);
-          spawnRing(spot.x + 0.5, spot.y + 0.5, 28, powerup.color, 0.35);
-          spawnBurst(spot.x + 0.5, spot.y + 0.5, powerup.color, 10, 0.9);
+          triggerPvpPowerupSpawnEffects(powerup);
           broadcastPvpAction({ kind: "powerup_spawn", powerup });
         }
       }
@@ -1821,8 +1857,7 @@ function applyRemoteOpponentAction(msg) {
     if (!s.pvpPowerups) s.pvpPowerups = [];
     if (!s.pvpClaimedPowerupIds?.has(pu.id) && !s.pvpPowerups.some((x) => x.id === pu.id)) {
       s.pvpPowerups.push(pu);
-      spawnRing(pu.x + 0.5, pu.y + 0.5, 28, pu.color, 0.35);
-      spawnBurst(pu.x + 0.5, pu.y + 0.5, pu.color, 10, 0.9);
+      triggerPvpPowerupSpawnEffects(pu);
     }
   } else if (act.kind === "powerup_claim") {
     s.pvpClaimedPowerupIds?.add(act.id);
@@ -2022,15 +2057,17 @@ function handleRemoteMatchOver(msg) {
   if (won && s.pvpOpponent && msg.reason !== "timeout") {
     s.pvpOpponent.hp = 0;
   }
-  if (won) {
-    sfx.victory();
-    runtime.meta.soulShards = (runtime.meta.soulShards || 0) + 2;
-    saveMeta();
-  } else {
-    sfx.gameOver();
-  }
-  if (pvpHooks.updateUI) pvpHooks.updateUI();
-  if (pvpHooks.updateRoomAndBossHUD) pvpHooks.updateRoomAndBossHUD();
+  try {
+    if (won) {
+      sfx.victory();
+      runtime.meta.soulShards = (runtime.meta.soulShards || 0) + 2;
+      saveMeta();
+    } else {
+      sfx.gameOver();
+    }
+    if (pvpHooks.updateUI) pvpHooks.updateUI();
+    if (pvpHooks.updateRoomAndBossHUD) pvpHooks.updateRoomAndBossHUD();
+  } catch {}
 
   const myName = s.player?.name || "You";
   const oppName = s.pvpOpponent?.name || "Rival";
