@@ -5535,6 +5535,7 @@ kbd {
   color: #cbd5e1;
   min-width: 34px;
   text-align: center;
+  white-space: nowrap;
 }
 
 .mhud-gold-pill {
