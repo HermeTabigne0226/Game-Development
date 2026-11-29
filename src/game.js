@@ -19,6 +19,7 @@ import {
 import { clearPvpEndCountdown, pvpNet, returnToPvpLobbyFromMatch } from "./pvp.js";
 import { render } from "./renderer.js";
 import {
+  archiveAbandonedRun,
   canvas,
   clearSavedRun,
   clientToTile,
@@ -812,6 +813,8 @@ function setupControls() {
       openHeroDialog((chosenHero) => {
         openLoadoutDialog(
           (chosenLoadout) => {
+            const prevSaved = loadSavedRun();
+            if (prevSaved) archiveAbandonedRun(prevSaved);
             createNewRun(getEnteredHeroName(), getSelectedDifficulty(), chosenLoadout, chosenHero);
           },
           startHeroAndSkills,

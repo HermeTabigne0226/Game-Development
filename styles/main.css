@@ -2600,6 +2600,30 @@ body.pvp-active .canvas-frame {
   z-index: 11;
 }
 
+.boss-hud-phase-pill {
+  position: absolute;
+  top: -11px;
+  right: 12px;
+  padding: 1px 8px;
+  border-radius: 999px;
+  font-size: 0.6rem;
+  font-weight: 900;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  background: #0f172a;
+  border: 1px solid #facc15;
+  color: #fde047;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.7);
+  pointer-events: none;
+}
+
+.boss-hud-phase-pill.phase2 {
+  border-color: #ef4444;
+  color: #fca5a5;
+  background: #1f0a0c;
+  box-shadow: 0 0 10px rgba(239, 68, 68, 0.45);
+}
+
 .boss-hud-head {
   display: flex;
   justify-content: space-between;
@@ -2612,12 +2636,45 @@ body.pvp-active .canvas-frame {
   color: #facc15;
 }
 
+.boss-hud-total-hp {
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: #cbd5e1;
+}
+
+.boss-hud-mult {
+  position: absolute;
+  right: 8px;
+  top: 50%;
+  transform: translateY(-50%);
+  font-size: 0.66rem;
+  font-weight: 900;
+  color: #fde047;
+  letter-spacing: 0.03em;
+  text-shadow: 0 1px 2px #000;
+  pointer-events: none;
+}
+
 .boss-hud-track {
-  height: 10px;
+  position: relative;
+  height: 15px;
   background: #0a0d14;
   border-radius: 999px;
   overflow: hidden;
   border: 1px solid #451a03;
+}
+
+.boss-hud-hp-text {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.68rem;
+  font-weight: 800;
+  color: #fff;
+  text-shadow: 0 1px 2px #000, 0 0 4px #000;
+  pointer-events: none;
 }
 
 .boss-hud-fill {
@@ -5418,6 +5475,25 @@ kbd {
   grid-template-columns: 46px 1fr auto;
   gap: 6px;
   align-items: center;
+}
+
+#shop-sell-list .forge-lv-badge,
+#forge-salvage-list .forge-lv-badge {
+  top: 3px;
+  left: 14px;
+  bottom: auto;
+  right: auto;
+}
+
+.mhud-gold-pill {
+  font-size: 0.72rem;
+  font-weight: 800;
+  color: #fde047;
+  background: rgba(250, 204, 21, 0.12);
+  border: 1px solid rgba(250, 204, 21, 0.35);
+  border-radius: 999px;
+  padding: 1px 7px;
+  white-space: nowrap;
 }
 
 .scf-warn {

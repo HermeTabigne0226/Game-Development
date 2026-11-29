@@ -569,6 +569,8 @@ export function updateUI() {
   document.getElementById("stat-def").textContent = stats.def;
   document.getElementById("stat-crit").textContent = `${stats.crit}%`;
   document.getElementById("stat-gold").textContent = p.gold;
+  const mhudGoldEl = document.getElementById("mhud-gold");
+  if (mhudGoldEl) mhudGoldEl.textContent = p.gold;
   const bagHpEl = document.getElementById("bag-stat-hp");
   const bagMpEl = document.getElementById("bag-stat-mp");
   const bagXpEl = document.getElementById("bag-stat-xp");
@@ -1155,10 +1157,26 @@ export function updateRoomAndBossHUD() {
   if (bossBar) {
     if (boss && s.bossFightStarted) {
       bossBar.hidden = false;
-      document.getElementById("boss-hud-name").textContent = boss.enraged
-        ? `${boss.name} · PHASE 2`
-        : `${boss.name} · PHASE 1 (x2)`;
-      document.getElementById("boss-hud-hp-text").textContent = `${Math.max(0, Math.ceil(boss.hp))} / ${boss.maxHp}`;
+      document.getElementById("boss-hud-name").textContent = boss.name;
+      const phasePill = document.getElementById("boss-hud-phase-pill");
+      if (phasePill) {
+        phasePill.textContent = boss.enraged ? "PHASE 2" : "PHASE 1";
+        phasePill.classList.toggle("phase2", Boolean(boss.enraged));
+      }
+      const multEl = document.getElementById("boss-hud-mult");
+      if (multEl) multEl.textContent = boss.enraged ? "x1" : "x2";
+      const curHp = Math.max(0, Math.ceil(boss.hp));
+      document.getElementById("boss-hud-hp-text").textContent = `${curHp} / ${boss.maxHp}`;
+      const totalHpEl = document.getElementById("boss-hud-total-hp");
+      if (totalHpEl) {
+        if (!boss.enraged && boss.phase2MaxHp) {
+          const totalRem = curHp + boss.phase2MaxHp;
+          const totalMax = boss.maxHp + boss.phase2MaxHp;
+          totalHpEl.textContent = `${totalRem} / ${totalMax}`;
+        } else {
+          totalHpEl.textContent = `${curHp} / ${boss.maxHp}`;
+        }
+      }
       const fillEl = document.getElementById("boss-hud-fill");
       fillEl.style.width = `${Math.max(0, (boss.hp / boss.maxHp) * 100)}%`;
       fillEl.style.background = boss.enraged

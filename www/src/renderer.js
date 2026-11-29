@@ -1157,12 +1157,14 @@ export function renderFrame(ts) {
       ctx.restore();
     }
 
-    const hpPct = Math.max(0, e.hp / e.maxHp);
-    const barW = e.isPvpPlayer ? 36 : e.isBoss ? 36 : e.isElite ? 30 : 26;
-    ctx.fillStyle = "#111";
-    ctx.fillRect(cx - barW / 2, cy - size / 2 - 6, barW, 4);
-    ctx.fillStyle = e.isPvpPlayer ? "#f87171" : e.isBoss ? "#facc15" : e.isElite ? e.eliteColor : "#ef4444";
-    ctx.fillRect(cx - barW / 2, cy - size / 2 - 6, barW * hpPct, 4);
+    if (!e.isBoss || e.isPvpPlayer) {
+      const hpPct = Math.max(0, e.hp / e.maxHp);
+      const barW = e.isPvpPlayer ? 36 : e.isElite ? 30 : 26;
+      ctx.fillStyle = "#111";
+      ctx.fillRect(cx - barW / 2, cy - size / 2 - 6, barW, 4);
+      ctx.fillStyle = e.isPvpPlayer ? "#f87171" : e.isElite ? e.eliteColor : "#ef4444";
+      ctx.fillRect(cx - barW / 2, cy - size / 2 - 6, barW * hpPct, 4);
+    }
     if (e.isPvpPlayer) {
       ctx.save();
       ctx.font = "bold 9px sans-serif";

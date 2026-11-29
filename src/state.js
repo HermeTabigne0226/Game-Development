@@ -139,6 +139,38 @@ export async function loadRunHistoryFromDb() {
   return runtime.meta.runHistory || [];
 }
 
+export function archiveAbandonedRun(saved) {
+  if (!saved || !saved.player || saved.runEnded) return;
+  const p = saved.player;
+  const heroName = p.name || "Sir Aldric";
+  const resolvedCls = p.heroClass === "paladin" ? "gilded" : p.heroClass;
+  const clsName = HERO_CLASSES[resolvedCls]?.name || "Gilded Knight";
+  const secs = Math.floor(saved.elapsed || 0);
+  const mins = Math.floor(secs / 60);
+  const rem = String(secs % 60).padStart(2, "0");
+  const entry = {
+    heroName,
+    heroClass: clsName,
+    level: p.level || 1,
+    difficulty: saved.difficulty || "normal",
+    floor: saved.floor || 1,
+    isEndless: Boolean(saved.isEndless),
+    kills: saved.kills || 0,
+    gold: p.gold || 0,
+    shards: 0,
+    crownShards: (p.crownShards || []).filter(Boolean).length,
+    time: `${mins}:${rem}`,
+    victory: false,
+    abandoned: true,
+    date: new Date().toLocaleDateString(),
+  };
+  if (!Array.isArray(runtime.meta.runHistory)) runtime.meta.runHistory = [];
+  runtime.meta.runHistory.unshift(entry);
+  if (runtime.meta.runHistory.length > 50) runtime.meta.runHistory.length = 50;
+  saveRunToDb(entry);
+  saveMeta();
+}
+
 export function saveRun() {
   const s = runtime.state;
   if (!s || s.isPvp || s.runEnded || s.dyingTimer > 0 || !s.startedByUser) return;

@@ -195,6 +195,11 @@ export function startBossMatch(boss, lockDoorNow = true) {
   if (boss.id === "mirror_self" && !boss.mirrorInitialized && s.player) {
     initMirrorBoss(boss, s.player);
   }
+  if (!boss.enraged && !boss.phase2MaxHp) {
+    boss.phase2MaxHp = boss.maxHp;
+    boss.maxHp = Math.max(100, Math.round(boss.phase2MaxHp / 3));
+    boss.hp = boss.maxHp;
+  }
 
   const introEl = document.getElementById("boss-intro-overlay");
   const introName = document.getElementById("boss-intro-name");
@@ -231,6 +236,7 @@ export function startBossPhase2Transition(boss) {
   const centerY = bossRoom ? bossRoom.cy + 0.5 : boss.y;
 
   boss.enraged = true;
+  if (boss.phase2MaxHp) boss.maxHp = boss.phase2MaxHp;
   boss.hp = 1;
   boss.bossAction = null;
   boss.stunTimer = 0;

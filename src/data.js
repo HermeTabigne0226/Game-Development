@@ -1,6 +1,6 @@
 // Game data: classes, storyline acts, relics, items, spells, enemies, elites, and meta-upgrades
 
-export const GAME_VERSION = "v.1.3.2.3 Beta";
+export const GAME_VERSION = "v.1.3.2.4 Beta";
 
 export const HERO_PATCH_NOTES = [
   {
@@ -25,6 +25,15 @@ export const HERO_PATCH_NOTES = [
 ];
 
 export const PATCH_NOTES = [
+  {
+    version: "v.1.3.2.4 Beta",
+    title: "Boss HUD Polish, Shop/Forge Compare Toggle, Gold HUD & History Tracking",
+    notes: [
+      "Boss HUD Bar Overhaul: Moved Total Boss HP to top-right, Phase HP to bar center, x2/x1 inside the bar right, PHASE 1/2 badge outside upper-right, split Phase 1 (1/3 HP) & Phase 2 (full HP), and removed the redundant overhead boss HP bar.",
+      "Shop & Forge Comparison + Toggle: Added Off-Class (OFF / ✕) and Better Gear (▲) indicators in Quartermaster Shop, toggleable floating Equipped Comparison cards in both Shop and Foundry Forge, and [Space] hotkey for Consume / Use & Equip.",
+      "Top-Left Gold HUD & Game History: Added Gold pill to the top-left HUD bar, IN PROGRESS & ABANDONED run tracking in Game History, and clean 2-column / 4-column Sanctum Records stat pills.",
+    ],
+  },
   {
     version: "v.1.3.2.3 Beta",
     title: "2x Boss Phase 2 Cinematics, Scroll Set, Shop Compare & IndexedDB History",
