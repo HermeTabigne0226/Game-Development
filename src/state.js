@@ -308,11 +308,13 @@ export function spawnBurst(tx, ty, color, count = 10, speedScale = 1) {
   if (!s) return;
   const cx = tx * TILE_SIZE;
   const cy = ty * TILE_SIZE;
-  const maxParticles = 80;
+  const mobile = isMobileLayout();
+  const actualCount = mobile ? Math.max(2, Math.ceil(count * 0.55)) : count;
+  const maxParticles = mobile ? 45 : 80;
   if (s.particles.length >= maxParticles) {
-    s.particles.splice(0, s.particles.length - maxParticles + Math.min(count, 16));
+    s.particles.splice(0, s.particles.length - maxParticles + Math.min(actualCount, 16));
   }
-  for (let i = 0; i < count; i++) {
+  for (let i = 0; i < actualCount; i++) {
     const ang = Math.random() * Math.PI * 2;
     const spd = (28 + Math.random() * 72) * speedScale;
     const life = 0.32 + Math.random() * 0.28;
@@ -383,7 +385,8 @@ export function spawnVfxAnim(
   const s = runtime.state;
   if (!s) return;
   if (!Array.isArray(s.vfxAnims)) s.vfxAnims = [];
-  if (s.vfxAnims.length >= 28) s.vfxAnims.shift();
+  const maxVfx = isMobileLayout() ? 18 : 28;
+  if (s.vfxAnims.length >= maxVfx) s.vfxAnims.shift();
   s.vfxAnims.push({
     x: tx * TILE_SIZE,
     y: ty * TILE_SIZE,

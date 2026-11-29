@@ -106,6 +106,22 @@ const PROJ_SHEET_MAP = {
   piercing_shot: { key: "vfx_piercing_lance", dw: 54, dh: 21 },
 };
 
+let cachedTorchGlow = null;
+function getTorchGlowCanvas() {
+  if (cachedTorchGlow) return cachedTorchGlow;
+  const c = document.createElement("canvas");
+  c.width = 92;
+  c.height = 92;
+  const gctx = c.getContext("2d");
+  const grad = gctx.createRadialGradient(46, 46, 2, 46, 46, 46);
+  grad.addColorStop(0, "rgba(251, 146, 60, 1)");
+  grad.addColorStop(1, "rgba(251, 146, 60, 0)");
+  gctx.fillStyle = grad;
+  gctx.fillRect(0, 0, 92, 92);
+  cachedTorchGlow = c;
+  return c;
+}
+
 function drawGridVfxFrame(targetCtx, sheet, meta, frameIdx, dx, dy, dw, dh) {
   if (!sheet || !meta) return;
   const f = ((frameIdx % meta.frames) + meta.frames) % meta.frames;
@@ -216,6 +232,10 @@ export function renderFrame(ts) {
   const maxTX = Math.min(MAP_W - 1, Math.ceil((camera.x + canvas.width) / TILE_SIZE) + 1);
   const minTY = Math.max(0, Math.floor(camera.y / TILE_SIZE) - 1);
   const maxTY = Math.min(MAP_H - 1, Math.ceil((camera.y + canvas.height) / TILE_SIZE) + 1);
+  const viewMinX = camera.x - 64;
+  const viewMaxX = camera.x + canvas.width + 64;
+  const viewMinY = camera.y - 64;
+  const viewMaxY = camera.y + canvas.height + 64;
 
   for (let y = minTY; y <= maxTY; y++) {
     for (let x = minTX; x <= maxTX; x++) {
@@ -417,11 +437,10 @@ export function renderFrame(ts) {
       else ctx.drawImage(img, px + 2, py + 2, TILE_SIZE - 4, TILE_SIZE - 4);
       if (pr.kind === "torch" && lvl.visible[pr.y][pr.x]) {
         const flicker = 0.14 + Math.sin(ts * 0.012 + pr.x) * 0.045;
-        const grad = ctx.createRadialGradient(px + 16, py + 10, 2, px + 16, py + 10, 46);
-        grad.addColorStop(0, `rgba(251, 146, 60, ${flicker})`);
-        grad.addColorStop(1, "rgba(251, 146, 60, 0)");
-        ctx.fillStyle = grad;
-        ctx.fillRect(px - 30, py - 36, 92, 92);
+        ctx.save();
+        ctx.globalAlpha = flicker;
+        ctx.drawImage(getTorchGlowCanvas(), px - 30, py - 36);
+        ctx.restore();
       }
     }
   }
@@ -687,6 +706,7 @@ export function renderFrame(ts) {
       const vy = va.followTarget
         ? va.followTarget.y * TILE_SIZE + (va.followAim ? Math.sin(liveAng) * 0.3 * TILE_SIZE - 10 : (va.offsetY || 0))
         : va.y;
+      if (vx < viewMinX - 120 || vx > viewMaxX + 120 || vy < viewMinY - 120 || vy > viewMaxY + 120) continue;
       ctx.save();
       ctx.globalAlpha = Math.max(0, Math.min(1, (va.alpha ?? 1) * fade));
       ctx.translate(vx, vy);
@@ -715,6 +735,7 @@ export function renderFrame(ts) {
 
     const cx = e.x * TILE_SIZE;
     const cy = e.y * TILE_SIZE;
+    if (!e.isBoss && (cx < viewMinX || cx > viewMaxX || cy < viewMinY || cy > viewMaxY)) continue;
     const ez = e.z || 0;
     const size = e.isPvpPlayer ? 40 : e.isBoss ? TILE_SIZE + 22 : e.isElite ? TILE_SIZE + 5 : TILE_SIZE;
     const speedAnim = e.id === "bat" ? 0.014 : 0.008;
@@ -761,8 +782,10 @@ export function renderFrame(ts) {
     ctx.save();
     if (e.isClone) ctx.globalAlpha = 0.72;
     if (e.isMirrorBoss) {
-      ctx.shadowColor = "#a855f7";
-      ctx.shadowBlur = 10;
+      ctx.fillStyle = "rgba(168, 85, 247, 0.22)";
+      ctx.beginPath();
+      ctx.ellipse(cx, cy + 8, size * 0.52, size * 0.24, 0, 0, Math.PI * 2);
+      ctx.fill();
     }
     if (e.isSheet) {
       let spriteKey = e.sprite;
@@ -1316,11 +1339,7 @@ export function renderFrame(ts) {
       ctx.save();
       ctx.globalAlpha = zoneAlpha;
 
-      const grad = ctx.createRadialGradient(sx, sy, radPx * 0.1, sx, sy, radPx);
-      grad.addColorStop(0, "rgba(250, 204, 21, 0.14)");
-      grad.addColorStop(0.75, "rgba(250, 204, 21, 0.08)");
-      grad.addColorStop(1, "rgba(250, 204, 21, 0.02)");
-      ctx.fillStyle = grad;
+      ctx.fillStyle = "rgba(250, 204, 21, 0.1)";
       ctx.beginPath();
       ctx.arc(sx, sy, radPx, 0, Math.PI * 2);
       ctx.fill();
@@ -1437,11 +1456,12 @@ export function renderFrame(ts) {
   drawEntityChargesAndAuras(ctx, assets, ts, p);
 
   for (const pt of s.particles) {
+    if (pt.x < viewMinX || pt.x > viewMaxX || pt.y < viewMinY || pt.y > viewMaxY) continue;
     ctx.fillStyle = pt.color;
     ctx.globalAlpha = Math.max(0, pt.life / pt.maxLife);
     ctx.fillRect(pt.x, pt.y, pt.size, pt.size);
-    ctx.globalAlpha = 1;
   }
+  ctx.globalAlpha = 1;
 
   ctx.save();
   ctx.textAlign = "center";
