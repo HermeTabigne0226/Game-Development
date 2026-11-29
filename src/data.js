@@ -1,8 +1,17 @@
 // Game data: classes, storyline acts, relics, items, spells, enemies, elites, and meta-upgrades
 
-export const GAME_VERSION = "v.1.3.1.4 Beta";
+export const GAME_VERSION = "v.1.3.1.5 Beta";
 
 export const PATCH_NOTES = [
+  {
+    version: "v.1.3.1.5 Beta",
+    title: "PvP Class Rebalance, Ready Lock & Uniform Skill Cards",
+    notes: [
+      "PvP Class & Skill Rebalance: Tuned base stats per class (Knight = 10 DEF bruiser, Mage = spell-caster, Ranger = fastest ATK SPD glass cannon) and rebalanced basic-attack vs skill multipliers.",
+      "Ranger & Archmage Dash Polish: Ranger Quiver Dash grants +ATK SPD for 2s in PvP; Archmage Blink Step teleports with AoE damage; added direct Passive & Dash descriptions on hero cards.",
+      "PvP Room & Loadout Polish: Locked room controls when Ready Up is active, randomized up to 10 single-use hidden traps per arena, and made 4-column PvP skill cards uniform size with per-column scrolling and clean PvP descriptions.",
+    ],
+  },
   {
     version: "v.1.3.1.4 Beta",
     title: "4-Column PvP Skill Select, Themed Arena Tiles & Match Flow Fixes",

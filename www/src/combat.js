@@ -263,9 +263,13 @@ export function damageEnemy(enemy, rawDmg, isCrit = false, sourceLabel = "strike
 
   if (enemy.isPvpPlayer) {
     if (options.isSkill) {
-      if (p.heroClass === "mage") modDmg *= 0.78;
-      else if (p.heroClass === "gilded") modDmg *= 1.12;
-      else if (p.heroClass === "ranger") modDmg *= 1.05;
+      if (p.heroClass === "mage") modDmg *= 0.92;
+      else if (p.heroClass === "gilded") modDmg *= 1.15;
+      else if (p.heroClass === "ranger") modDmg *= 1.02;
+    } else {
+      if (p.heroClass === "ranger") modDmg *= 0.62;
+      else if (p.heroClass === "mage") modDmg *= 0.75;
+      else if (p.heroClass === "gilded") modDmg *= 1.05;
     }
     if ((p.pvpDmgTimer || 0) > 0) modDmg *= p.pvpDmgMult || 1.3;
     const outDmg = Math.max(4, Math.round(modDmg * 1.45));
@@ -579,10 +583,13 @@ export function performMeleeAttack() {
     const isBow = weapon.weaponType === "bow" || weapon.projectileKind === "arrow" || weapon.projectileKind === "fire_arrow";
     p.anim = isBow && p.heroClass === "ranger" ? "bow" : "attack";
     p.animTimer = 0.22;
-    p.attackCd = weapon.attackCd || 0.36;
+    const rangerPvpCd = (p.pvpAtkSpdTimer || 0) > 0 ? 0.22 : 0.32;
+    p.attackCd = s.isPvp
+      ? (p.heroClass === "ranger" ? rangerPvpCd : 0.54)
+      : (weapon.attackCd || 0.36);
 
     const isCrit = Math.random() * 100 < stats.crit;
-    const critMult = s.isPvp ? 1.65 : 1.4;
+    const critMult = s.isPvp ? 1.5 : 1.4;
     const procMult = s.isPvp ? 1.35 : 1.2;
     const bonusShotMult = (isKeenShot || isResonanceShot) ? procMult : 1;
     const baseDmg = Math.round(stats.atk * (isCrit ? critMult : 1) * bonusShotMult);
@@ -659,7 +666,7 @@ export function performMeleeAttack() {
 
   p.anim = "attack";
   p.animTimer = 0.24;
-  p.attackCd = 0.34;
+  p.attackCd = s.isPvp ? (p.heroClass === "ranger" ? 0.32 : 0.50) : 0.34;
   p._slashFlip = !p._slashFlip;
   p._comboCount = ((p._comboCount || 0) + 1) % 3;
   const slashVariant = (weapon?.chill || isKeenShot || (p.heroClass === "gilded" && p._comboCount === 2)) ? "steel_cyan" : "gold";
@@ -821,6 +828,13 @@ export function performDash() {
     if (s.isPvp) broadcastPvpAction({ kind: "ring", x: p.x, y: p.y, radPx: 44, color: "#facc15", dur: 0.26 });
   } else if (subType === "arrows") {
     spawnBurst(p.x, p.y, "#4ade80", 12, 0.95);
+    if (s.isPvp) {
+      p.pvpAtkSpdTimer = Math.max(p.pvpAtkSpdTimer || 0, 2.0);
+      runtime.uiDirty = true;
+      addFloat(p.x, p.y - 0.5, "+ATK SPD (2s)!", "#4ade80");
+      spawnRing(p.x, p.y, 34, "#4ade80", 0.28);
+      broadcastPvpAction({ kind: "ring", x: p.x, y: p.y, radPx: 34, color: "#4ade80", dur: 0.28 });
+    }
     const aimAng = getAimAngle();
     sfx.arrow();
     const arrowDmg = Math.max(2, Math.round(stats.atk * 0.65));

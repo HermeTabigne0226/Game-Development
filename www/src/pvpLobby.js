@@ -488,6 +488,7 @@ export function openPvpDialog() {
     if (refreshBtn) refreshBtn.disabled = !pvpNet.connected;
 
     const inRoom = Boolean(pvpNet.room);
+    const guideOpenBtn = document.getElementById("btn-pvp-guide-open");
     if (connPill && inRoom && pvpNet.room) {
       const pingTxt = typeof runtime.netPingMs === "number" ? ` · ${Math.round(runtime.netPingMs)} ms` : "";
       const modeLbl = activeMode === "lan" ? "📡 LAN (Wi-Fi)" : "🌐 Online";
@@ -621,6 +622,15 @@ export function openPvpDialog() {
       }
     }
 
+    if (!inRoom) {
+      readyState = false;
+      if (guideOpenBtn) guideOpenBtn.disabled = false;
+      if (leaveBtn) leaveBtn.disabled = false;
+      if (loadoutBtn) loadoutBtn.disabled = false;
+      if (heroNameInput) heroNameInput.disabled = false;
+      for (const hBtn of document.querySelectorAll(".pvp-hero-card-btn")) hBtn.disabled = false;
+    }
+
     if (inRoom && pvpNet.room) {
       const rm = pvpNet.room;
       const m = PVP_MAPS[rm.mapId] || PVP_MAPS[0];
@@ -730,6 +740,12 @@ export function openPvpDialog() {
       }
 
       readyState = Boolean(myPl?.ready);
+      if (guideOpenBtn) guideOpenBtn.disabled = readyState;
+      if (leaveBtn) leaveBtn.disabled = readyState;
+      if (loadoutBtn) loadoutBtn.disabled = readyState;
+      if (heroNameInput) heroNameInput.disabled = readyState;
+      for (const hBtn of document.querySelectorAll(".pvp-hero-card-btn")) hBtn.disabled = readyState;
+      for (const mBtn of document.querySelectorAll(".pvp-room-map-card")) mBtn.disabled = readyState;
       const normV = (v) => String(v || "").replace(/^v\.?/i, "").trim();
       const hasOpp = rm.players.length === 2;
       const versionMismatch = Boolean(
@@ -1135,6 +1151,15 @@ export function openPvpLoadoutDialog(onConfirm, onBack, initialLoadout = null, h
     return (fromDef || pool[0])?.id || null;
   });
 
+  const formatPvpSpellDesc = (raw) =>
+    String(raw || "")
+      .replace(/^ULTIMATE\s*\[[^\]]+\]\s*(?:\([^)]*\))?:\s*/i, "")
+      .replace(/^\[[^\]]+\]\s*/i, "")
+      .replace(/\s*\(Lv\s*[\d,\s]+\)/gi, "")
+      .replace(/\s{2,}/g, " ")
+      .replace(/\s+\./g, ".")
+      .trim();
+
   function renderColumns() {
     if (!colsEl) return;
     colsEl.innerHTML = "";
@@ -1174,7 +1199,7 @@ export function openPvpLoadoutDialog(onConfirm, onBack, initialLoadout = null, h
               <span>${isUlt ? "ULTIMATE · " : ""}${sp.mpCost} MP</span>
             </div>
           </div>
-          <div class="pvp-skill-opt-desc">${escapeHtml(sp.desc)}</div>
+          <div class="pvp-skill-opt-desc">${escapeHtml(formatPvpSpellDesc(sp.desc))}</div>
         `;
         btn.addEventListener("click", () => {
           selectedSlots[idx] = sp.id;

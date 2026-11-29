@@ -255,8 +255,34 @@ export function buildPvpArenaLevel(mapId = 0) {
     });
   };
 
+  const spawns = [
+    { x: x0 + 2, y: cy },
+    { x: x1 - 2, y: cy },
+  ];
+
+  const placeRandomPvpTraps = (kind, maxCount = 10) => {
+    const candidates = [];
+    for (let y = y0 + 1; y <= y1 - 1; y++) {
+      for (let x = x0 + 1; x <= x1 - 1; x++) {
+        if (grid[y]?.[x] !== TILE.FLOOR) continue;
+        if (spawns.some((sp) => Math.hypot(x - sp.x, y - sp.y) < 2.5)) continue;
+        if (props.some((pr) => pr.solid && pr.x === x && pr.y === y)) continue;
+        if (pvpHazards.some((hz) => hz.x === x && hz.y === y)) continue;
+        candidates.push({ x, y });
+      }
+    }
+    for (let i = candidates.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [candidates[i], candidates[j]] = [candidates[j], candidates[i]];
+    }
+    const count = Math.min(maxCount, candidates.length);
+    for (let i = 0; i < count; i++) {
+      traps.push({ x: candidates[i].x, y: candidates[i].y, kind, hitCd: 0, animTimer: 0, animDur: 1.15, isPvpTrap: true, consumed: false });
+    }
+  };
+
   if (cfg.id === 0) {
-    // Goblin Catacombs Pit: 4 symmetrical 2x2 stone pillars + poison traps + catacomb spore ambient
+    // Goblin Catacombs Pit: 4 symmetrical 2x2 stone pillars + random poison traps + catacomb spore ambient
     for (const [ox, oy] of [[-4, -3], [3, -3], [-4, 2], [3, 2]]) {
       setWall(cx + ox, cy + oy);
       setWall(cx + ox + 1, cy + oy);
@@ -270,9 +296,7 @@ export function buildPvpArenaLevel(mapId = 0) {
       { x: cx, y: y0 + 3 },
       { x: cx, y: y1 - 3 },
     ];
-    for (const [tx, ty] of [[-6, -1], [6, -1], [-6, 1], [6, 1], [-2, -4], [2, -4], [-2, 4], [2, 4]]) {
-      addTrap(cx + tx, cy + ty, "poison_trap");
-    }
+    placeRandomPvpTraps("poison_trap", 10);
     for (const [ax, ay] of [[-5, -4], [5, -4], [-5, 4], [5, 4], [0, -2], [0, 2]]) {
       addAmbient(cx + ax, cy + ay, "ambient_dust_motes", 50, 0.52, 10);
     }
@@ -280,7 +304,7 @@ export function buildPvpArenaLevel(mapId = 0) {
       addAmbient(cx + ax, cy + ay, "ambient_crystal_glow", 36, 0.45, 11);
     }
   } else if (cfg.id === 1) {
-    // Sunken Foundry Crucible: staggered forge walls + molten lava tiles + fire traps + rising embers
+    // Sunken Foundry Crucible: staggered forge walls + molten lava tiles + random fire traps + rising embers
     for (const [ox, oy] of [[-5, -2], [-5, -1], [-5, 1], [-5, 2], [5, -2], [5, -1], [5, 1], [5, 2]]) {
       setWall(cx + ox, cy + oy);
     }
@@ -295,22 +319,18 @@ export function buildPvpArenaLevel(mapId = 0) {
     ]) {
       addHazard(cx + hx, cy + hy, "lava_tile");
     }
-    for (const [tx, ty] of [[-6, 0], [6, 0], [-4, -5], [4, 5]]) {
-      addTrap(cx + tx, cy + ty, "fire_trap");
-    }
+    placeRandomPvpTraps("fire_trap", 10);
     for (const [ax, ay] of [[-4, -2], [4, -2], [-4, 2], [4, 2], [0, -3], [0, 3], [-7, 0], [7, 0]]) {
       addAmbient(cx + ax, cy + ay, "ambient_rising_embers", 52, 0.72, 14);
     }
   } else if (cfg.id === 2) {
-    // Abyssal Sanctum Arena: void obelisks + lightning traps + crystal glow & void dust ambient
+    // Abyssal Sanctum Arena: void obelisks + random lightning traps + crystal glow & void dust ambient
     for (const [ox, oy] of [[-6, -4], [6, -4], [-6, 4], [6, 4], [-3, 0], [3, 0], [0, -4], [0, 4]]) {
       setWall(cx + ox, cy + oy);
     }
     addProp({ kind: "urn", x: cx - 5, y: cy, solid: true, broken: false });
     addProp({ kind: "urn", x: cx + 5, y: cy, solid: true, broken: false });
-    for (const [tx, ty] of [[-4, -2], [4, -2], [-4, 2], [4, 2], [0, -2], [0, 2]]) {
-      addTrap(cx + tx, cy + ty, "lightning_trap");
-    }
+    placeRandomPvpTraps("lightning_trap", 10);
     for (const [ax, ay] of [[-6, -3], [6, -3], [-6, 3], [6, 3], [-3, -1], [3, 1]]) {
       addAmbient(cx + ax, cy + ay, "ambient_crystal_glow", 40, 0.68, 12);
     }
@@ -318,7 +338,7 @@ export function buildPvpArenaLevel(mapId = 0) {
       addAmbient(cx + ax, cy + ay, "ambient_dust_motes", 54, 0.45, 9);
     }
   } else {
-    // Crimson Courtyard: 3 lanes + stun-bleed traps + crimson ash/ember ambient
+    // Crimson Courtyard: 3 lanes + random stun-bleed traps + crimson ash/ember ambient
     for (let dx = -4; dx <= -2; dx++) {
       setWall(cx + dx, cy - 3);
       setWall(cx + dx, cy + 3);
@@ -329,9 +349,7 @@ export function buildPvpArenaLevel(mapId = 0) {
     }
     addProp({ kind: "crate", x: cx - 6, y: cy - 1, solid: true, broken: false });
     addProp({ kind: "crate", x: cx + 6, y: cy + 1, solid: true, broken: false });
-    for (const [tx, ty] of [[-5, 0], [5, 0], [-3, -5], [3, -5], [-3, 5], [3, 5], [0, -2], [0, 2]]) {
-      addTrap(cx + tx, cy + ty, "bleed_trap");
-    }
+    placeRandomPvpTraps("bleed_trap", 10);
     for (const [ax, ay] of [[-6, -4], [6, -4], [-6, 4], [6, 4], [-2, 0], [2, 0]]) {
       addAmbient(cx + ax, cy + ay, "ambient_rising_embers", 46, 0.58, 11);
     }
@@ -339,11 +357,6 @@ export function buildPvpArenaLevel(mapId = 0) {
       addAmbient(cx + ax, cy + ay, "ambient_dust_motes", 52, 0.45, 10);
     }
   }
-
-  const spawns = [
-    { x: x0 + 2, y: cy },
-    { x: x1 - 2, y: cy },
-  ];
 
   return {
     floor: 1,
@@ -396,9 +409,9 @@ export function buildBalancedPvpPlayer(heroName, heroClassId, loadoutIds) {
       boots: clone(ITEMS.ranger_boots),
       ring: clone(ITEMS.ember_ring),
     };
-    baseAtk = 6;
-    baseDef = 9;
-    baseCrit = 0;
+    baseAtk = 4;
+    baseDef = 3;
+    baseCrit = 12;
   } else if (cls.id === "mage") {
     equipment = {
       weapon: clone(ITEMS.frost_wand),
@@ -408,9 +421,9 @@ export function buildBalancedPvpPlayer(heroName, heroClassId, loadoutIds) {
       boots: clone(ITEMS.swift_boots),
       ring: clone(ITEMS.astral_ring),
     };
-    baseAtk = 3;
-    baseDef = 5;
-    baseCrit = 7;
+    baseAtk = 5;
+    baseDef = 4;
+    baseCrit = 10;
   } else {
     equipment = {
       weapon: clone(ITEMS.vanguard_blade),
@@ -420,8 +433,8 @@ export function buildBalancedPvpPlayer(heroName, heroClassId, loadoutIds) {
       boots: clone(ITEMS.swift_boots),
       ring: clone(ITEMS.ember_ring),
     };
-    baseAtk = 10;
-    baseDef = 2;
+    baseAtk = 9;
+    baseDef = 10;
     baseCrit = 8;
   }
 

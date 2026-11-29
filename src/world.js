@@ -800,6 +800,9 @@ export function updateSimulation(dt) {
     p.tempAtkTimer = Math.max(0, p.tempAtkTimer - dt);
     if (p.tempAtkTimer <= 0) { p.tempAtk = 0; runtime.uiDirty = true; }
   }
+  if ((p.pvpAtkSpdTimer || 0) > 0) {
+    p.pvpAtkSpdTimer = Math.max(0, p.pvpAtkSpdTimer - dt);
+  }
   if (p.hasteTimer > 0) {
     p.hasteTimer = Math.max(0, p.hasteTimer - dt);
     if (p.hasteTimer <= 0) p.hasteBonus = 0;
@@ -1443,7 +1446,7 @@ export function updateSimulation(dt) {
     for (const tr of s.level.traps) {
       tr.hitCd = Math.max(0, (tr.hitCd || 0) - dt);
       tr.animTimer = Math.max(0, (tr.animTimer || 0) - dt);
-      if (tr.hitCd <= 0) {
+      if (!tr.consumed && tr.hitCd <= 0) {
         const tx = tr.x + 0.5;
         const ty = tr.y + 0.5;
         const trapLabel =
@@ -1519,7 +1522,11 @@ export function updateSimulation(dt) {
           }
         }
         if (triggered) {
-          tr.hitCd = tr.isPvpTrap ? 3.6 : 2.6;
+          if (tr.isPvpTrap) {
+            tr.consumed = true;
+          } else {
+            tr.hitCd = 2.6;
+          }
           tr.animDur = 1.15;
           tr.animTimer = 1.15;
           tr.bloodied = !tr.isPvpTrap || tr.kind === "bleed_trap";
