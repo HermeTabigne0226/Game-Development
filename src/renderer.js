@@ -281,10 +281,13 @@ export function renderFrame(ts) {
         const sy = Math.floor(quad / 2) * 128;
         ctx.drawImage(tilesImg, sx, sy, 128, 128, dx, dy, TILE_SIZE, TILE_SIZE);
         if (tile === TILE.WALL) {
-          ctx.fillStyle = "rgba(4, 6, 12, 0.54)";
+          ctx.fillStyle = lvl.act?.id === 4 ? "rgba(4, 6, 12, 0.68)" : "rgba(4, 6, 12, 0.54)";
           ctx.fillRect(dx, dy, TILE_SIZE, TILE_SIZE);
           ctx.fillStyle = "rgba(0, 0, 0, 0.42)";
           ctx.fillRect(dx, dy + TILE_SIZE - 3, TILE_SIZE, 3);
+        } else if (lvl.act?.id === 4) {
+          ctx.fillStyle = "rgba(8, 10, 18, 0.56)";
+          ctx.fillRect(dx, dy, TILE_SIZE, TILE_SIZE);
         } else if (quad === 3) {
           ctx.fillStyle = "rgba(8, 10, 18, 0.16)";
           ctx.fillRect(dx, dy, TILE_SIZE, TILE_SIZE);
@@ -1225,6 +1228,8 @@ export function renderFrame(ts) {
   const pSheet = assets[`${heroPrefix}_${p.anim}`] || assets[`${heroPrefix}_idle`] || assets.gilded_idle;
   ctx.save();
   if (p.iFrames > 0 && !p.leap && Math.floor(ts / 60) % 2 === 0) ctx.globalAlpha = 0.55;
+  ctx.shadowColor = "rgba(0, 0, 0, 0.85)";
+  ctx.shadowBlur = 6;
   drawSheetFrame(
     ctx,
     pSheet,
