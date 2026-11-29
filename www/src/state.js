@@ -2,7 +2,7 @@ import { DEFAULT_LOADOUT, DIFFICULTIES, EQUIPMENT_SETS, HERO_CLASSES, RARITIES, 
 import { MAP_H, MAP_W } from "./dungeon.js";
 
 export const TILE_SIZE = 32;
-export const DEFAULT_MAX_INVENTORY = 15;
+export const DEFAULT_MAX_INVENTORY = 20;
 export const SAVE_KEY = "shattered_crown_meta_v1";
 export const RUN_SAVE_KEY = "shattered_crown_run_v1";
 
@@ -119,7 +119,7 @@ export function clearSavedRun() {
 }
 
 export function isMobileLayout() {
-  return window.innerWidth <= 960 || window.matchMedia("(pointer: coarse)").matches;
+  return true;
 }
 
 export function isTouchOnlyDevice() {
@@ -227,6 +227,7 @@ export function getPlayerStats(p = runtime.state?.player) {
     crit += item.crit || 0;
     bonusHp += item.maxHp || 0;
     bonusMp += item.maxMp || 0;
+    speedBonus += item.speed || 0;
     if (item.slot === "boots") speedBonus += 0.55;
   }
 
@@ -435,6 +436,7 @@ export function isWeaponSubPairValid(weapon, sub) {
 
 export function getRequiredClassForItem(item) {
   if (!item || !item.slot) return null;
+  if (item.slot === "ring" || item.slot === "necklace") return null;
   if (item.heroClass) return item.heroClass;
   if (item.weaponType === "wand" || item.weaponType === "staff" || item.subType === "book") return "mage";
   if (item.weaponType === "melee" || item.subType === "shield") return "gilded";
@@ -452,6 +454,15 @@ export function isItemAllowedForClass(item, heroClass = runtime.state?.player?.h
   return req === resolved;
 }
 
+const RARITY_POWER_RANK = { common: 1, uncommon: 2, rare: 3, unique: 4, legendary: 5 };
+
+function getRarityKey(item) {
+  return (
+    item?.rarity ||
+    (item?.tier === 3 ? "legendary" : item?.tier === 2 ? "unique" : item?.setId ? "rare" : "common")
+  );
+}
+
 export function isBetterEquipmentItem(item, p = runtime.state?.player) {
   if (!item || !item.slot || !p) return false;
   if (!isItemAllowedForClass(item, p.heroClass)) return false;
@@ -465,10 +476,31 @@ export function isBetterEquipmentItem(item, p = runtime.state?.player) {
   if (item.slot === "weapon" && nextEquipment.subweapon && !isWeaponSubPairValid(item, nextEquipment.subweapon)) {
     nextEquipment.subweapon = null;
   }
+  const nextPlayer = { ...p, equipment: nextEquipment };
   const curStats = getPlayerStats(p);
-  const nextStats = getPlayerStats({ ...p, equipment: nextEquipment });
-  const score = (st) => (st.atk || 0) * 3 + (st.def || 0) * 2.5 + (st.crit || 0) * 0.8 + (st.maxHp || 0) * 0.35 + (st.maxMp || 0) * 0.3;
-  return score(nextStats) > score(curStats) + 0.05;
+  const nextStats = getPlayerStats(nextPlayer);
+  const curSets = getActiveSetBonuses(p);
+  const nextSets = getActiveSetBonuses(nextPlayer);
+
+  const statScore = (st, sets, eqMap) => {
+    let rarityScore = 0;
+    for (const eq of Object.values(eqMap || {})) {
+      if (!eq) continue;
+      rarityScore += (RARITY_POWER_RANK[getRarityKey(eq)] || 1) * 14;
+    }
+    const setScore = (sets?.activeLabels?.length || 0) * 10 + (sets?.passives?.size || 0) * 14;
+    return (
+      (st.atk || 0) * 2.5 +
+      (st.def || 0) * 2.4 +
+      (st.crit || 0) * 1.25 +
+      (st.maxHp || 0) * 0.55 +
+      (st.maxMp || 0) * 0.5 +
+      (st.moveSpeed || 4.5) * 12 +
+      setScore +
+      rarityScore
+    );
+  };
+  return statScore(nextStats, nextSets, nextEquipment) > statScore(curStats, curSets, p.equipment) + 0.05;
 }
 
 export function getRarityInfo(item) {
@@ -482,14 +514,23 @@ export function getMaxInventory(p = runtime.state?.player) {
   return p?.maxInventory || DEFAULT_MAX_INVENTORY;
 }
 
-export function getDashMpCost(p = runtime.state?.player) {
-  const discount = Math.min(3, Math.max(0, p?.dashMpDiscount || 0));
-  return Math.max(7, 10 - discount);
+export function pruneEmptyShortcuts(p = runtime.state?.player) {
+  if (!p || !Array.isArray(p.shortcuts)) return;
+  for (let i = 0; i < p.shortcuts.length; i++) {
+    const id = p.shortcuts[i];
+    if (!id) continue;
+    const found = p.inventory?.find((it) => it && it.id === id && (it.qty || 1) > 0);
+    if (!found) p.shortcuts[i] = null;
+  }
+}
+
+export function getDashMpCost() {
+  return 0;
 }
 
 export function getDashCooldown(p = runtime.state?.player) {
-  const discount = Math.min(0.45, Math.max(0, p?.dashCdDiscount || 0));
-  return Math.max(0.6, 1.05 - discount);
+  const discount = Math.min(2.4, Math.max(0, p?.dashCdDiscount || 0));
+  return Math.max(3.6, 6.0 - discount);
 }
 
 export function isBlockedAt(tx, ty) {

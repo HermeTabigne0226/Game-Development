@@ -3,6 +3,7 @@ import { bgm, sfx } from "./audio.js";
 import { castSpell, performDash, performMeleeAttack, upgradeSkillById } from "./combat.js";
 import { DEFAULT_LOADOUT, GAME_VERSION } from "./data.js";
 import {
+  markHeroUpdatesSeen,
   markPatchNotesSeen,
   openConfirmDialog,
   openHeroDialog,
@@ -13,6 +14,7 @@ import {
   renderCodex,
   renderPatchNotes,
   renderTitleSanctum,
+  useShortcut,
 } from "./dialogs.js";
 import { clearPvpEndCountdown, pvpNet, returnToPvpLobbyFromMatch } from "./pvp.js";
 import { render } from "./renderer.js";
@@ -56,8 +58,6 @@ function setupControls() {
     if (key === " ") performDash();
     else if (key === "j") performMeleeAttack();
     else if (key === "f") triggerNearbyInteract();
-    else if (key === "q") quickPotion("health_potion");
-    else if (key === "e") quickPotion("mana_potion");
     else if (e.altKey && (/^Digit[1-4]$/.test(e.code) || ["1", "2", "3", "4"].includes(key))) {
       e.preventDefault();
       const slotIdx = /^Digit[1-4]$/.test(e.code) ? Number(e.code.slice(5)) - 1 : Number(key) - 1;
@@ -66,6 +66,9 @@ function setupControls() {
     } else if (["1", "2", "3", "4"].includes(key)) {
       const sp = getActiveSpells(runtime.state.player)[Number(key) - 1];
       if (sp) castSpell(sp.id);
+    } else if (["z", "x", "c", "v", "b"].includes(key)) {
+      const sIdx = ["z", "x", "c", "v", "b"].indexOf(key);
+      if (sIdx >= 0) useShortcut(sIdx);
     }
   });
 
@@ -380,6 +383,14 @@ function setupControls() {
     syncSettingsUI();
   });
 
+  const HUD_LAYOUT_CYCLE = ["auto", "browser", "mobile"];
+  document.getElementById("setting-hud-layout-btn")?.addEventListener("click", () => {
+    const idx = HUD_LAYOUT_CYCLE.indexOf(runtime.meta.settings.hudLayout || "auto");
+    runtime.meta.settings.hudLayout = HUD_LAYOUT_CYCLE[(idx + 1) % HUD_LAYOUT_CYCLE.length];
+    saveMeta();
+    syncSettingsUI();
+  });
+
   // Periodic lightweight HTTP RTT ping check (replaced automatically by WebSocket RTT in Multiplayer)
   const probeHttpPing = async () => {
     if (document.hidden || runtime.meta?.settings?.showPerf === false) return;
@@ -457,13 +468,17 @@ function setupControls() {
   };
   document.getElementById("menu-btn-patch-notes")?.addEventListener("click", openPatchModal);
   document.getElementById("menu-btn-patch-more")?.addEventListener("click", openPatchModal);
+  document.getElementById("menu-btn-hero-updates")?.addEventListener("click", () => {
+    markHeroUpdatesSeen();
+    document.getElementById("hero-updates-dialog")?.showModal();
+  });
   renderPatchNotes();
 
   const checkUpdateBtn = document.getElementById("menu-btn-check-update");
   const refreshUpdateBtnVisibility = () => {
     if (!checkUpdateBtn) return;
     const isNative = Boolean(window.Capacitor || window.AndroidApp);
-    const isMobile = isNative || isMobileLayout();
+    const isMobile = isNative || window.innerWidth <= 960 || window.matchMedia?.("(pointer: coarse)")?.matches;
     const isOnline = navigator.onLine && (!window.AndroidApp?.isOnline || window.AndroidApp.isOnline());
     checkUpdateBtn.hidden = !(isMobile && isOnline);
   };

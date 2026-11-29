@@ -181,9 +181,12 @@ export function startBossMatch(boss, lockDoorNow = true) {
     bCtx.clearRect(0, 0, 96, 96);
     bCtx.imageSmoothingEnabled = false;
     if (boss.isSheet) {
-      drawSheetFrame(bCtx, runtime.assets[boss.sprite], 0, 8, 8, 80, 80);
+      const asp = boss.sheetFw && boss.sheetFh ? boss.sheetFw / boss.sheetFh : 1;
+      const dh = 64;
+      const dw = Math.round(dh * asp);
+      drawSheetFrame(bCtx, runtime.assets[boss.sprite], 0, (96 - dw) / 2, (96 - dh) / 2, dw, dh, false, boss.sheetFw || null);
     } else if (runtime.assets[boss.sprite]) {
-      bCtx.drawImage(runtime.assets[boss.sprite], 8, 8, 80, 80);
+      bCtx.drawImage(runtime.assets[boss.sprite], 16, 16, 64, 64);
     }
   }
   if (introEl) introEl.hidden = false;

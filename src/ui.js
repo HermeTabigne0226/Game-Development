@@ -7,14 +7,17 @@ import {
   addLog,
   getActiveSetBonuses,
   getActiveSpells,
+  getDashCooldown,
   getDashMpCost,
   getMaxInventory,
   getPlayerStats,
   getRarityInfo,
   getWeaponCategory,
   isBetterEquipmentItem,
+  isTouchOnlyDevice,
   isWeaponSubPairValid,
   loadSavedRun,
+  pruneEmptyShortcuts,
   runtime,
   saveRun,
 } from "./state.js";
@@ -22,12 +25,17 @@ import { worldHooks } from "./world.js";
 
 export const uiHooks = {
   useShortcut: null,
+  useInventoryItem: null,
   openItemActionDialog: null,
   openEquippedActionDialog: null,
+  openConfirmDialog: null,
+  updateUI: null,
 };
 
 let invPage = 0;
 let batchSelectMode = false;
+let trashMode = false;
+let bagInfoTab = "sets";
 const batchSelected = new Set();
 let invToolbarWired = false;
 
@@ -43,14 +51,74 @@ function ensureInvToolbarWired() {
   });
   document.getElementById("inv-next-page")?.addEventListener("click", () => {
     const p = runtime.state?.player;
-    const totalPages = Math.max(1, Math.ceil(getMaxInventory(p) / 15));
+    const totalPages = Math.max(1, Math.ceil(getMaxInventory(p) / 20));
     if (invPage < totalPages - 1) {
       invPage += 1;
       runtime.uiDirty = true;
       updateUI();
     }
   });
+  document.getElementById("inv-trash-toggle")?.addEventListener("click", () => {
+    trashMode = !trashMode;
+    if (trashMode) {
+      batchSelectMode = false;
+      batchSelected.clear();
+    }
+    updateUI();
+  });
+  document.getElementById("bag-tab-sets")?.addEventListener("click", () => {
+    bagInfoTab = "sets";
+    updateUI();
+  });
+  document.getElementById("bag-tab-relics")?.addEventListener("click", () => {
+    bagInfoTab = "relics";
+    updateUI();
+  });
+  const invGridEl = document.getElementById("inventory-grid");
+  invGridEl?.addEventListener("dragover", (e) => {
+    e.preventDefault();
+    invGridEl.classList.add("drag-over");
+  });
+  invGridEl?.addEventListener("dragleave", (e) => {
+    if (!invGridEl.contains(e.relatedTarget)) invGridEl.classList.remove("drag-over");
+  });
+  invGridEl?.addEventListener("drop", (e) => {
+    e.preventDefault();
+    invGridEl.classList.remove("drag-over");
+    const p = runtime.state?.player;
+    if (!p) return;
+    const raw = e.dataTransfer?.getData("text/plain");
+    if (!raw) return;
+    let payload = null;
+    try { payload = JSON.parse(raw); } catch { return; }
+    if (payload?.kind === "unequip" && payload.slot) {
+      const eqItem = p.equipment?.[payload.slot];
+      if (!eqItem) return;
+      if (p.inventory.length >= getMaxInventory(p)) {
+        sfx.hit();
+        addLog("Inventory is full! Free a slot before unequipping.", "info");
+        return;
+      }
+      p.equipment[payload.slot] = null;
+      p.inventory.push(eqItem);
+      sfx.step();
+      addLog(`Unequipped ${eqItem.name} to inventory.`, "info");
+      saveRun();
+      runtime.uiDirty = true;
+      updateUI();
+    } else if (payload?.kind === "shortcut" && typeof payload.fromSlot === "number") {
+      if (Array.isArray(p.shortcuts) && payload.fromSlot >= 0 && payload.fromSlot < p.shortcuts.length) {
+        p.shortcuts[payload.fromSlot] = null;
+        sfx.step();
+        addLog(`Cleared Shortcut ${payload.fromSlot + 1}.`, "info");
+        saveRun();
+        runtime.uiDirty = true;
+        updateUI();
+      }
+    }
+  });
   document.getElementById("inv-batch-toggle")?.addEventListener("click", () => {
+    trashMode = false;
     batchSelectMode = true;
     batchSelected.clear();
     updateUI();
@@ -69,6 +137,7 @@ function ensureInvToolbarWired() {
     for (const idx of indices) {
       p.inventory.splice(idx, 1);
     }
+    pruneEmptyShortcuts(p);
     sfx.hit();
     addLog(`Discarded ${indices.length} item${indices.length > 1 ? "s" : ""} from inventory.`, "story");
     batchSelected.clear();
@@ -175,7 +244,7 @@ export function buildSpellButtons() {
     if (!tBtn) return;
     tBtn.dataset.spellId = sp.id;
     const pipsHtml = Array.from({ length: sp.maxRank }, () => `<span class="ts-pip"></span>`).join("");
-    tBtn.innerHTML = `<span class="ts-plus" hidden>+</span><img src="${sp.icon}" alt="${sp.name}" /><span class="ts-cd" hidden></span><div class="ts-pips">${pipsHtml}</div>`;
+    tBtn.innerHTML = `<span class="hud-hotkey-badge">${idx + 1}</span><span class="ts-plus" hidden>+</span><img src="${sp.icon}" alt="${sp.name}" /><span class="ts-cd" hidden></span><div class="ts-pips">${pipsHtml}</div>`;
     const plusEl = tBtn.querySelector(".ts-plus");
     if (plusEl) {
       plusEl.addEventListener("pointerdown", (e) => {
@@ -257,6 +326,7 @@ export function updateCooldownUI() {
     const canUpgrade = !maxed && (p.skillPoints || 0) > 0 && (reqHeroLv === null || p.level >= reqHeroLv);
 
     tBtn.classList.toggle("locked", locked);
+    tBtn.classList.toggle("can-upgrade", canUpgrade);
     tBtn.classList.toggle("on-cooldown", !locked && cd > 0);
     tBtn.classList.toggle("out-of-mana", outOfMana && cd <= 0);
     tBtn.disabled = locked || outOfMana || cd > 0 || Boolean(p.leap || p.ultCharge) || s.runEnded || s.dyingTimer > 0;
@@ -289,36 +359,27 @@ export function updateCooldownUI() {
         : subType === "book"
           ? "Blink Dash"
           : "Dash";
-  const dashCost = getDashMpCost(p);
-  const dashOutOfMana = !isPvp && p.mp < dashCost;
+  const dashCdMax = isPvp ? 6.0 : getDashCooldown(p);
   const dashBtn = document.getElementById("btn-dash");
   if (dashBtn) {
-    dashBtn.disabled = p.dashCd > 0 || dashOutOfMana;
+    dashBtn.disabled = p.dashCd > 0;
     dashBtn.classList.toggle("on-cooldown", p.dashCd > 0);
-    dashBtn.classList.toggle("out-of-mana", dashOutOfMana);
+    dashBtn.classList.remove("out-of-mana");
     dashBtn.textContent = p.dashCd > 0
       ? `${dashBaseLabel} (${p.dashCd.toFixed(1)}s)`
-      : dashOutOfMana
-        ? `Out of Mana (${dashCost} MP)`
-        : isPvp
-          ? `${dashBaseLabel} (6s CD)`
-          : `${dashBaseLabel} (${dashCost} MP)`;
+      : `${dashBaseLabel} (${dashCdMax.toFixed(1).replace(/\.0$/, "")}s CD)`;
     dashBtn.title = "Dash skill adapts to Sub-Weapon: Shield = Shield Bash · Arrows = 3 Ricochet Arrows · Tome/Book = Blink Teleport";
   }
   const tDash = document.getElementById("touch-btn-dash");
   const tDashCd = document.getElementById("touch-dash-cd");
   if (tDash && tDashCd) {
-    tDash.disabled = p.dashCd > 0 || dashOutOfMana;
+    tDash.disabled = p.dashCd > 0;
     tDash.classList.toggle("on-cooldown", p.dashCd > 0);
-    tDash.classList.toggle("out-of-mana", dashOutOfMana);
+    tDash.classList.remove("out-of-mana");
     if (p.dashCd > 0) {
       tDashCd.hidden = false;
       tDashCd.classList.remove("oom");
       tDashCd.textContent = String(Math.ceil(p.dashCd));
-    } else if (dashOutOfMana) {
-      tDashCd.hidden = false;
-      tDashCd.classList.add("oom");
-      tDashCd.textContent = "OUT OF MANA";
     } else {
       tDashCd.hidden = true;
       tDashCd.classList.remove("oom");
@@ -343,8 +404,8 @@ export function updateCooldownUI() {
     const ni = runtime.nearbyInteractable;
     const modalOpen = Boolean(document.querySelector("dialog[open]"));
     if (ni && !s.runEnded && !modalOpen) {
-      const mobile = window.matchMedia?.("(max-width: 960px), (pointer: coarse)")?.matches;
-      const nextText = mobile ? `Tap: ${ni.label}` : `${ni.label} [F]`;
+      const useBrowserHud = document.body.classList.contains("browser-hud") || !isTouchOnlyDevice();
+      const nextText = useBrowserHud ? `${ni.label} [F]` : `Tap: ${ni.label}`;
       if (promptBtn.hidden) promptBtn.hidden = false;
       if (promptBtn.textContent !== nextText) promptBtn.textContent = nextText;
       promptBtn.style.borderColor = ni.color || "#facc15";
@@ -354,29 +415,93 @@ export function updateCooldownUI() {
   }
 }
 
+const SHORTCUT_HOTKEYS = ["Z", "X", "C", "V", "B"];
+
 export function renderShortcuts() {
   const s = runtime.state;
   if (!s) return;
   const p = s.player;
-  const slots = p.shortcuts || [null, null, null, null];
+  pruneEmptyShortcuts(p);
+  if (!Array.isArray(p.shortcuts)) p.shortcuts = [null, null, null, null, null];
+  while (p.shortcuts.length < 5) p.shortcuts.push(null);
+  const slots = p.shortcuts;
   for (const containerId of ["mobile-shortcuts", "drawer-shortcuts"]) {
     const container = document.getElementById(containerId);
     if (!container) continue;
     container.innerHTML = "";
-    for (let idx = 0; idx < 4; idx++) {
+    for (let idx = 0; idx < 5; idx++) {
       const itemId = slots[idx];
-      const item = itemId ? p.inventory.find((i) => i.id === itemId) : null;
+      const item = itemId ? p.inventory.find((i) => i.id === itemId && (i.qty || 1) > 0) : null;
       const btn = document.createElement("button");
       btn.type = "button";
       btn.className = "shortcut-slot";
-      btn.title = item ? `${item.name} (Shortcut ${idx + 1})` : `Empty Shortcut ${idx + 1}`;
+      btn.title = item ? `${item.name} (Shortcut ${idx + 1} · [${SHORTCUT_HOTKEYS[idx]}])` : `Empty Shortcut ${idx + 1} ([${SHORTCUT_HOTKEYS[idx]}])`;
+      const badgeHtml = containerId === "mobile-shortcuts" ? `<span class="hud-hotkey-badge">${SHORTCUT_HOTKEYS[idx]}</span>` : "";
       if (item) {
-        btn.innerHTML = `<img src="${item.icon}" alt="${item.name}" />${item.qty > 1 ? `<span class="inv-qty">${item.qty}</span>` : ""}`;
+        btn.innerHTML = `${badgeHtml}<img src="${item.icon}" alt="${item.name}" />${item.qty > 1 ? `<span class="inv-qty">${item.qty}</span>` : ""}`;
       } else {
-        btn.textContent = String(idx + 1);
+        btn.innerHTML = `${badgeHtml}<span class="shortcut-empty-num">${idx + 1}</span>`;
+      }
+      if (containerId === "drawer-shortcuts") {
+        if (item) {
+          btn.draggable = true;
+          btn.addEventListener("dragstart", (e) => {
+            e.dataTransfer?.setData("text/plain", JSON.stringify({ kind: "shortcut", fromSlot: idx, itemId: item.id }));
+          });
+        }
+        btn.addEventListener("dragover", (e) => {
+          e.preventDefault();
+          btn.classList.add("drag-over");
+        });
+        btn.addEventListener("dragleave", () => {
+          btn.classList.remove("drag-over");
+        });
+        btn.addEventListener("drop", (e) => {
+          e.preventDefault();
+          btn.classList.remove("drag-over");
+          const raw = e.dataTransfer?.getData("text/plain");
+          if (!raw) return;
+          let payload = null;
+          try { payload = JSON.parse(raw); } catch { payload = { kind: "inv", itemId: raw }; }
+          const dropId = payload?.itemId;
+          if (!dropId) return;
+          const invItem = p.inventory.find((it) => it && it.id === dropId && (it.qty || 1) > 0);
+          if (!invItem || invItem.type !== "consumable") return;
+          if (payload.kind === "shortcut" && typeof payload.fromSlot === "number") {
+            const fromSlot = payload.fromSlot;
+            if (fromSlot === idx) return;
+            const targetPrev = p.shortcuts[idx] || null;
+            p.shortcuts[idx] = dropId;
+            p.shortcuts[fromSlot] = targetPrev;
+            addLog(`Moved ${invItem.name} to Shortcut ${idx + 1}.`, "info");
+          } else {
+            const prevSlot = p.shortcuts.findIndex((id, sIdx) => sIdx !== idx && id === dropId);
+            if (prevSlot >= 0) p.shortcuts[prevSlot] = null;
+            p.shortcuts[idx] = dropId;
+            addLog(
+              prevSlot >= 0
+                ? `Moved ${invItem.name} from Shortcut ${prevSlot + 1} to Shortcut ${idx + 1}.`
+                : `Assigned ${invItem.name} to Shortcut ${idx + 1}.`,
+              "info"
+            );
+          }
+          sfx.loot();
+          saveRun();
+          runtime.uiDirty = true;
+          updateUI();
+        });
       }
       btn.addEventListener("click", () => {
-        if (uiHooks.useShortcut) uiHooks.useShortcut(idx);
+        if (containerId === "drawer-shortcuts") {
+          if (item && uiHooks.openItemActionDialog) {
+            const invIdx = p.inventory.indexOf(item);
+            if (invIdx >= 0) uiHooks.openItemActionDialog(invIdx);
+          } else {
+            addLog(`Shortcut ${idx + 1} is empty. Drag a consumable here or tap an item in your bag to assign it.`, "info");
+          }
+        } else if (uiHooks.useShortcut) {
+          uiHooks.useShortcut(idx);
+        }
       });
       container.appendChild(btn);
     }
@@ -443,12 +568,34 @@ export function updateUI() {
   document.getElementById("stat-def").textContent = stats.def;
   document.getElementById("stat-crit").textContent = `${stats.crit}%`;
   document.getElementById("stat-gold").textContent = p.gold;
+  const bagHpEl = document.getElementById("bag-stat-hp");
+  const bagMpEl = document.getElementById("bag-stat-mp");
+  const bagXpEl = document.getElementById("bag-stat-xp");
+  const bagAtkEl = document.getElementById("bag-stat-atk");
+  const bagDefEl = document.getElementById("bag-stat-def");
+  const bagCritEl = document.getElementById("bag-stat-crit");
+  if (bagHpEl) bagHpEl.textContent = `${Math.ceil(p.hp)}/${stats.maxHp}`;
+  if (bagMpEl) bagMpEl.textContent = `${Math.floor(p.mp)}/${stats.maxMp}`;
+  if (bagXpEl) bagXpEl.textContent = `${p.xp}/${p.xpNext}`;
+  if (bagAtkEl) bagAtkEl.textContent = stats.atk;
+  if (bagDefEl) bagDefEl.textContent = stats.def;
+  if (bagCritEl) bagCritEl.textContent = `${stats.crit}%`;
+  const bagNameEl = document.getElementById("bag-char-name");
+  if (bagNameEl) bagNameEl.textContent = `${p.name} · Lv ${p.level}`;
 
   const count = s.shardsCollected.filter(Boolean).length;
   document.getElementById("shards-collected").textContent = count;
   [1, 2, 3, 4].forEach((n, i) => {
     const el = document.getElementById(`crown-shard-${n}`);
-    if (el) el.classList.toggle("collected", Boolean(s.shardsCollected[i]));
+    const claimed = Boolean(s.shardsCollected[i]);
+    if (el) {
+      el.classList.toggle("collected", claimed);
+      const img = el.querySelector(".shard-img");
+      if (img) {
+        const nextSrc = claimed ? img.dataset.claimed : img.dataset.unclaimed;
+        if (nextSrc && img.getAttribute("src") !== nextSrc) img.setAttribute("src", nextSrc);
+      }
+    }
   });
 
   // Sync Mobile Attack Wheel knob icon with currently equipped weapon (sword / wand / arrow)
@@ -483,38 +630,71 @@ export function updateUI() {
   }
 
   const eqEl = document.getElementById("equipment-slots");
-  eqEl.innerHTML = "";
-  const eqIsRanger = p.heroClass === "ranger";
-  const eqIsMage = p.heroClass === "mage";
-  const eqSilMap = {
-    helmet: "helmet",
-    necklace: "necklace",
-    armor: "armor",
-    ring: "ring",
-    boots: "boots",
-    weapon: eqIsRanger ? "bow" : eqIsMage ? "staff" : "sword",
-    subweapon: eqIsRanger ? "quiver" : eqIsMage ? "tome" : "shield",
-  };
-  const slotOrder = ["helmet", "necklace", "weapon", "armor", "subweapon", "ring", "boots"];
-  for (const slot of slotOrder) {
-    const item = p.equipment?.[slot] || null;
-    const row = document.createElement("div");
-    row.className = "equip-slot";
-    const slotLabel = slot === "subweapon" ? "Sub-Weapon" : slot;
-    row.innerHTML = `<span class="slot-name">${slotLabel}</span>`;
-    if (item) {
-      const rInfo = getRarityInfo(item);
-      row.style.borderLeft = `3px solid ${rInfo.color}`;
-      row.style.cursor = "pointer";
-      row.innerHTML += `<span class="equip-item-wrap"><img src="${item.icon}" class="pixel-icon" alt="" /><span style="color:${rInfo.color}">${item.name}</span></span>`;
-      row.title = `[${rInfo.label}] ${item.name} — Click to Unequip or Delete`;
-      row.addEventListener("click", () => {
-        if (uiHooks.openEquippedActionDialog) uiHooks.openEquippedActionDialog(slot);
-      });
-    } else {
-      row.innerHTML += `<span class="equip-empty-text">Empty</span><img src="assets/generated/slot_silhouettes/${eqSilMap[slot]}.png" class="equip-slot-sil" alt="" />`;
+  if (eqEl) {
+    eqEl.innerHTML = "";
+    const eqIsRanger = p.heroClass === "ranger";
+    const eqIsMage = p.heroClass === "mage";
+    const eqSilMap = {
+      helmet: "helmet",
+      necklace: "necklace",
+      armor: "armor",
+      ring: "ring",
+      boots: "boots",
+      weapon: eqIsRanger ? "bow" : eqIsMage ? "staff" : "sword",
+      subweapon: eqIsRanger ? "quiver" : eqIsMage ? "tome" : "shield",
+    };
+    const slotOrder = ["helmet", "necklace", "weapon", "armor", "subweapon", "ring", "boots"];
+    for (const slot of slotOrder) {
+      const item = p.equipment?.[slot] || null;
+      const row = document.createElement("div");
+      row.className = "equip-slot";
+      const slotLabel = slot === "subweapon" ? "Sub-Weapon" : slot;
+      row.innerHTML = `<span class="slot-name">${slotLabel}</span>`;
+      if (item) {
+        const rInfo = getRarityInfo(item);
+        row.style.borderLeft = `3px solid ${rInfo.color}`;
+        row.style.cursor = "pointer";
+        row.innerHTML += `<span class="equip-item-wrap"><img src="${item.icon}" class="pixel-icon" alt="" /><span style="color:${rInfo.color}">${item.name}</span></span>`;
+        row.title = `[${rInfo.label}] ${item.name} — Click to Unequip or Delete`;
+        row.addEventListener("click", () => {
+          if (uiHooks.openEquippedActionDialog) uiHooks.openEquippedActionDialog(slot);
+        });
+      } else {
+        row.innerHTML += `<span class="equip-empty-text">Empty</span><img src="assets/generated/slot_silhouettes/${eqSilMap[slot]}.png" class="equip-slot-sil" alt="" />`;
+      }
+      eqEl.appendChild(row);
     }
-    eqEl.appendChild(row);
+  }
+
+  const statsSkillsEl = document.getElementById("stats-skills-list");
+  if (statsSkillsEl) {
+    statsSkillsEl.innerHTML = "";
+    const activeSpells = getActiveSpells(p);
+    activeSpells.forEach((sp, idx) => {
+      const rank = p.skillRanks[sp.id] || 0;
+      const locked = rank <= 0;
+      const rIdx = Math.max(0, rank - 1);
+      const cd = sp.cooldowns ? sp.cooldowns[Math.min(rIdx, sp.cooldowns.length - 1)] : 0;
+      const reqLv = sp.reqLevels ? sp.reqLevels[rank] : null;
+      const card = document.createElement("div");
+      card.className = `stats-skill-card${locked ? " locked" : ""}${sp.isUltimate ? " ult" : ""}`;
+      card.style.borderLeftColor = sp.color || "#38bdf8";
+      const rankText = locked
+        ? (reqLv ? `Locked (Lv ${reqLv})` : "Locked")
+        : `Lv ${rank}/${sp.maxRank}`;
+      card.innerHTML = `
+        <img src="${sp.icon}" alt="${sp.name}" />
+        <div class="stats-skill-meta">
+          <div class="stats-skill-head">
+            <strong>[${idx + 1}] ${sp.name}${sp.isUltimate ? " · ULT" : ""}</strong>
+            <span class="stats-skill-rank">${rankText}</span>
+          </div>
+          <span class="stats-skill-sub">${sp.mpCost} MP · ${cd}s CD</span>
+          <span class="stats-skill-desc">${sp.desc}</span>
+        </div>
+      `;
+      statsSkillsEl.appendChild(card);
+    });
   }
 
   const paperdollEl = document.getElementById("bag-equip-paperdoll");
@@ -546,11 +726,42 @@ export function updateUI() {
       const box = document.createElement("button");
       box.type = "button";
       box.className = `paperdoll-slot slot-${cell.slot}`;
+      box.addEventListener("dragover", (e) => {
+        e.preventDefault();
+        box.classList.add("drag-over");
+      });
+      box.addEventListener("dragleave", () => {
+        box.classList.remove("drag-over");
+      });
+      box.addEventListener("drop", (e) => {
+        e.preventDefault();
+        box.classList.remove("drag-over");
+        const raw = e.dataTransfer?.getData("text/plain");
+        if (!raw) return;
+        let payload = null;
+        try { payload = JSON.parse(raw); } catch { return; }
+        if (payload?.kind !== "equip" || typeof payload.invIndex !== "number") return;
+        const invItem = p.inventory[payload.invIndex];
+        if (!invItem || invItem.slot !== cell.slot) {
+          sfx.hit();
+          addLog(`That item belongs in the ${invItem?.slot || "other"} slot, not ${cell.label}.`, "info");
+          return;
+        }
+        if (uiHooks.useInventoryItem) {
+          uiHooks.useInventoryItem(payload.invIndex);
+          saveRun();
+          updateUI();
+        }
+      });
       if (item) {
         const rInfo = getRarityInfo(item);
         box.style.borderColor = rInfo.color;
         box.innerHTML = `<img src="${item.icon}" class="pixel-icon" alt="${item.name}" /><span class="pd-label" style="color:${rInfo.color}">${cell.label}</span>`;
         box.title = `[${rInfo.label}] ${item.name} — ${item.desc}`;
+        box.draggable = true;
+        box.addEventListener("dragstart", (e) => {
+          e.dataTransfer?.setData("text/plain", JSON.stringify({ kind: "unequip", slot: cell.slot }));
+        });
         box.addEventListener("click", () => {
           if (uiHooks.openEquippedActionDialog) uiHooks.openEquippedActionDialog(cell.slot);
         });
@@ -564,7 +775,7 @@ export function updateUI() {
 
   const setData = getActiveSetBonuses(p);
   const activeSets = setData.activeLabels;
-  if (activeSets.length > 0) {
+  if (eqEl && activeSets.length > 0) {
     const setSummary = document.createElement("div");
     setSummary.className = "equip-set-bonuses";
     for (const st of activeSets) {
@@ -575,6 +786,49 @@ export function updateUI() {
       setSummary.appendChild(tag);
     }
     eqEl.appendChild(setSummary);
+  }
+  const bagSetsEl = document.getElementById("bag-active-sets");
+  const tabSetsBtn = document.getElementById("bag-tab-sets");
+  const tabRelicsBtn = document.getElementById("bag-tab-relics");
+  const relicsList = Array.isArray(p.relics) ? p.relics : [];
+  if (tabSetsBtn) tabSetsBtn.classList.toggle("active", bagInfoTab === "sets");
+  if (tabRelicsBtn) {
+    tabRelicsBtn.classList.toggle("active", bagInfoTab === "relics");
+    tabRelicsBtn.textContent = `Relics (${relicsList.length})`;
+  }
+  if (bagSetsEl) {
+    bagSetsEl.innerHTML = "";
+    if (bagInfoTab === "relics") {
+      if (relicsList.length > 0) {
+        for (const rId of relicsList) {
+          const rel = RELICS[rId];
+          if (!rel) continue;
+          const row = document.createElement("div");
+          row.className = "bag-set-item";
+          row.style.borderColor = rel.color || "#38bdf8";
+          row.innerHTML = `<strong style="color:${rel.color || "#38bdf8"}">${rel.name}</strong><span>${rel.desc}</span>`;
+          bagSetsEl.appendChild(row);
+        }
+      } else {
+        const emptyEl = document.createElement("div");
+        emptyEl.className = "bag-sets-empty";
+        emptyEl.textContent = "No relics collected";
+        bagSetsEl.appendChild(emptyEl);
+      }
+    } else if (activeSets.length > 0) {
+      for (const st of activeSets) {
+        const row = document.createElement("div");
+        row.className = "bag-set-item";
+        row.style.borderColor = st.color;
+        row.innerHTML = `<strong style="color:${st.color}">${st.name} (${st.count})</strong><span>${st.label}</span>`;
+        bagSetsEl.appendChild(row);
+      }
+    } else {
+      const emptyEl = document.createElement("div");
+      emptyEl.className = "bag-sets-empty";
+      emptyEl.textContent = "No active set bonuses";
+      bagSetsEl.appendChild(emptyEl);
+    }
   }
 
   const hpCount = p.inventory
@@ -602,7 +856,7 @@ export function updateUI() {
     if (p.inventory[i] && isBetterEquipmentItem(p.inventory[i], p)) upgradeCount += 1;
   }
 
-  const pageSize = 15;
+  const pageSize = 20;
   const totalPages = Math.max(1, Math.ceil(maxInv / pageSize));
   if (invPage >= totalPages) invPage = totalPages - 1;
   const startIdx = invPage * pageSize;
@@ -617,6 +871,11 @@ export function updateUI() {
   if (nextBtn) nextBtn.disabled = invPage >= totalPages - 1;
   if (pageLabel) pageLabel.textContent = `${invPage + 1} / ${totalPages}`;
 
+  const trashBtn = document.getElementById("inv-trash-toggle");
+  if (trashBtn) {
+    trashBtn.classList.toggle("active", trashMode);
+    trashBtn.setAttribute("aria-pressed", String(trashMode));
+  }
   const toggleBtn = document.getElementById("inv-batch-toggle");
   const autoEquipBtn = document.getElementById("inv-auto-equip");
   const delBtn = document.getElementById("inv-batch-delete");
@@ -647,17 +906,59 @@ export function updateUI() {
     const item = p.inventory[i];
     const isUpgrade = item ? isBetterEquipmentItem(item, p) : false;
     const isSelected = batchSelectMode && batchSelected.has(i);
-    btn.className = `inv-slot ${item ? "" : "empty"}${isUpgrade ? " upgrade-ready" : ""}${isSelected ? " batch-selected" : ""}`;
+    btn.className = `inv-slot ${item ? "" : "empty"}${isUpgrade ? " upgrade-ready" : ""}${isSelected ? " batch-selected" : ""}${item && trashMode ? " trash-target" : ""}`;
     if (item) {
       const rInfo = getRarityInfo(item);
-      if (!isUpgrade && !isSelected) btn.style.borderColor = rInfo.color;
+      if (!isUpgrade && !isSelected && !trashMode) btn.style.borderColor = rInfo.color;
       btn.style.background = rInfo.bg;
-      btn.title = batchSelectMode
-        ? `Select ${item.name} for batch delete`
-        : `[${rInfo.label}] ${item.name} — ${item.desc}${isUpgrade ? " [BETTER GEAR AVAILABLE!]" : ""}`;
+      btn.title = trashMode
+        ? `Trash ${item.name} (Click to confirm)`
+        : batchSelectMode
+          ? `Select ${item.name} for batch delete`
+          : `[${rInfo.label}] ${item.name} — ${item.desc}${isUpgrade ? " [BETTER GEAR AVAILABLE!]" : ""}`;
+      if (item.type === "consumable" && !trashMode && !batchSelectMode) {
+        btn.draggable = true;
+        btn.addEventListener("dragstart", (e) => {
+          e.dataTransfer?.setData("text/plain", JSON.stringify({ kind: "inv", itemId: item.id }));
+          document.querySelectorAll("#drawer-shortcuts .shortcut-slot").forEach((el) => el.classList.add("drag-target"));
+        });
+        btn.addEventListener("dragend", () => {
+          document.querySelectorAll("#drawer-shortcuts .shortcut-slot").forEach((el) => el.classList.remove("drag-target"));
+        });
+      } else if (item.slot && !trashMode && !batchSelectMode) {
+        btn.draggable = true;
+        btn.addEventListener("dragstart", (e) => {
+          e.dataTransfer?.setData("text/plain", JSON.stringify({ kind: "equip", invIndex: i, slot: item.slot }));
+          document.querySelectorAll(`.paperdoll-slot.slot-${item.slot}`).forEach((el) => el.classList.add("drag-target"));
+        });
+        btn.addEventListener("dragend", () => {
+          document.querySelectorAll(".paperdoll-slot.drag-target").forEach((el) => el.classList.remove("drag-target"));
+        });
+      }
       btn.innerHTML = `<span class="inv-rarity-dot" style="background:${rInfo.color}"></span>${isUpgrade ? `<span class="inv-upgrade-badge" title="Better than equipped">▲</span>` : ""}${isSelected ? `<span class="inv-batch-check">✓</span>` : ""}<img src="${item.icon}" alt="${item.name}" />${item.qty > 1 ? `<span class="inv-qty">${item.qty}</span>` : ""}`;
-      btn.addEventListener("click", () => {
-        if (batchSelectMode) {
+      btn.addEventListener("click", async () => {
+        if (trashMode) {
+          const qtyLabel = item.qty > 1 ? ` (x${item.qty})` : "";
+          const choice = uiHooks.openConfirmDialog
+            ? await uiHooks.openConfirmDialog({
+                eyebrow: "Trash Item",
+                title: `Trash ${item.name}${qtyLabel}?`,
+                message: "This will permanently discard the item from your bag.",
+                confirmLabel: "Trash",
+                cancelLabel: "Keep",
+              })
+            : "confirm";
+          if (choice === true || choice === "confirm") {
+            const curIdx = p.inventory.indexOf(item);
+            if (curIdx >= 0) p.inventory.splice(curIdx, 1);
+            pruneEmptyShortcuts(p);
+            sfx.hit();
+            addLog(`Trashed ${item.name}${qtyLabel}.`, "info");
+            saveRun();
+            runtime.uiDirty = true;
+            updateUI();
+          }
+        } else if (batchSelectMode) {
           if (batchSelected.has(i)) batchSelected.delete(i);
           else batchSelected.add(i);
           updateUI();
@@ -681,7 +982,7 @@ export function updateUI() {
   if (mobBagBtn) mobBagBtn.classList.toggle("has-upgrade", upgradeCount > 0);
   if (mobBagUpgrade) {
     mobBagUpgrade.hidden = upgradeCount === 0;
-    mobBagUpgrade.textContent = upgradeCount > 1 ? `▲ ${upgradeCount}` : "▲ Gear";
+    mobBagUpgrade.innerHTML = `<span class="gear-arrow-anim">▲</span> ${upgradeCount > 1 ? upgradeCount : "Gear"}`;
   }
 
   renderShortcuts();
@@ -816,25 +1117,26 @@ export function updateRoomAndBossHUD() {
 
   const badge = document.getElementById("room-enemy-badge");
   if (badge) {
+    const fl = `Fl. ${s.floor || 1}`;
     if (s.level.isBossFloor) {
       if (boss && s.bossFightStarted) {
-        badge.textContent = "BOSS FIGHT!";
+        badge.textContent = `${fl} · BOSS FIGHT!`;
         badge.className = "room-enemy-badge has-enemies";
       } else if (nonBossLeft > 0) {
-        badge.textContent = `Boss Floor · Enemies Left: ${nonBossLeft}`;
+        badge.textContent = `${fl} · Boss Floor · Enemies: ${nonBossLeft}`;
         badge.className = "room-enemy-badge has-enemies";
       } else if (!s.hasBossKey) {
-        badge.textContent = "Boss Floor · Pick Up Boss Key!";
+        badge.textContent = `${fl} · Pick Up Boss Key!`;
         badge.className = "room-enemy-badge has-enemies";
       } else {
-        badge.textContent = "Boss Floor · Enter Boss Room!";
+        badge.textContent = `${fl} · Enter Boss Room!`;
         badge.className = "room-enemy-badge clear";
       }
     } else if (nonBossLeft > 0) {
-      badge.textContent = `Floor Enemies Left: ${nonBossLeft}`;
+      badge.textContent = `${fl} · Enemies Left: ${nonBossLeft}`;
       badge.className = "room-enemy-badge has-enemies";
     } else {
-      badge.textContent = "Floor Clear!";
+      badge.textContent = `${fl} · Floor Clear!`;
       badge.className = "room-enemy-badge clear";
     }
   }
@@ -899,18 +1201,23 @@ export function updatePerfHUD() {
 
 const BTN_SIZE_LABELS = { small: "Small", medium: "Medium", big: "Big" };
 const FLOAT_TEXT_LABELS = { all: "All", damage: "Damage Only", off: "Off" };
+const HUD_LAYOUT_LABELS = { auto: "Auto", browser: "Browser HUD", mobile: "Mobile HUD" };
 
 export function syncSettingsUI() {
   const m = runtime.meta;
-  if (!m.settings) m.settings = { sfxLevel: "high", musicLevel: "low", screenShake: true, showPerf: true, mobileButtonSize: "small", floatingText: "all" };
+  if (!m.settings) m.settings = { sfxLevel: "high", musicLevel: "low", screenShake: true, showPerf: true, mobileButtonSize: "small", floatingText: "all", hudLayout: "auto" };
   if (!m.settings.sfxLevel) m.settings.sfxLevel = m.settings.sfx === false ? "off" : "high";
   if (!m.settings.musicLevel) m.settings.musicLevel = "low";
   if (!BTN_SIZE_LABELS[m.settings.mobileButtonSize]) m.settings.mobileButtonSize = "small";
   if (!FLOAT_TEXT_LABELS[m.settings.floatingText]) m.settings.floatingText = "all";
+  if (!HUD_LAYOUT_LABELS[m.settings.hudLayout]) m.settings.hudLayout = "auto";
 
   sfx.setLevel(m.settings.sfxLevel);
   bgm.setLevel(m.settings.musicLevel);
   document.body.dataset.btnSize = m.settings.mobileButtonSize;
+  const hudMode = m.settings.hudLayout;
+  const useBrowserHud = hudMode === "browser" || (hudMode === "auto" && !isTouchOnlyDevice());
+  document.body.classList.toggle("browser-hud", useBrowserHud);
 
   const muteBtn = document.getElementById("btn-mute");
   if (muteBtn) {
@@ -927,6 +1234,8 @@ export function syncSettingsUI() {
   if (perfSettingBtn) perfSettingBtn.textContent = m.settings.showPerf !== false ? "On" : "Off";
   const btnSizeBtn = document.getElementById("setting-btn-size-btn");
   if (btnSizeBtn) btnSizeBtn.textContent = BTN_SIZE_LABELS[m.settings.mobileButtonSize] || "Small";
+  const hudLayoutBtn = document.getElementById("setting-hud-layout-btn");
+  if (hudLayoutBtn) hudLayoutBtn.textContent = HUD_LAYOUT_LABELS[m.settings.hudLayout] || "Auto";
   const floatBtn = document.getElementById("setting-float-btn");
   if (floatBtn) floatBtn.textContent = FLOAT_TEXT_LABELS[m.settings.floatingText] || "All";
   const gfxLabels = { high: "High", medium: "Medium", low: "Low" };
@@ -980,6 +1289,7 @@ export function hideMainMenu() {
 
 // Wire hooks
 combatHooks.updateUI = updateUI;
+uiHooks.updateUI = updateUI;
 combatHooks.buildSpellButtons = buildSpellButtons;
 worldHooks.updateUI = updateUI;
 worldHooks.buildSpellButtons = buildSpellButtons;

@@ -203,6 +203,7 @@ export function upgradeSkillById(spellId) {
   p.skillRanks[sp.id] = rank + 1;
   sfx.levelUp();
   addFloat(p.x, p.y - 0.5, `${sp.name} Lv ${rank + 1}!`, "#facc15");
+  spawnVfxAnim(p.x, p.y, "vfx_holy_heal", 74, 0.65, { anchorX: 0.5, anchorY: 0.78 });
   spawnBurst(p.x, p.y, sp.color, 16, 1.2);
   spawnRing(p.x, p.y, 40, "#facc15", 0.35);
   addLog(`${rank === 0 ? "Unlocked" : "Upgraded"} ${sp.name} (Rank ${rank + 1}/${sp.maxRank})!`, "story");
@@ -213,7 +214,7 @@ export function upgradeSkillById(spellId) {
       el.classList.remove("skill-upgraded");
       void el.offsetWidth;
       el.classList.add("skill-upgraded");
-      setTimeout(() => el.classList.remove("skill-upgraded"), 450);
+      setTimeout(() => el.classList.remove("skill-upgraded"), 560);
     }
   }
 
@@ -267,7 +268,12 @@ export function damageEnemy(enemy, rawDmg, isCrit = false, sourceLabel = "strike
     if (attackFromFront) {
       shieldMult = 0.4;
       sfx.shieldClang();
-      addFloat(enemy.x, enemy.y - 0.55, "SHIELDED!", "#94a3b8");
+      spawnBurst(enemy.x, enemy.y, "#e2e8f0", 12, 1.25);
+      spawnBurst(enemy.x, enemy.y, "#94a3b8", 8, 0.9);
+      spawnRing(enemy.x, enemy.y, 22, "#e2e8f0", 0.2, { lineWidth: 2.5 });
+      spawnRing(enemy.x, enemy.y, 14, "#64748b", 0.16, { lineWidth: 2 });
+      spawnVfxAnim(enemy.x, enemy.y, "vfx_shield_bubble", 48, 0.28, { alpha: 0.78 });
+      addFloat(enemy.x, enemy.y - 0.55, "STEEL BLOCK!", "#e2e8f0");
     }
   }
 
@@ -763,14 +769,6 @@ export function performDash() {
   if (!s || s.runEnded || s.dyingTimer > 0 || (s.pvpIntroTimer || 0) > 0) return;
   const p = s.player;
   if ((p.stunTimer || 0) > 0 || p.dashCd > 0 || p.dashTimer > 0) return;
-  if (!s.isPvp) {
-    const dashCost = getDashMpCost(p);
-    if (p.mp < dashCost) {
-      addLog(`Not enough MP to Dash! (${dashCost} MP required)`, "info");
-      return;
-    }
-    p.mp -= dashCost;
-  }
   runtime.uiDirty = true;
 
   let dx = 0;
@@ -1189,7 +1187,10 @@ export function castSpell(spellId) {
     p.manaShieldMpAccum = 0;
     p.skillHpRegen = { timer: spell.duration, tickTimer: 1.0, perSec: hpPerSec, accum: 0, color: "#4ade80" };
     spawnVfxAnim(p.x, p.y, "vfx_mana_shield", 96, 0.72, { anchorX: 0.5, anchorY: 0.54 });
-    if (s.isPvp) broadcastPvpAction({ kind: "vfx", x: p.x, y: p.y, sheetKey: "vfx_mana_shield", sizePx: 96, duration: 0.72 });
+    if (s.isPvp) {
+      broadcastPvpAction({ kind: "vfx", x: p.x, y: p.y, sheetKey: "vfx_mana_shield", sizePx: 96, duration: 0.72, anchorX: 0.5, anchorY: 0.54, sfx: "heal" });
+      broadcastPvpAction({ kind: "ring", x: p.x, y: p.y, radPx: 40, color: "#818cf8", dur: 0.38 });
+    }
     spawnRing(p.x, p.y, 40, "#818cf8", 0.38);
     addFloat(p.x, p.y - 0.4, `SHIELD +${bonus} DEF`, "#818cf8");
     addLog(`${spell.name}: Arcane Barrier active (+${bonus} DEF, +${hpPerSec} HP/s, +${mpPerSec} MP/s for ${spell.duration}s).`, "heal");
@@ -1329,6 +1330,8 @@ export function castSpell(spellId) {
     if (s.isPvp) {
       broadcastPvpAction({ kind: "beam", x: targetX, y: targetY, color: spell.color });
       broadcastPvpAction({ kind: "ring", x: targetX, y: targetY, radPx: 38, color: spell.color, dur: 0.35 });
+      broadcastPvpAction({ kind: "vfx_anim", x: targetX, y: targetY, sheetKey: "vfx_divine_beam", sizePx: 72, duration: 0.58, opts: { anchorX: 0.5, anchorY: 0.92 } });
+      broadcastPvpAction({ kind: "vfx_anim", x: targetX, y: targetY, sheetKey: "vfx_holy_nova", sizePx: 112, duration: 0.55 });
       broadcastPvpAction({ kind: "decal", x: targetX, y: targetY, sheetKey: "vfx_holy_ground_impact", sizePx: 84, duration: 0.65, opts: { scaleStart: 0.72, scaleEnd: 1.08, spin: 0.5 } });
     }
     s.shake = Math.max(s.shake, 4);
@@ -1370,7 +1373,10 @@ export function castSpell(spellId) {
     spawnVfxAnim(p.x, p.y, "vfx_shield_bubble", 86, 0.72);
     spawnBurst(p.x, p.y, "#38bdf8", 14, 1.1);
     spawnRing(p.x, p.y, 32, "#facc15", 0.35);
-    if (s.isPvp) broadcastPvpAction({ kind: "ring", x: p.x, y: p.y, radPx: 32, color: "#facc15", dur: 0.35 });
+    if (s.isPvp) {
+      broadcastPvpAction({ kind: "vfx_anim", x: p.x, y: p.y, sheetKey: "vfx_shield_bubble", sizePx: 86, duration: 0.72, sfx: "shieldClang" });
+      broadcastPvpAction({ kind: "ring", x: p.x, y: p.y, radPx: 32, color: "#facc15", dur: 0.35 });
+    }
     addFloat(p.x, p.y - 0.35, `AEGIS +${bonus} DEF`, "#38bdf8");
     return;
   }
@@ -1402,7 +1408,7 @@ export function castSpell(spellId) {
     spawnVfxAnim(p.x, p.y, "vfx_holy_heal", 68, 0.75, { anchorX: 0.5, anchorY: 0.78 });
     spawnBurst(p.x, p.y, "#34d399", 14, 1.0);
     if (s.isPvp) {
-      broadcastPvpAction({ kind: "vfx_anim", x: p.x, y: p.y, sheetKey: "vfx_holy_heal", sizePx: 68, duration: 0.75, opts: { anchorX: 0.5, anchorY: 0.78 } });
+      broadcastPvpAction({ kind: "vfx_anim", x: p.x, y: p.y, sheetKey: "vfx_holy_heal", sizePx: 68, duration: 0.75, opts: { anchorX: 0.5, anchorY: 0.78 }, sfx: "heal" });
     }
     addFloat(p.x, p.y - 0.35, `GRACE · HASTE`, spell.color || "#34d399");
     addLog(`${spell.name}: Regenerating +${hpPerSec} HP/s and +15% Speed for ${spell.duration}s!`, "heal");
@@ -1484,7 +1490,10 @@ export function castSpell(spellId) {
     spawnVfxAnim(p.x, p.y, "vfx_shockwave_ring", spell.radius * TILE_SIZE * 1.9, 0.52);
     spawnBurst(p.x, p.y, "#ef4444", 18, 1.2);
     spawnRing(p.x, p.y, spell.radius * TILE_SIZE, "#ef4444", 0.4);
-    if (s.isPvp) broadcastPvpAction({ kind: "ring", x: p.x, y: p.y, radPx: spell.radius * TILE_SIZE, color: "#ef4444", dur: 0.4 });
+    if (s.isPvp) {
+      broadcastPvpAction({ kind: "vfx_anim", x: p.x, y: p.y, sheetKey: "vfx_shockwave_ring", sizePx: spell.radius * TILE_SIZE * 1.9, duration: 0.52, sfx: "nova" });
+      broadcastPvpAction({ kind: "ring", x: p.x, y: p.y, radPx: spell.radius * TILE_SIZE, color: "#ef4444", dur: 0.4 });
+    }
     addLog(`${spell.name}: Consecrated thorns active for ${spell.duration}s!`, "story");
     return;
   }
@@ -1510,6 +1519,7 @@ export function castSpell(spellId) {
     s.slashes.push({ x: p.x * TILE_SIZE, y: p.y * TILE_SIZE, angle, radius: 44, variant: "gold", color: spell.color, life: 0.24, maxLife: 0.24 });
     spawnGroundDecal(p.x, p.y, "vfx_damage_aoe_field", spell.range * TILE_SIZE * 1.45, 0.3, { scaleStart: 0.55, scaleEnd: 1.05, spin: 1.4 });
     if (s.isPvp) {
+      broadcastPvpAction({ kind: "vfx_anim", x: p.x, y: p.y, sheetKey: "vfx_spin_slash", sizePx: spell.range * TILE_SIZE * 1.9, duration: 0.45 });
       broadcastPvpAction({ kind: "slash", x: p.x, y: p.y, angle, radius: 44, variant: "gold", color: spell.color, life: 0.24 });
       broadcastPvpAction({ kind: "decal", x: p.x, y: p.y, sheetKey: "vfx_damage_aoe_field", sizePx: spell.range * TILE_SIZE * 1.45, duration: 0.3, opts: { scaleStart: 0.55, scaleEnd: 1.05, spin: 1.4 } });
     }
@@ -1542,7 +1552,7 @@ export function castSpell(spellId) {
 
   if (spell.type === "ultimate_charge_stun") {
     sfx.ultLeap();
-    const chargeDur = s.isPvp ? 1.35 : spell.chargeTime;
+    const chargeDur = s.isPvp ? 1.05 : spell.chargeTime;
     p.anim = "attack";
     p.animTimer = chargeDur;
     p.ultCharge = { timer: chargeDur, duration: chargeDur, rankIdx: rIdx, spell };
@@ -1557,6 +1567,7 @@ export function castSpell(spellId) {
     p.anim = p.heroClass === "ranger" ? "bow" : "attack";
     p.animTimer = 0.22;
     spawnVfxAnim(p.x + Math.cos(angle) * 0.45, p.y + Math.sin(angle) * 0.45, "vfx_air_burst", 76, 0.36, { angle });
+    if (s.isPvp) broadcastPvpAction({ kind: "vfx_anim", x: p.x + Math.cos(angle) * 0.45, y: p.y + Math.sin(angle) * 0.45, sheetKey: "vfx_air_burst", sizePx: 76, duration: 0.36, opts: { angle }, sfx: "windVolley" });
     const speed = 13.0;
     const dmg = Math.round(stats.atk * spell.mults[rIdx]);
     for (const offset of [-0.22, 0, 0.22]) {
@@ -1601,6 +1612,7 @@ export function castSpell(spellId) {
     p.anim = p.heroClass === "ranger" ? "bow" : "attack";
     p.animTimer = 0.24;
     spawnVfxAnim(p.x + Math.cos(angle) * 0.55, p.y + Math.sin(angle) * 0.55, "vfx_sonic_boom", 88, 0.34, { angle });
+    if (s.isPvp) broadcastPvpAction({ kind: "vfx_anim", x: p.x + Math.cos(angle) * 0.55, y: p.y + Math.sin(angle) * 0.55, sheetKey: "vfx_sonic_boom", sizePx: 88, duration: 0.34, opts: { angle }, sfx: "pierceShot" });
     const speed = 15.0;
     const isCrit = Math.random() * 100 < Math.min(stats.crit + 25, 95);
     const dmg = Math.round(stats.atk * spell.mults[rIdx] * (isCrit ? (s.isPvp ? 1.65 : 1.4) : 1));
@@ -1651,7 +1663,7 @@ export function castSpell(spellId) {
     spawnVfxAnim(p.x, p.y, "vfx_holy_heal", 68, 0.75, { anchorX: 0.5, anchorY: 0.78 });
     spawnBurst(p.x, p.y, "#fb923c", 14, 1.1);
     if (s.isPvp) {
-      broadcastPvpAction({ kind: "vfx_anim", x: p.x, y: p.y, sheetKey: "vfx_holy_heal", sizePx: 68, duration: 0.75, opts: { anchorX: 0.5, anchorY: 0.78 } });
+      broadcastPvpAction({ kind: "vfx_anim", x: p.x, y: p.y, sheetKey: "vfx_holy_heal", sizePx: 68, duration: 0.75, opts: { anchorX: 0.5, anchorY: 0.78 }, sfx: "heal" });
     }
     addFloat(p.x, p.y - 0.35, `RALLY +${atkBonus} ATK`, spell.color || "#fb923c");
     addLog(`${spell.name}: +${atkBonus} ATK and +${hpPerSec} HP/s regen for ${spell.duration}s!`, "heal");
@@ -1704,7 +1716,7 @@ export function castSpell(spellId) {
     if (!s.gravityWells) s.gravityWells = [];
     s.gravityWells.push({ x: tx, y: ty, radius: rad, timer: 0.42, pullSpeed: 3.4, detonate: false });
     if (s.isPvp) {
-      broadcastPvpAction({ kind: "vfx_anim", x: tx, y: ty, sheetKey: "vfx_void_rift", sizePx: rad * TILE_SIZE * 1.9, duration: 0.9, angle });
+      broadcastPvpAction({ kind: "vfx_anim", x: tx, y: ty, sheetKey: "vfx_void_rift", sizePx: rad * TILE_SIZE * 1.9, duration: 0.9, angle, sfx: "voidRift" });
       broadcastPvpAction({ kind: "ring", x: tx, y: ty, radPx: rad * TILE_SIZE, color: "#c084fc", dur: 0.45 });
       broadcastPvpAction({ kind: "gravity_well", x: tx, y: ty, radius: rad, duration: 0.42, pullSpeed: 3.4 });
     }
@@ -1731,7 +1743,7 @@ export function castSpell(spellId) {
     p.hasteTimer = Math.max(p.hasteTimer || 0, 2.5);
     p.stormField = { timer: dur, tickInterval: spell.tickInterval || 0.6, tickTimer: 0, radius: spell.radius || 2.4, dmg, spell };
     spawnVfxAnim(p.x, p.y, "vfx_storm_field", (spell.radius || 2.4) * TILE_SIZE * 1.85, 0.8);
-    if (s.isPvp) broadcastPvpAction({ kind: "vfx_anim", x: p.x, y: p.y, sheetKey: "vfx_storm_field", sizePx: (spell.radius || 2.4) * TILE_SIZE * 1.85, duration: 0.8 });
+    if (s.isPvp) broadcastPvpAction({ kind: "vfx_anim", x: p.x, y: p.y, sheetKey: "vfx_storm_field", sizePx: (spell.radius || 2.4) * TILE_SIZE * 1.85, duration: 0.8, sfx: "nova" });
     return;
   }
 
@@ -1764,7 +1776,7 @@ export function castSpell(spellId) {
       spell,
     });
     if (s.isPvp) {
-      broadcastPvpAction({ kind: "vfx_anim", x: tx, y: ty, sheetKey: "vfx_gravity_well", sizePx: rad * TILE_SIZE * 2.05, duration: pullDuration });
+      broadcastPvpAction({ kind: "vfx_anim", x: tx, y: ty, sheetKey: "vfx_gravity_well", sizePx: rad * TILE_SIZE * 2.05, duration: pullDuration, sfx: "gravityPull" });
       broadcastPvpAction({ kind: "ring", x: tx, y: ty, radPx: rad * TILE_SIZE, color: "#a855f7", dur: 0.5 });
       broadcastPvpAction({ kind: "gravity_well", x: tx, y: ty, radius: rad, duration: pullDuration, pullSpeed: 2.35 });
     }
@@ -1812,8 +1824,8 @@ export function castSpell(spellId) {
     spawnRing(tx, ty, rad * TILE_SIZE, "#22c55e", 0.42);
     spawnBurst(tx, ty, "#4ade80", 16, 1.2);
     if (s.isPvp) {
-      broadcastPvpAction({ kind: "vfx_anim", x: tx, y: ty, sheetKey: "vfx_vine_snare", sizePx: rad * TILE_SIZE * 1.9, duration: 0.95 });
-      broadcastPvpAction({ kind: "ring", x: tx, y: ty, radPx: rad * TILE_SIZE, color: "#22c55e", dur: 0.42 });
+      broadcastPvpAction({ kind: "vfx_anim", x: tx, y: ty, sheetKey: "vfx_vine_snare", sizePx: rad * TILE_SIZE * 1.9, duration: 0.95, sfx: "hit" });
+      broadcastPvpAction({ kind: "ring", x: tx, y: ty, radPx: rad * TILE_SIZE, color: "#22c55e", dur: 0.42, floatText: "SNARED!", floatColor: "#4ade80" });
     }
     for (const e of [...s.level.enemies]) {
       if (Math.hypot(e.x - tx, e.y - ty) <= rad + 0.35) {
@@ -1834,7 +1846,7 @@ export function castSpell(spellId) {
     p.hasteBonus = Math.max(p.hasteBonus || 0.7, 1.25);
     p.leafTempest = { timer: dur, tickInterval: spell.tickInterval || 0.35, tickTimer: 0, radius: rad, dmg, spell };
     spawnVfxAnim(p.x, p.y, "vfx_leaf_storm", rad * TILE_SIZE * 1.9, 0.7);
-    if (s.isPvp) broadcastPvpAction({ kind: "vfx_anim", x: p.x, y: p.y, sheetKey: "vfx_leaf_storm", sizePx: rad * TILE_SIZE * 1.9, duration: 0.7 });
+    if (s.isPvp) broadcastPvpAction({ kind: "vfx_anim", x: p.x, y: p.y, sheetKey: "vfx_leaf_storm", sizePx: rad * TILE_SIZE * 1.9, duration: 0.7, sfx: "windVolley" });
     addLog(`${spell.name}: Summoned a whirling emerald tempest!`, "story");
   }
 }

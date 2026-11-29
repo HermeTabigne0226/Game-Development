@@ -1,8 +1,32 @@
 // Game data: classes, storyline acts, relics, items, spells, enemies, elites, and meta-upgrades
 
-export const GAME_VERSION = "v.1.3.1.8 Beta";
+export const GAME_VERSION = "v.1.3.2.0 Beta";
+
+export const HERO_PATCH_NOTES = [
+  {
+    version: "v.1.3.2.0 Beta",
+    title: "Gilded Knight — Divine Cataclysm Rework & Class Mobility",
+    notes: [
+      "Divine Cataclysm (Gilded Knight Ultimate): While charging, nearby enemies are slowed and gently pulled toward you. On impact, enemies closer to the center take higher damage (up to 135% DMG at center). PvP charge time reduced to 1.05s.",
+      "Dash Rework (All Heroes): Dash no longer costs MP (0 MP) and uses a 6.0s base cooldown (reducible down to 3.6s via shrines and NPCs).",
+      "Shrines & NPCs: Replaced Dash MP cost reductions with +1 MP Regen / tick bonuses.",
+      "Accessories for All Classes: Rings and Necklaces (including set accessories) can now be equipped by any hero class.",
+    ],
+  },
+];
 
 export const PATCH_NOTES = [
+  {
+    version: "v.1.3.2.0 Beta",
+    title: "Browser HUD, Bag & Forge Overhaul, PvP VFX Sync & Balance",
+    notes: [
+      "Browser HUD & 5 Quick Shortcuts: Fullscreen mobile-style HUD is now default on desktop browsers with a HUD Layout toggle in Settings (Auto / Browser HUD / Mobile HUD), 5 Quick Shortcut slots (Z/X/C/V/B) with browser-only hotkey badges above icons, and a persistent Floor indicator (Fl. N) next to the enemy tracker.",
+      "Bag & Gear Overhaul: 20/20 base inventory slots, animated Hero + HP/MP/EXP/ATK/DEF/CRIT + tabbed Active Sets & Relics inside Bag, drag-to-equip/unequip/shortcut, Trash Mode with confirmation, and rarity-scaled Forge Tempering.",
+      "Shop, Forge & Sanctum Well: Redesigned 2-column Shop & Foundry Forge modals with [Space] hotkey on focused items, dedicated Runic Anvil sprite, persistent Forge on boss floors, and interactive Sanctum Well with floor-scaled HP + MP restoration.",
+      "Hero Info & Crown Shards: Reworked Hero Info modal with stats, passive, dash, skills, and custom Crown Shard artwork, plus separate Hero Patches in the Main Menu.",
+      "Combat, Boss & PvP Polish: Hardened steel SFX/VFX on shielded enemy hits, centered Foundry Executioner boss sprite, balanced floor drop tables, and synced PvP enemy POV skill VFX + Frost/Blizzard freeze & shatter.",
+    ],
+  },
   {
     version: "v.1.3.1.8 Beta",
     title: "Exact Mouse Cursor Skill Targeting in Browser Mode",
@@ -831,7 +855,7 @@ export const SPELLS = [
     range: 3.4,
     type: "ultimate_charge_stun",
     icon: "assets/generated/skill_divine_cataclysm.jpg",
-    desc: "ULTIMATE [Knight] (Lv 5, 10, 15): Raise your sword for 2s to charge, then shatter the ground to damage & stun all enemies inside!",
+    desc: "ULTIMATE [Knight] (Lv 5, 10, 15): Raise your sword (2s PvE / 1.05s PvP) to slow & pull enemies inward, then shatter the ground—dealing up to 135% center-scaled damage & stun!",
     color: "#fbbf24",
   },
   {
@@ -2312,23 +2336,23 @@ export const ITEMS = {
 
 const DROP_TABLES = {
   chest: [
-    { maxFloor: 3, weights: { common: 50, uncommon: 34, rare: 13, unique: 3, legendary: 0 } },
-    { maxFloor: 6, weights: { common: 22, uncommon: 36, rare: 28, unique: 11, legendary: 3 } },
-    { maxFloor: 9, weights: { common: 8, uncommon: 22, rare: 34, unique: 25, legendary: 11 } },
-    { maxFloor: 999, weights: { common: 0, uncommon: 12, rare: 30, unique: 34, legendary: 24 } },
+    { maxFloor: 3, weights: { common: 48, uncommon: 33, rare: 14, unique: 4, legendary: 1 } },
+    { maxFloor: 6, weights: { common: 22, uncommon: 34, rare: 28, unique: 12, legendary: 4 } },
+    { maxFloor: 9, weights: { common: 8, uncommon: 20, rare: 32, unique: 26, legendary: 14 } },
+    { maxFloor: 999, weights: { common: 2, uncommon: 10, rare: 26, unique: 34, legendary: 28 } },
   ],
   elite: [
-    { maxFloor: 3, weights: { common: 0, uncommon: 55, rare: 35, unique: 10, legendary: 0 } },
-    { maxFloor: 7, weights: { common: 0, uncommon: 25, rare: 45, unique: 25, legendary: 5 } },
-    { maxFloor: 999, weights: { common: 0, uncommon: 10, rare: 30, unique: 40, legendary: 20 } },
+    { maxFloor: 3, weights: { common: 5, uncommon: 48, rare: 33, unique: 12, legendary: 2 } },
+    { maxFloor: 7, weights: { common: 0, uncommon: 22, rare: 42, unique: 28, legendary: 8 } },
+    { maxFloor: 999, weights: { common: 0, uncommon: 8, rare: 26, unique: 40, legendary: 26 } },
   ],
   enemy: [
-    { maxFloor: 4, weights: { common: 70, uncommon: 25, rare: 5, unique: 0, legendary: 0 } },
-    { maxFloor: 8, weights: { common: 35, uncommon: 45, rare: 18, unique: 2, legendary: 0 } },
-    { maxFloor: 999, weights: { common: 10, uncommon: 40, rare: 35, unique: 12, legendary: 3 } },
+    { maxFloor: 4, weights: { common: 66, uncommon: 24, rare: 7, unique: 2.5, legendary: 0.5 } },
+    { maxFloor: 8, weights: { common: 34, uncommon: 42, rare: 18, unique: 4.5, legendary: 1.5 } },
+    { maxFloor: 999, weights: { common: 10, uncommon: 34, rare: 34, unique: 15, legendary: 7 } },
   ],
   boss: [
-    { maxFloor: 7, weights: { common: 0, uncommon: 0, rare: 0, unique: 85, legendary: 15 } },
+    { maxFloor: 7, weights: { common: 0, uncommon: 0, rare: 0, unique: 80, legendary: 20 } },
     { maxFloor: 999, weights: { common: 0, uncommon: 0, rare: 0, unique: 0, legendary: 100 } },
   ],
 };
@@ -2559,7 +2583,7 @@ export const ENEMIES = {
     sheetFw: 120,
     sheetFh: 80,
     drawScale: 2.15,
-    sheetYOffset: -18,
+    sheetYOffset: 2,
     hp: 1950,
     atk: 31,
     def: 16,
@@ -2736,7 +2760,7 @@ export const NPC_ENCOUNTERS = {
     ],
     choices: [
       { label: "Scroll of Valor", desc: "+2 Permanent ATK (25 Gold)", icon: "assets/generated/npc_icons/scroll_of_valor.png", effect: "buy_scroll", cost: 25 },
-      { label: "Shadow Step Training", desc: "-1 Dash MP Cost (min 7 MP) & +15 XP", icon: "assets/generated/npc_icons/shadow_step_training.png", effect: "dash_mp_discount" },
+      { label: "Astral Meditation", desc: "+1 MP Regen / tick & +15 XP", icon: "assets/generated/npc_icons/shadow_step_training.png", effect: "mana_regen_boost" },
       { label: "Expand Satchel", desc: "+1 Max Inventory Slot", icon: "assets/generated/npc_icons/expand_satchel.png", effect: "upgrade_inventory" },
     ],
   },
@@ -2790,7 +2814,7 @@ export const SHRINE_ENCOUNTERS = {
     choices: [
       { label: "Pray for Wisdom", desc: "+1 Skill Point & +15 XP", icon: "assets/generated/skill_mana_shield.png", effect: "shrine_skill_pt" },
       { label: "Drink Arcane Light", desc: "Full HP/MP, +8 Max MP & Random Vial", icon: "spritecook-inventory-icons/mana_potion.png", effect: "shrine_mp" },
-      { label: "Swiftness Blessing", desc: "-1 Dash MP Cost (min 7 MP) & -0.15s Dash CD", icon: "assets/generated/skill_void_rift.png", effect: "shrine_dash_mp" },
+      { label: "Swiftness & Mana Blessing", desc: "+1 MP Regen / tick & -0.45s Dash CD", icon: "assets/generated/skill_void_rift.png", effect: "shrine_mana_regen" },
       { label: "Claim Relic Blessing", desc: "+1 Random Relic (30 Gold)", icon: "spritecook-inventory-icons/ring.png", effect: "shrine_relic", cost: 30 },
     ],
   },

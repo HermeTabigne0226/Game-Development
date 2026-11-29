@@ -490,7 +490,7 @@ export function buildBalancedPvpPlayer(heroName, heroClassId, loadoutIds) {
       { ...ITEMS.health_potion, qty: 2 },
       { ...ITEMS.mana_potion, qty: 2 },
     ],
-    shortcuts: ["health_potion", "mana_potion", null, null],
+    shortcuts: ["health_potion", "mana_potion", null, null, null],
     equipment,
     leap: null,
     valiantCharge: null,
@@ -1368,6 +1368,19 @@ export function updatePvpFrame(dt) {
     if (opp.stunTimer > 0) opp.stunTimer = Math.max(0, opp.stunTimer - dt);
     if (opp.ultCharge) {
       opp.ultCharge.timer = Math.max(0, opp.ultCharge.timer - dt);
+      const lp = s.player;
+      if (lp && lp.hp > 0 && !s.pvpRoundEnded && opp.ultCharge.timer > 0) {
+        const dx = opp.x - lp.x;
+        const dy = opp.y - lp.y;
+        const d = Math.hypot(dx, dy);
+        if (d <= (opp.ultCharge.radius || 2.8) + 0.8) {
+          lp.slowTimer = Math.max(lp.slowTimer || 0, 0.25);
+          if (d > 0.3) {
+            const ang = Math.atan2(dy, dx);
+            moveWithSlide(lp, Math.cos(ang) * 1.15 * dt, Math.sin(ang) * 1.15 * dt, 0.28);
+          }
+        }
+      }
       if (opp.ultCharge.timer <= 0) opp.ultCharge = null;
     }
     if (opp.radiantCharge) {
@@ -1426,11 +1439,20 @@ export function updatePvpFrame(dt) {
       hp: Math.max(0, Math.round(p.hp)),
       maxHp: Math.round(stats.maxHp),
       tempDefTimer: p.tempDefTimer > 0 ? 1 : 0,
+      tempAtkTimer: (p.tempAtkTimer || 0) > 0 ? 1 : 0,
       hasteTimer: p.hasteTimer > 0 ? 1 : 0,
+      stormField: p.stormField ? 1 : 0,
       retributionTimer: p.retributionTimer > 0 ? 1 : 0,
       manaShieldTimer: p.manaShieldTimer > 0 ? 1 : 0,
       pvpDmgTimer: (p.pvpDmgTimer || 0) > 0 ? 1 : 0,
       regenTimer: (p.regenTimer || 0) > 0 ? 1 : 0,
+      frozenTimer: Math.round((p.frozenTimer || 0) * 100) / 100,
+      frozenMaxTimer: Math.round((p.frozenMaxTimer || 0) * 100) / 100,
+      stunTimer: Math.round((p.stunTimer || 0) * 100) / 100,
+      slowTimer: Math.round((p.slowTimer || 0) * 100) / 100,
+      sunderTimer: Math.round((p.sunderTimer || 0) * 100) / 100,
+      poisonTimer: (p.pvpPoisonTimer || 0) > 0 ? 1 : 0,
+      iFrames: (p.iFrames || 0) > 0 ? 1 : 0,
     });
   }
 }
@@ -1635,11 +1657,22 @@ function applyRemoteOpponentSync(msg) {
   if (typeof msg.hp === "number") opp.hp = msg.hp;
   if (typeof msg.maxHp === "number") opp.maxHp = msg.maxHp;
   opp.tempDefTimer = msg.tempDefTimer ? 1 : 0;
+  opp.tempAtkTimer = msg.tempAtkTimer ? 1 : 0;
   opp.hasteTimer = msg.hasteTimer ? 1 : 0;
+  opp.stormField = Boolean(msg.stormField);
   opp.retributionTimer = msg.retributionTimer ? 1 : 0;
   opp.manaShieldTimer = msg.manaShieldTimer ? 1 : 0;
   opp.pvpDmgTimer = msg.pvpDmgTimer ? 1 : 0;
   opp.regenTimer = msg.regenTimer ? 1 : 0;
+  if (typeof msg.frozenTimer === "number") {
+    opp.frozenTimer = msg.frozenTimer;
+    opp.frozenMaxTimer = msg.frozenTimer > 0 ? Math.max(opp.frozenMaxTimer || 0, Number(msg.frozenMaxTimer) || msg.frozenTimer) : 0;
+  }
+  if (typeof msg.stunTimer === "number") opp.stunTimer = msg.stunTimer;
+  if (typeof msg.slowTimer === "number") opp.chilled = msg.slowTimer;
+  if (typeof msg.sunderTimer === "number") opp.sunderTimer = msg.sunderTimer;
+  opp.poisonTimer = msg.poisonTimer ? 1 : 0;
+  opp.iFrames = msg.iFrames ? 1 : 0;
 }
 
 function applyRemoteOpponentAction(msg) {
@@ -1688,7 +1721,7 @@ function applyRemoteOpponentAction(msg) {
     if (act.isArrow) sfx.arrow();
     else if (act.isFrostLance) sfx.frost();
     else sfx.magicOrb();
-  } else if (act.kind === "vfx") {
+  } else if (act.kind === "vfx" || act.kind === "vfx_anim") {
     const opts = act.opts || {
       angle: act.angle || 0,
       flipX: Boolean(act.flipX),
@@ -1697,6 +1730,7 @@ function applyRemoteOpponentAction(msg) {
       loops: act.loops || 1,
     };
     spawnVfxAnim(act.x, act.y, act.sheetKey, act.sizePx || 88, act.duration ?? act.dur ?? 0.45, opts);
+    if (act.sfx && typeof sfx[act.sfx] === "function") sfx[act.sfx]();
   } else if (act.kind === "pyro_beam") {
     if (opp) {
       spawnVfxAnim(opp.x, opp.y, "vfx_pyro_beam", act.sizePx || 128, act.duration || 2.0, {
@@ -1713,6 +1747,8 @@ function applyRemoteOpponentAction(msg) {
   } else if (act.kind === "ring") {
     spawnRing(act.x, act.y, act.radPx || 40, act.color || "#facc15", act.dur || 0.35, act.opts || {});
     spawnBurst(act.x, act.y, act.color || "#facc15", act.burstCount ?? 14, act.burstSpeed ?? 1.2);
+    if (act.sfx && typeof sfx[act.sfx] === "function") sfx[act.sfx]();
+    if (act.floatText) addFloat(act.x, act.y - 0.4, act.floatText, act.floatColor || act.color || "#fde047");
   } else if (act.kind === "beam") {
     s.beams.push({
       x: act.x * TILE_SIZE,
@@ -1932,7 +1968,10 @@ function applyIncomingPvpHit(msg) {
   p.iFrames = Math.max(p.iFrames || 0, 0.14);
   p.pvpLastIFrameTs = wallNow;
   if (msg.stunDur) p.stunTimer = Math.max(p.stunTimer || 0, Number(msg.stunDur));
-  if (msg.freezeDur) p.frozenTimer = Math.max(p.frozenTimer || 0, Number(msg.freezeDur));
+  if (msg.freezeDur) {
+    p.frozenTimer = Math.max(p.frozenTimer || 0, Number(msg.freezeDur));
+    p.frozenMaxTimer = Math.max(p.frozenMaxTimer || 0, p.frozenTimer);
+  }
   if (msg.chillDur) p.slowTimer = Math.max(p.slowTimer || 0, Number(msg.chillDur));
   if (msg.sunderDur) p.sunderTimer = Math.max(p.sunderTimer || 0, Number(msg.sunderDur));
   p.kbX += Number(msg.knockX) || 0;

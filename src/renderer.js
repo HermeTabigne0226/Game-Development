@@ -546,18 +546,24 @@ export function renderFrame(ts) {
 
     if (pr.kind === "anvil") {
       ctx.save();
-      ctx.fillStyle = "rgba(251, 146, 60, 0.2)";
+      const pulse = 0.18 + Math.sin(ts * 0.005) * 0.07;
+      ctx.fillStyle = `rgba(251, 146, 60, ${pulse})`;
       ctx.beginPath();
-      ctx.arc(px + 16, py + 16, 14, 0, Math.PI * 2);
+      ctx.arc(px + 16, py + 18, 16, 0, Math.PI * 2);
       ctx.fill();
-      ctx.fillStyle = "#334155";
-      ctx.fillRect(px + 7, py + 16, 18, 9);
-      ctx.fillStyle = "#94a3b8";
-      ctx.fillRect(px + 4, py + 11, 24, 6);
+      if (assets.anvil_forge) {
+        ctx.imageSmoothingEnabled = false;
+        ctx.drawImage(assets.anvil_forge, px - 2, py - 4, 36, 36);
+      } else {
+        ctx.fillStyle = "#334155";
+        ctx.fillRect(px + 7, py + 16, 18, 9);
+        ctx.fillStyle = "#94a3b8";
+        ctx.fillRect(px + 4, py + 11, 24, 6);
+      }
       ctx.fillStyle = "#fb923c";
       ctx.font = "bold 8px sans-serif";
       ctx.textAlign = "center";
-      ctx.fillText("FORGE", px + 16, py - 2);
+      ctx.fillText("FORGE", px + 16, py - 4);
       ctx.restore();
       continue;
     }
@@ -572,7 +578,25 @@ export function renderFrame(ts) {
     else if (pr.kind === "well") img = assets.stone_well;
 
     if (img) {
-      if (pr.kind === "door") ctx.drawImage(img, px, py, TILE_SIZE, TILE_SIZE);
+      if (pr.kind === "well") {
+        ctx.save();
+        if (!pr.used) {
+          const pulse = 0.22 + Math.sin(ts * 0.006 + pr.x) * 0.1;
+          ctx.fillStyle = `rgba(56, 189, 248, ${pulse})`;
+          ctx.beginPath();
+          ctx.arc(px + 16, py + 18, 15, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.drawImage(img, px + 2, py + 2, TILE_SIZE - 4, TILE_SIZE - 4);
+          ctx.fillStyle = "#7dd3fc";
+          ctx.font = "bold 8px sans-serif";
+          ctx.textAlign = "center";
+          ctx.fillText("WELL", px + 16, py - 2 + Math.sin(ts * 0.005) * 1.2);
+        } else {
+          ctx.globalAlpha = 0.52;
+          ctx.drawImage(img, px + 2, py + 2, TILE_SIZE - 4, TILE_SIZE - 4);
+        }
+        ctx.restore();
+      } else if (pr.kind === "door") ctx.drawImage(img, px, py, TILE_SIZE, TILE_SIZE);
       else ctx.drawImage(img, px + 2, py + 2, TILE_SIZE - 4, TILE_SIZE - 4);
       if (pr.kind === "torch" && lvl.visible[pr.y][pr.x]) {
         const flicker = 0.14 + Math.sin(ts * 0.012 + pr.x) * 0.045;
@@ -920,6 +944,7 @@ export function renderFrame(ts) {
 
     ctx.save();
     if (e.isClone) ctx.globalAlpha = 0.72;
+    else if (e.isPvpPlayer && (e.iFrames || 0) > 0 && !e.leap && Math.floor(ts / 60) % 2 === 0) ctx.globalAlpha = 0.55;
     if (e.isMirrorBoss) {
       ctx.fillStyle = "rgba(168, 85, 247, 0.22)";
       ctx.beginPath();
@@ -1718,6 +1743,13 @@ export function renderFrame(ts) {
     mobilePortraitCtx.clearRect(0, 0, 44, 44);
     mobilePortraitCtx.imageSmoothingEnabled = false;
     drawSheetFrame(mobilePortraitCtx, pAnimSheet, animFrame, 2, 2, 40, 40);
+  }
+  const bagHeroCvs = document.getElementById("bag-hero-canvas");
+  if (bagHeroCvs && document.getElementById("panel-bag")?.classList.contains("mobile-open")) {
+    const bCtx = bagHeroCvs.getContext("2d");
+    bCtx.clearRect(0, 0, 144, 144);
+    bCtx.imageSmoothingEnabled = false;
+    drawSheetFrame(bCtx, pAnimSheet, animFrame, 4, 4, 136, 136);
   }
   if (s.isPvp) {
     const p1HudCvs = document.getElementById("pvp-hud-p1-portrait");

@@ -137,7 +137,7 @@ export function createNewRun(heroName, difficultyId, loadout = DEFAULT_LOADOUT, 
     xpNext: 20,
     skillPoints: 1 + (sfScholar >= 2 ? 1 : 0),
     skillRanks: Object.fromEntries(SPELLS.map((s) => [s.id, 0])),
-    shortcuts: ["small_health_potion", "small_mana_potion", null, null],
+    shortcuts: ["small_health_potion", "small_mana_potion", null, null, null],
     hp: maxHp,
     maxHp,
     mp: maxMp,
@@ -155,7 +155,7 @@ export function createNewRun(heroName, difficultyId, loadout = DEFAULT_LOADOUT, 
       ring: null,
       necklace: null,
     },
-    maxInventory: 15,
+    maxInventory: 20,
     inventory,
   };
 
@@ -335,10 +335,12 @@ export function restoreRun(saved) {
     saved.player.skillPoints = Math.max(0, (saved.player.level || 1) - 1);
   }
   if (!Array.isArray(saved.player.shortcuts)) {
-    saved.player.shortcuts = ["health_potion", "mana_potion", null, null];
+    saved.player.shortcuts = ["health_potion", "mana_potion", null, null, null];
+  } else {
+    while (saved.player.shortcuts.length < 5) saved.player.shortcuts.push(null);
   }
-  if (typeof saved.player.maxInventory !== "number" || saved.player.maxInventory < 1) {
-    saved.player.maxInventory = 15;
+  if (typeof saved.player.maxInventory !== "number" || saved.player.maxInventory < 20) {
+    saved.player.maxInventory = 20;
   }
   if (!Array.isArray(saved.level.groundItems)) saved.level.groundItems = [];
   if (!Array.isArray(saved.level.shops)) saved.level.shops = [];
@@ -630,14 +632,17 @@ export function interactProp(prop) {
     if (!prop.used) {
       prop.used = true;
       const stats = getPlayerStats();
-      const hpGain = Math.round(stats.maxHp * 0.5);
-      const mpGain = Math.round(stats.maxMp * 0.5);
+      const pct = Math.min(0.65, 0.28 + Math.max(0, (s.floor || 1) - 1) * 0.025);
+      const hpGain = Math.max(1, Math.round(stats.maxHp * pct));
+      const mpGain = Math.max(1, Math.round(stats.maxMp * pct));
       p.hp = Math.min(stats.maxHp, p.hp + hpGain);
       p.mp = Math.min(stats.maxMp, p.mp + mpGain);
       sfx.heal();
-      addFloat(prop.x + 0.5, prop.y + 0.5, `+${hpGain} HP`, "#4ade80");
-      spawnBurst(prop.x + 0.5, prop.y + 0.5, "#38bdf8", 14);
-      addLog(`You drink from the Sanctum Well (+${hpGain} HP, +${mpGain} MP).`, "heal");
+      addFloat(prop.x + 0.5, prop.y + 0.35, `+${hpGain} HP`, "#4ade80");
+      addFloat(prop.x + 0.5, prop.y + 0.68, `+${mpGain} MP`, "#38bdf8");
+      spawnRing(prop.x + 0.5, prop.y + 0.5, 34, "#38bdf8", 0.38);
+      spawnBurst(prop.x + 0.5, prop.y + 0.5, "#38bdf8", 16, 1.1);
+      addLog(`You drink from the Sanctum Well (${Math.round(pct * 100)}%: +${hpGain} HP, +${mpGain} MP).`, "heal");
       runtime.uiDirty = true;
     }
   } else if (prop.kind === "door") {
@@ -913,6 +918,7 @@ export function updateSimulation(dt) {
       spawnVfxAnim(p.x, p.y, "vfx_shockwave_ring", ab.radius * TILE_SIZE * 2.0, 0.5);
       spawnGroundDecal(p.x, p.y, "vfx_aegis_guard", ab.radius * TILE_SIZE * 2.0, 0.38, { scaleStart: 0.55, scaleEnd: 1.15, spin: 1.0 });
       if (s.isPvp) {
+        broadcastPvpAction({ kind: "vfx_anim", x: p.x, y: p.y, sheetKey: "vfx_shockwave_ring", sizePx: ab.radius * TILE_SIZE * 2.0, duration: 0.5, sfx: "nova" });
         broadcastPvpAction({ kind: "ring", x: p.x, y: p.y, radPx: ab.radius * TILE_SIZE, color: "#facc15", dur: 0.38 });
         broadcastPvpAction({ kind: "decal", x: p.x, y: p.y, sheetKey: "vfx_aegis_guard", sizePx: ab.radius * TILE_SIZE * 2.0, duration: 0.38, opts: { scaleStart: 0.55, scaleEnd: 1.15, spin: 1.0 } });
       }
@@ -972,6 +978,7 @@ export function updateSimulation(dt) {
           sizePx: 88,
           duration: 0.28,
           opts: { angle: ang, anchorX: 0.12, anchorY: 0.5 },
+          sfx: "slash",
         });
       }
       const dirX = Math.cos(rs.angle);
@@ -1002,7 +1009,8 @@ export function updateSimulation(dt) {
   if (s.mpRegenTimer >= 2.4) {
     s.mpRegenTimer -= 2.4;
     if (p.mp < stats.maxMp) {
-      p.mp = Math.min(stats.maxMp, p.mp + 1);
+      const regenAmt = 1 + (p.bonusMpRegen || 0);
+      p.mp = Math.min(stats.maxMp, p.mp + regenAmt);
       runtime.uiDirty = true;
     }
   }
@@ -1018,6 +1026,21 @@ export function updateSimulation(dt) {
     p.ultCharge.timer -= dt;
     p.anim = "attack";
     p.animTimer = 0.2;
+    const chargeRad = p.ultCharge.spell?.radii?.[p.ultCharge.rankIdx] || 2.8;
+    for (const e of s.level.enemies) {
+      if (e.hp <= 0) continue;
+      const dx = p.x - e.x;
+      const dy = p.y - e.y;
+      const d = Math.hypot(dx, dy);
+      if (d <= chargeRad + 0.8) {
+        e.chilled = Math.max(e.chilled || 0, 0.35);
+        if (!e.isPvpPlayer && d > 0.25) {
+          const pullSpd = e.isBoss ? 0.75 : 1.35;
+          const ang = Math.atan2(dy, dx);
+          moveWithSlide(e, Math.cos(ang) * pullSpd * dt, Math.sin(ang) * pullSpd * dt, 0.25);
+        }
+      }
+    }
     if (Math.random() < 0.55) {
       const ang = Math.random() * Math.PI * 2;
       const rad = 10 + Math.random() * 24;
@@ -1057,10 +1080,13 @@ export function updateSimulation(dt) {
         if (dist <= radius + 0.35) {
           e.stunTimer = Math.max(e.stunTimer || 0, stunDur);
           e.windupTimer = 0;
+          const centerFactor = 1.35 - Math.min(1, Math.max(0, dist / Math.max(0.5, radius))) * 0.55;
+          const finalDmg = Math.max(1, Math.round(dmg * centerFactor));
+          const isSweetSpot = dist <= radius * 0.45;
           const nx = dist > 0.01 ? dx / dist : 0;
           const ny = dist > 0.01 ? dy / dist : 0;
-          damageEnemy(e, dmg, true, spell.name, nx * 4.5, ny * 4.5, { isSkill: true, isAoe: true, canInterrupt: true, stunDur });
-          addFloat(e.x, e.y - 0.45, "STUNNED!", "#fde047");
+          damageEnemy(e, finalDmg, isSweetSpot, spell.name, nx * 4.5, ny * 4.5, { isSkill: true, isAoe: true, canInterrupt: true, stunDur });
+          addFloat(e.x, e.y - 0.45, isSweetSpot ? "CENTER SMASH!" : "STUNNED!", "#fde047");
         }
       }
     }
@@ -1569,7 +1595,7 @@ export function updateSimulation(dt) {
       }
       if (dist < 0.72) {
         const qty = gItem.item.qty || 1;
-        const maxInv = p.maxInventory || 15;
+        const maxInv = p.maxInventory || 20;
         const existing = gItem.item.type === "consumable" ? p.inventory.find((i) => i.id === gItem.item.id) : null;
         if (existing) {
           existing.qty += qty;
@@ -1755,7 +1781,8 @@ export function updateSimulation(dt) {
         hurtPlayer(pr.dmg, pr.sourceName || "Void Orb", pr.vx * 0.4, pr.vy * 0.4);
         s.projectiles.splice(i, 1);
       } else if (pr.isPvpVisual && Math.hypot(pr.x - p.x, pr.y - p.y) <= pr.radius + 0.3) {
-        spawnBurst(pr.x, pr.y, pr.color || "#ef4444", 6, 0.8);
+        if (pr.isFrostLance) spawnVfxAnim(pr.x, pr.y, "vfx_frost_explosion", 84, 0.42);
+        else spawnBurst(pr.x, pr.y, pr.color || "#ef4444", 6, 0.8);
         if ((pr.bouncesLeft || 0) > 0) {
           pr.bouncesLeft -= 1;
           pr.vx = -pr.vx;
@@ -1897,8 +1924,12 @@ export function updateSimulation(dt) {
               e.frozenMaxTimer = Math.max(e.frozenMaxTimer || 0, e.frozenTimer);
               e.chilled = Math.max(e.chilled || 0, z.chillDur);
               e.windupTimer = 0;
-              if (!Array.isArray(e.iceShatters)) e.iceShatters = [];
-              e.iceShatters.push({ dmg: z.shatterDmg, name: "Frost Orb (Shatter)", chillDur: z.chillDur });
+              if (e.isPvpPlayer) {
+                damageEnemy(e, z.shatterDmg, false, "Frost Orb (Shatter)", 0, 0, { isSkill: true, isAoe: true, freezeDur: z.freezeDur, chillDur: z.chillDur });
+              } else {
+                if (!Array.isArray(e.iceShatters)) e.iceShatters = [];
+                e.iceShatters.push({ dmg: z.shatterDmg, name: "Frost Orb (Shatter)", chillDur: z.chillDur });
+              }
               sfx.frozen();
               spawnBurst(e.x, e.y, "#e0f2fe", 14, 1.15);
               spawnRing(e.x, e.y, 28, "#7dd3fc", 0.3);
@@ -1989,8 +2020,12 @@ export function updateSimulation(dt) {
             ? Math.max(e.frozenTimer, bz.freezeDur) + 0.5
             : Math.max(e.frozenTimer || 0, bz.freezeDur);
           e.frozenMaxTimer = Math.max(e.frozenMaxTimer || 0, e.frozenTimer);
-          if (!Array.isArray(e.iceShatters)) e.iceShatters = [];
-          e.iceShatters.push({ dmg: bz.dmg, name: bz.name, chillDur: bz.chillDur });
+          if (e.isPvpPlayer) {
+            damageEnemy(e, bz.dmg, false, bz.name, 0, 0, { isSkill: true, isAoe: true, freezeDur: bz.freezeDur, chillDur: bz.chillDur });
+          } else {
+            if (!Array.isArray(e.iceShatters)) e.iceShatters = [];
+            e.iceShatters.push({ dmg: bz.dmg, name: bz.name, chillDur: bz.chillDur });
+          }
           sfx.frozen();
           spawnBurst(e.x, e.y, "#bae6fd", 10, 0.95);
           addFloat(e.x, e.y - 0.5, alreadyFrozen ? "DEEP FREEZE!" : "FROZEN!", "#38bdf8");
@@ -2076,7 +2111,7 @@ export function updateSimulation(dt) {
           spawnRing(gw.x, gw.y, gw.radius * TILE_SIZE, "#a855f7", 0.5);
           spawnBurst(gw.x, gw.y, "#e9d5ff", 28, 1.6);
           if (s.isPvp) {
-            broadcastPvpAction({ kind: "vfx_anim", x: gw.x, y: gw.y, sheetKey: "vfx_arcane_burst", sizePx: gw.radius * TILE_SIZE * 1.85, duration: 0.58 });
+            broadcastPvpAction({ kind: "vfx_anim", x: gw.x, y: gw.y, sheetKey: "vfx_arcane_burst", sizePx: gw.radius * TILE_SIZE * 1.85, duration: 0.58, sfx: "ultSlam" });
             broadcastPvpAction({ kind: "ring", x: gw.x, y: gw.y, radPx: gw.radius * TILE_SIZE, color: "#a855f7", dur: 0.5 });
           }
           for (const e of [...s.level.enemies]) {

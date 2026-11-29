@@ -1822,7 +1822,7 @@ body.pvp-active .minimap-box {
   display: none !important;
 }
 
-@media (max-width: 960px), (pointer: coarse) {
+@media all {
   body.pvp-active .mhud-top-right {
     top: max(76px, calc(env(safe-area-inset-top) + 72px));
     right: max(8px, env(safe-area-inset-right));

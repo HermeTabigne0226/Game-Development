@@ -7,6 +7,7 @@ import {
   ENEMIES,
   GAME_VERSION,
   HERO_CLASSES,
+  HERO_PATCH_NOTES,
   ITEMS,
   LORE_CODEX,
   META_UPGRADES,
@@ -35,6 +36,7 @@ import {
   isItemAllowedForClass,
   isWeaponSubPairValid,
   keys,
+  pruneEmptyShortcuts,
   runtime,
   saveMeta,
   saveRun,
@@ -97,7 +99,10 @@ export function useInventoryItem(index) {
     }
     item.qty -= 1;
     if (item.qty <= 0) inv.splice(index, 1);
+    pruneEmptyShortcuts(p);
     runtime.uiDirty = true;
+    saveRun();
+    if (uiHooks.updateUI) uiHooks.updateUI();
   } else if (item.slot) {
     if (!isItemAllowedForClass(item, p.heroClass)) {
       const reqCls = HERO_CLASSES[getRequiredClassForItem(item)]?.name || "another class";
@@ -152,12 +157,18 @@ export function useShortcut(slotIdx) {
   if (!s || s.runEnded || s.dyingTimer > 0) return;
   const itemId = s.player.shortcuts?.[slotIdx];
   if (!itemId) {
-    addLog(`Shortcut ${slotIdx + 1} is empty. Open Bag and tap an item to assign it.`, "info");
+    addLog(`Shortcut ${slotIdx + 1} is empty. Open Bag and drag or tap an item to assign it.`, "info");
     return;
   }
-  const idx = s.player.inventory.findIndex((i) => i.id === itemId);
-  if (idx >= 0) useInventoryItem(idx);
-  else addLog("None left in your satchel!", "info");
+  const idx = s.player.inventory.findIndex((i) => i.id === itemId && (i.qty || 1) > 0);
+  if (idx >= 0) {
+    useInventoryItem(idx);
+  } else {
+    pruneEmptyShortcuts(s.player);
+    runtime.uiDirty = true;
+    if (uiHooks.updateUI) uiHooks.updateUI();
+    addLog("None left in your satchel!", "info");
+  }
 }
 
 export function openItemActionDialog(index) {
@@ -302,13 +313,14 @@ export function openItemActionDialog(index) {
     cancelBtn.addEventListener("click", () => dlg.close());
     btnsEl.appendChild(cancelBtn);
   } else if (item.type === "consumable") {
+    pruneEmptyShortcuts(p);
     const picker = document.createElement("div");
     picker.className = "item-shortcut-picker";
     picker.innerHTML = `<div class="item-shortcut-title">Quick Shortcut Slots (Tap to Assign)</div>`;
     const grid = document.createElement("div");
     grid.className = "item-shortcut-grid";
 
-    for (let sl = 0; sl < 4; sl++) {
+    for (let sl = 0; sl < 5; sl++) {
       const assignedId = p.shortcuts?.[sl] || null;
       const assignedTpl = assignedId ? ITEMS[assignedId] : null;
       const assignedQty = assignedId ? (p.inventory.find((i) => i.id === assignedId)?.qty || 0) : 0;
@@ -328,13 +340,21 @@ export function openItemActionDialog(index) {
       }
 
       sBtn.addEventListener("click", () => {
-        if (!p.shortcuts) p.shortcuts = [null, null, null, null];
+        if (!p.shortcuts) p.shortcuts = [null, null, null, null, null];
+        while (p.shortcuts.length < 5) p.shortcuts.push(null);
         if (isSame) {
           p.shortcuts[sl] = null;
           addLog(`Cleared Shortcut ${sl + 1}.`, "info");
         } else {
+          const prevSlot = p.shortcuts.findIndex((id, idx) => idx !== sl && id === item.id);
+          if (prevSlot >= 0) p.shortcuts[prevSlot] = null;
           p.shortcuts[sl] = item.id;
-          addLog(`Assigned ${item.name} to Shortcut ${sl + 1}.`, "info");
+          addLog(
+            prevSlot >= 0
+              ? `Moved ${item.name} from Shortcut ${prevSlot + 1} to Shortcut ${sl + 1}.`
+              : `Assigned ${item.name} to Shortcut ${sl + 1}.`,
+            "info"
+          );
         }
         sfx.loot();
         runtime.uiDirty = true;
@@ -519,6 +539,9 @@ export function openShopDialog(shop) {
   const BASIC_SKILL_SWAP_COST = 1000;
   const ULT_SKILL_SWAP_COST = 2500;
   let swapState = null;
+  let selectedSellIdx = 0;
+  let selectedWareIdx = 0;
+  let activeShopPane = "buy";
 
   const renderSkillSwapPanel = (locked) => {
     const panel = document.getElementById("shop-skill-swap-panel");
@@ -669,100 +692,74 @@ export function openShopDialog(shop) {
       ? `Shop Locked — Defeat all enemies on this floor first! (${nonBossLeft} remaining)`
       : "All floor enemies defeated! Browse wares, swap a skill, or sell excess gear before facing the Boss.";
 
-    const stockEl = document.getElementById("shop-stock-list");
-    stockEl.innerHTML = "";
-    for (const entry of shop.stock) {
-      const rInfo = getRarityInfo(entry.item);
-      const isVial = entry.item?.id === "health_potion" || entry.item?.id === "mana_potion";
-      const maxBuys = typeof entry.maxBuys === "number" ? entry.maxBuys : isVial ? 5 : 1;
-      const buys = typeof entry.buys === "number" ? entry.buys : entry.sold ? maxBuys : 0;
-      const remaining = Math.max(0, maxBuys - buys);
-
-      const row = document.createElement("div");
-      row.className = "shop-row";
-      row.style.borderLeft = `3px solid ${rInfo.color}`;
-      const stockTag = maxBuys > 1 ? ` · Stock: ${remaining}/${maxBuys}` : " · Buy Once";
-      const info = document.createElement("div");
-      info.className = "shop-row-info";
-      info.innerHTML = `<img src="${entry.item.icon}" class="pixel-icon" alt="" /><div class="shop-row-meta"><strong style="color:${rInfo.color}">${entry.item.name}</strong><span class="shop-desc"><span class="rarity-badge" style="color:${rInfo.color};border-color:${rInfo.color};background:${rInfo.bg}">${rInfo.label}</span>${entry.item.desc}${stockTag}</span></div>`;
-
-      const buyBtn = document.createElement("button");
-      buyBtn.type = "button";
-      buyBtn.className = "btn btn-primary";
-      if (remaining <= 0 || entry.sold) { buyBtn.textContent = maxBuys > 1 ? "Sold Out" : "Sold"; buyBtn.disabled = true; }
-      else if (locked) { buyBtn.textContent = `${entry.price}g (Locked)`; buyBtn.disabled = true; }
-      else { buyBtn.textContent = maxBuys > 1 ? `Buy (${entry.price}g · ${remaining})` : `Buy (${entry.price}g)`; buyBtn.disabled = p.gold < entry.price; }
-
-      buyBtn.addEventListener("click", () => {
-        if (locked || remaining <= 0 || entry.sold || p.gold < entry.price) return;
-        if (!addItemToInventory(entry.item, 1, { silentFull: true })) {
-          addFloat(p.x, p.y - 0.35, "Inventory is full!", "#f87171");
-          return;
-        }
-        p.gold -= entry.price;
-        entry.maxBuys = maxBuys;
-        entry.buys = buys + 1;
-        if (entry.buys >= maxBuys) entry.sold = true;
-        sfx.loot();
-        addFloat(p.x, p.y - 0.3, `+${entry.item.name}`, rInfo.color);
-        addLog(`Bought [${rInfo.label}] ${entry.item.name} for ${entry.price} Gold.`, "loot");
-        runtime.uiDirty = true;
-        saveRun();
-        renderShopContents();
-      });
-      row.appendChild(info);
-      row.appendChild(buyBtn);
-      stockEl.appendChild(row);
-    }
-
-    const skillOfferEl = document.getElementById("shop-skill-offer");
-    if (skillOfferEl) {
-      skillOfferEl.innerHTML = "";
-      const skillRow = document.createElement("div");
-      skillRow.className = "shop-row";
-      skillRow.style.borderLeft = `3px solid ${RARITIES.legendary.color}`;
-      skillRow.innerHTML = `<div class="shop-row-info"><img src="spritecook-inventory-icons/scroll.png" class="pixel-icon" alt="" /><div class="shop-row-meta"><strong style="color:${RARITIES.legendary.color}">Arcane Skill Swap</strong><span class="shop-desc"><span class="rarity-badge" style="color:${RARITIES.unique.color};border-color:${RARITIES.unique.color};background:${RARITIES.unique.bg}">Buy Once</span>Swap 1 Basic Skill (1000g) or Ultimate Skill (2500g).</span></div></div>`;
-      const swapBtn = document.createElement("button");
-      swapBtn.type = "button";
-      swapBtn.className = "btn btn-primary";
-      if (shop.skillSold) { swapBtn.textContent = "Swapped (Sold)"; swapBtn.disabled = true; }
-      else if (locked) { swapBtn.textContent = "1000g / 2500g (Locked)"; swapBtn.disabled = true; }
-      else if (p.gold < BASIC_SKILL_SWAP_COST) { swapBtn.textContent = `Need ${BASIC_SKILL_SWAP_COST}g+`; swapBtn.disabled = true; }
-      else swapBtn.textContent = "Swap Skill (1000g / 2500g)";
-      swapBtn.addEventListener("click", () => {
-        if (locked || shop.skillSold || p.gold < BASIC_SKILL_SWAP_COST) return;
-        swapState = { step: 1, slotIdx: null, candidateId: null };
-        renderSkillSwapPanel(locked);
-      });
-      skillRow.appendChild(swapBtn);
-      skillOfferEl.appendChild(skillRow);
-    }
+    const maxInv = getMaxInventory(p);
+    const sellCapEl = document.getElementById("shop-sell-cap");
+    if (sellCapEl) sellCapEl.textContent = `${p.inventory.length}/${maxInv}`;
 
     const sellEl = document.getElementById("shop-sell-list");
+    const sellInspEl = document.getElementById("shop-sell-inspector");
+    const stockEl = document.getElementById("shop-stock-list");
+    const buyInspEl = document.getElementById("shop-buy-inspector");
+    sellEl?.closest(".shop-pane")?.classList.toggle("pane-focused", activeShopPane === "sell");
+    stockEl?.closest(".shop-pane")?.classList.toggle("pane-focused", activeShopPane === "buy");
     sellEl.innerHTML = "";
-    if (p.inventory.length === 0) {
-      sellEl.innerHTML = `<div class="hint-text">Your satchel is empty.</div>`;
-    } else {
-      p.inventory.forEach((item, idx) => {
-        const rInfo = getRarityInfo(item);
-        const sellVal = Math.max(4, Math.floor(getItemPrice(item) * 0.45));
-        const row = document.createElement("div");
-        row.className = "shop-row";
-        row.style.borderLeft = `3px solid ${rInfo.color}`;
+    if (selectedSellIdx >= p.inventory.length) selectedSellIdx = Math.max(0, p.inventory.length - 1);
+
+    const sellSlotCount = Math.max(20, maxInv);
+    for (let idx = 0; idx < sellSlotCount; idx++) {
+      const item = p.inventory[idx];
+      const slotBtn = document.createElement("button");
+      slotBtn.type = "button";
+      if (!item) {
+        slotBtn.className = "inv-slot empty shop-slot";
+        slotBtn.disabled = true;
+        sellEl.appendChild(slotBtn);
+        continue;
+      }
+      const rInfo = getRarityInfo(item);
+      const sellVal = Math.max(4, Math.floor(getItemPrice(item) * 0.45));
+      const isSel = idx === selectedSellIdx;
+      slotBtn.className = `inv-slot shop-slot${isSel ? " selected" : ""}`;
+      slotBtn.style.borderColor = isSel ? "#facc15" : rInfo.color;
+      slotBtn.style.background = rInfo.bg;
+      slotBtn.title = `[${rInfo.label}] ${item.name} · Sell +${sellVal}g`;
+      slotBtn.innerHTML = `<span class="inv-rarity-dot" style="background:${rInfo.color}"></span><img src="${item.icon}" alt="${escapeHtml(item.name)}" />${item.qty > 1 ? `<span class="inv-qty">${item.qty}</span>` : ""}<span class="shop-slot-price">+${sellVal}g</span>`;
+      slotBtn.addEventListener("click", () => {
+        selectedSellIdx = idx;
+        activeShopPane = "sell";
+        renderShopContents();
+      });
+      sellEl.appendChild(slotBtn);
+    }
+
+    if (sellInspEl) {
+      sellInspEl.innerHTML = "";
+      const selItem = p.inventory[selectedSellIdx];
+      if (!selItem) {
+        sellInspEl.innerHTML = `<div class="hint-text">Your satchel is empty.</div>`;
+      } else {
+        const rInfo = getRarityInfo(selItem);
+        const sellVal = Math.max(4, Math.floor(getItemPrice(selItem) * 0.45));
         const info = document.createElement("div");
-        info.className = "shop-row-info";
-        info.innerHTML = `<img src="${item.icon}" class="pixel-icon" alt="" /><div class="shop-row-meta"><strong style="color:${rInfo.color}">${item.name}${item.qty > 1 ? ` (x${item.qty})` : ""}</strong><span class="shop-desc"><span class="rarity-badge" style="color:${rInfo.color};border-color:${rInfo.color};background:${rInfo.bg}">${rInfo.label}</span>${item.desc}</span></div>`;
+        info.className = "shop-inspector-info";
+        info.innerHTML = `<img src="${selItem.icon}" class="pixel-icon" alt="" /><div class="shop-row-meta"><strong style="color:${rInfo.color}">${escapeHtml(selItem.name)}${selItem.qty > 1 ? ` (x${selItem.qty})` : ""}</strong><span class="shop-desc"><span class="rarity-badge" style="color:${rInfo.color};border-color:${rInfo.color};background:${rInfo.bg}">${rInfo.label}</span> ${escapeHtml(selItem.desc)}</span></div>`;
         const sellBtn = document.createElement("button");
         sellBtn.type = "button";
+        sellBtn.id = "shop-btn-active-sell";
         sellBtn.className = "btn btn-secondary";
-        sellBtn.textContent = locked ? `+${sellVal}g (Locked)` : `Sell (+${sellVal}g)`;
+        sellBtn.textContent = locked
+          ? `+${sellVal}g (Locked)`
+          : activeShopPane === "sell"
+            ? `Sell (+${sellVal}g) [Space]`
+            : `Sell (+${sellVal}g)`;
         sellBtn.disabled = locked;
         sellBtn.addEventListener("click", () => {
           if (locked) return;
-          const target = p.inventory[idx];
+          const target = p.inventory[selectedSellIdx];
           if (!target) return;
           if ((target.qty || 1) > 1) target.qty -= 1;
-          else p.inventory.splice(idx, 1);
+          else p.inventory.splice(selectedSellIdx, 1);
+          pruneEmptyShortcuts(p);
           p.gold += sellVal;
           sfx.loot();
           addFloat(p.x, p.y - 0.3, `+${sellVal}g`, "#fde047");
@@ -770,10 +767,124 @@ export function openShopDialog(shop) {
           saveRun();
           renderShopContents();
         });
-        row.appendChild(info);
-        row.appendChild(sellBtn);
-        sellEl.appendChild(row);
+        sellInspEl.appendChild(info);
+        sellInspEl.appendChild(sellBtn);
+      }
+    }
+
+    stockEl.innerHTML = "";
+    const wareEntries = [
+      ...shop.stock.map((entry) => ({ kind: "item", entry })),
+      { kind: "skill_swap" },
+    ];
+    if (selectedWareIdx >= wareEntries.length) selectedWareIdx = 0;
+
+    const wareGridSize = Math.max(15, Math.ceil(wareEntries.length / 5) * 5);
+    for (let idx = 0; idx < wareGridSize; idx++) {
+      const w = wareEntries[idx];
+      const slotBtn = document.createElement("button");
+      slotBtn.type = "button";
+      if (!w) {
+        slotBtn.className = "inv-slot empty shop-slot";
+        slotBtn.disabled = true;
+        stockEl.appendChild(slotBtn);
+        continue;
+      }
+      const isSel = idx === selectedWareIdx;
+      if (w.kind === "skill_swap") {
+        const soldOut = Boolean(shop.skillSold);
+        slotBtn.className = `inv-slot shop-slot${isSel ? " selected" : ""}${soldOut ? " sold" : ""}`;
+        slotBtn.style.borderColor = isSel ? "#facc15" : RARITIES.legendary.color;
+        slotBtn.style.background = RARITIES.legendary.bg;
+        slotBtn.title = "Arcane Skill Swap (1000g Basic / 2500g Ult)";
+        slotBtn.innerHTML = `<span class="inv-rarity-dot" style="background:${RARITIES.legendary.color}"></span><img src="spritecook-inventory-icons/scroll.png" alt="Skill Swap" /><span class="shop-slot-price">${soldOut ? "SOLD" : "1000g+"}</span>`;
+      } else {
+        const entry = w.entry;
+        const rInfo = getRarityInfo(entry.item);
+        const isVial = entry.item?.id === "health_potion" || entry.item?.id === "mana_potion";
+        const maxBuys = typeof entry.maxBuys === "number" ? entry.maxBuys : isVial ? 5 : 1;
+        const buys = typeof entry.buys === "number" ? entry.buys : entry.sold ? maxBuys : 0;
+        const remaining = Math.max(0, maxBuys - buys);
+        const soldOut = remaining <= 0 || entry.sold;
+        slotBtn.className = `inv-slot shop-slot${isSel ? " selected" : ""}${soldOut ? " sold" : ""}`;
+        slotBtn.style.borderColor = isSel ? "#facc15" : rInfo.color;
+        slotBtn.style.background = rInfo.bg;
+        slotBtn.title = `[${rInfo.label}] ${entry.item.name} · ${entry.price}g`;
+        slotBtn.innerHTML = `<span class="inv-rarity-dot" style="background:${rInfo.color}"></span><img src="${entry.item.icon}" alt="${escapeHtml(entry.item.name)}" />${maxBuys > 1 && !soldOut ? `<span class="inv-qty">${remaining}</span>` : ""}<span class="shop-slot-price">${soldOut ? "SOLD" : `${entry.price}g`}</span>`;
+      }
+      slotBtn.addEventListener("click", () => {
+        selectedWareIdx = idx;
+        activeShopPane = "buy";
+        renderShopContents();
       });
+      stockEl.appendChild(slotBtn);
+    }
+
+    if (buyInspEl) {
+      buyInspEl.innerHTML = "";
+      const selWare = wareEntries[selectedWareIdx];
+      if (!selWare) {
+        buyInspEl.innerHTML = `<div class="hint-text">Select a ware to inspect.</div>`;
+      } else if (selWare.kind === "skill_swap") {
+        const info = document.createElement("div");
+        info.className = "shop-inspector-info";
+        info.innerHTML = `<img src="spritecook-inventory-icons/scroll.png" class="pixel-icon" alt="" /><div class="shop-row-meta"><strong style="color:${RARITIES.legendary.color}">Arcane Skill Swap</strong><span class="shop-desc"><span class="rarity-badge" style="color:${RARITIES.unique.color};border-color:${RARITIES.unique.color};background:${RARITIES.unique.bg}">Buy Once</span> Swap 1 Basic Skill (1000g) or Ultimate Skill (2500g).</span></div>`;
+        const swapBtn = document.createElement("button");
+        swapBtn.type = "button";
+        swapBtn.className = "btn btn-primary";
+        if (shop.skillSold) { swapBtn.textContent = "Swapped (Sold)"; swapBtn.disabled = true; }
+        else if (locked) { swapBtn.textContent = "Locked"; swapBtn.disabled = true; }
+        else if (p.gold < BASIC_SKILL_SWAP_COST) { swapBtn.textContent = `Need ${BASIC_SKILL_SWAP_COST}g+`; swapBtn.disabled = true; }
+        else swapBtn.textContent = "Swap Skill (1000g+)";
+        swapBtn.addEventListener("click", () => {
+          if (locked || shop.skillSold || p.gold < BASIC_SKILL_SWAP_COST) return;
+          swapState = { step: 1, slotIdx: null, candidateId: null };
+          renderSkillSwapPanel(locked);
+        });
+        buyInspEl.appendChild(info);
+        buyInspEl.appendChild(swapBtn);
+      } else {
+        const entry = selWare.entry;
+        const rInfo = getRarityInfo(entry.item);
+        const isVial = entry.item?.id === "health_potion" || entry.item?.id === "mana_potion";
+        const maxBuys = typeof entry.maxBuys === "number" ? entry.maxBuys : isVial ? 5 : 1;
+        const buys = typeof entry.buys === "number" ? entry.buys : entry.sold ? maxBuys : 0;
+        const remaining = Math.max(0, maxBuys - buys);
+        const soldOut = remaining <= 0 || entry.sold;
+        const stockTag = maxBuys > 1 ? ` · Stock: ${remaining}/${maxBuys}` : " · Buy Once";
+        const info = document.createElement("div");
+        info.className = "shop-inspector-info";
+        info.innerHTML = `<img src="${entry.item.icon}" class="pixel-icon" alt="" /><div class="shop-row-meta"><strong style="color:${rInfo.color}">${escapeHtml(entry.item.name)}</strong><span class="shop-desc"><span class="rarity-badge" style="color:${rInfo.color};border-color:${rInfo.color};background:${rInfo.bg}">${rInfo.label}</span> ${escapeHtml(entry.item.desc)}${stockTag}</span></div>`;
+        const buyBtn = document.createElement("button");
+        buyBtn.type = "button";
+        buyBtn.id = "shop-btn-active-buy";
+        buyBtn.className = "btn btn-primary";
+        if (soldOut) { buyBtn.textContent = maxBuys > 1 ? "Sold Out" : "Sold"; buyBtn.disabled = true; }
+        else if (locked) { buyBtn.textContent = `${entry.price}g (Locked)`; buyBtn.disabled = true; }
+        else {
+          buyBtn.textContent = activeShopPane === "buy" ? `Buy (${entry.price}g) [Space]` : `Buy (${entry.price}g)`;
+          buyBtn.disabled = p.gold < entry.price;
+        }
+        buyBtn.addEventListener("click", () => {
+          if (locked || soldOut || p.gold < entry.price) return;
+          if (!addItemToInventory(entry.item, 1, { silentFull: true })) {
+            addFloat(p.x, p.y - 0.35, "Inventory is full!", "#f87171");
+            return;
+          }
+          p.gold -= entry.price;
+          entry.maxBuys = maxBuys;
+          entry.buys = buys + 1;
+          if (entry.buys >= maxBuys) entry.sold = true;
+          sfx.loot();
+          addFloat(p.x, p.y - 0.3, `+${entry.item.name}`, rInfo.color);
+          addLog(`Bought [${rInfo.label}] ${entry.item.name} for ${entry.price} Gold.`, "loot");
+          runtime.uiDirty = true;
+          saveRun();
+          renderShopContents();
+        });
+        buyInspEl.appendChild(info);
+        buyInspEl.appendChild(buyBtn);
+      }
     }
     renderSkillSwapPanel(locked);
   };
@@ -782,7 +893,19 @@ export function openShopDialog(shop) {
   if (!dlg.open) {
     keys.clear();
     touchMove.active = false;
-    dlg.addEventListener("close", () => { swapState = null; s.shopCooldown = 1.8; }, { once: true });
+    const onShopKey = (e) => {
+      if (e.key === " " && !swapState && dlg.open) {
+        e.preventDefault();
+        const btn = document.getElementById(activeShopPane === "sell" ? "shop-btn-active-sell" : "shop-btn-active-buy");
+        if (btn && !btn.disabled) btn.click();
+      }
+    };
+    window.addEventListener("keydown", onShopKey);
+    dlg.addEventListener("close", () => {
+      window.removeEventListener("keydown", onShopKey);
+      swapState = null;
+      s.shopCooldown = 1.8;
+    }, { once: true });
     dlg.showModal();
   }
 }
@@ -837,78 +960,179 @@ export function openForgeDialog(prop = null) {
   if (!dlg) return;
 
   const discount = 1 - (runtime.meta.soulForge?.forge_mastery || 0) * 0.2;
+  let selectedForgeIdx = 0;
+  let selectedSalvageIdx = 0;
+  let activeForgePane = "temper";
 
   const renderForge = () => {
     const p = s.player;
     document.getElementById("forge-gold").textContent = p.gold;
     const eqList = document.getElementById("forge-equip-list");
+    const temperInspEl = document.getElementById("forge-temper-inspector");
+    const salvEl = document.getElementById("forge-salvage-list");
+    const salvInspEl = document.getElementById("forge-salvage-inspector");
+    eqList?.closest(".shop-pane")?.classList.toggle("pane-focused", activeForgePane === "temper");
+    salvEl?.closest(".shop-pane")?.classList.toggle("pane-focused", activeForgePane === "salvage");
     eqList.innerHTML = "";
 
-    for (const [slot, item] of Object.entries(p.equipment || {})) {
-      if (!item) continue;
-      const lv = item.upgradeLv || 0;
-      const maxed = lv >= 3;
-      const cost = Math.round((35 + lv * 35) * discount);
-      const rInfo = getRarityInfo(item);
-      const isOffense = slot === "weapon" || slot === "ring" || (slot === "subweapon" && item.subType !== "shield");
+    const FORGE_TIERS = {
+      common: { maxLv: 2, atk: 1, crit: 1, def: 1, hp: 2 },
+      uncommon: { maxLv: 2, atk: 1, crit: 1, def: 1, hp: 3 },
+      rare: { maxLv: 3, atk: 1, crit: 1, def: 1, hp: 4 },
+      unique: { maxLv: 3, atk: 1, crit: 2, def: 1, hp: 5 },
+      legendary: { maxLv: 3, atk: 3, crit: 2, def: 3, hp: 8 },
+    };
 
-      const row = document.createElement("div");
-      row.className = "shop-row";
-      row.style.borderLeft = `3px solid ${rInfo.color}`;
-      row.innerHTML = `
-        <div class="shop-row-info">
-          <img src="${item.icon}" class="pixel-icon" alt="" />
-          <div class="shop-row-meta">
-            <strong style="color:${rInfo.color}">${item.name} ${lv > 0 ? `+${lv}` : ""}</strong>
-            <span class="shop-desc">${isOffense ? "+2 ATK, +2% CRIT per temper" : "+2 DEF, +6 Max HP per temper"} (${lv}/3)</span>
-          </div>
-        </div>
-      `;
-      const btn = document.createElement("button");
-      btn.type = "button";
-      btn.className = "btn btn-primary";
-      btn.textContent = maxed ? "Max +3" : `Temper (${cost}g)`;
-      btn.disabled = maxed || p.gold < cost;
-      btn.addEventListener("click", () => {
-        if (maxed || p.gold < cost) return;
-        p.gold -= cost;
-        item.upgradeLv = lv + 1;
-        if (isOffense) {
-          item.atk = (item.atk || 0) + 2;
-          item.crit = (item.crit || 0) + 2;
-        } else {
-          item.def = (item.def || 0) + 2;
-          item.maxHp = (item.maxHp || 0) + 6;
-        }
-        item.name = `${item.name.replace(/ \+\d+$/, "")} +${item.upgradeLv}`;
-        sfx.levelUp();
-        addFloat(p.x, p.y - 0.4, `Tempered +${item.upgradeLv}!`, "#fb923c");
-        addLog(`Tempered ${item.name} at the Runic Anvil!`, "loot");
-        runtime.uiDirty = true;
-        saveRun();
+    const forgeables = [
+      ...Object.entries(p.equipment || {})
+        .filter(([, it]) => Boolean(it))
+        .map(([slot, it]) => ({ source: "Equipped", slot, item: it })),
+      ...p.inventory
+        .filter((it) => Boolean(it && it.slot))
+        .map((it) => ({ source: "Satchel", slot: it.slot, item: it })),
+    ];
+    if (selectedForgeIdx >= forgeables.length) selectedForgeIdx = Math.max(0, forgeables.length - 1);
+
+    const forgeGridSize = Math.max(15, Math.ceil(forgeables.length / 5) * 5);
+    for (let idx = 0; idx < forgeGridSize; idx++) {
+      const entry = forgeables[idx];
+      const slotBtn = document.createElement("button");
+      slotBtn.type = "button";
+      if (!entry) {
+        slotBtn.className = "inv-slot empty shop-slot";
+        slotBtn.disabled = true;
+        eqList.appendChild(slotBtn);
+        continue;
+      }
+      const item = entry.item;
+      const rInfo = getRarityInfo(item);
+      const lv = item.upgradeLv || 0;
+      const isSel = idx === selectedForgeIdx;
+      slotBtn.className = `inv-slot shop-slot${isSel ? " selected" : ""}`;
+      slotBtn.style.borderColor = isSel ? "#facc15" : rInfo.color;
+      slotBtn.style.background = rInfo.bg;
+      slotBtn.title = `[${entry.source}] ${item.name}`;
+      slotBtn.innerHTML = `<span class="inv-rarity-dot" style="background:${rInfo.color}"></span><img src="${item.icon}" alt="${escapeHtml(item.name)}" />${lv > 0 ? `<span class="shop-slot-price">+${lv}</span>` : ""}${entry.source === "Equipped" ? `<span class="inv-qty">EQ</span>` : ""}`;
+      slotBtn.addEventListener("click", () => {
+        selectedForgeIdx = idx;
+        activeForgePane = "temper";
         renderForge();
       });
-      row.appendChild(btn);
-      eqList.appendChild(row);
+      eqList.appendChild(slotBtn);
     }
 
-    const salvEl = document.getElementById("forge-salvage-list");
-    salvEl.innerHTML = "";
-    const gearIndices = p.inventory.map((it, idx) => ({ it, idx })).filter((x) => x.it.slot);
-    if (gearIndices.length === 0) {
-      salvEl.innerHTML = `<div class="hint-text">No spare equipment in satchel to salvage.</div>`;
-    } else {
-      for (const { it, idx } of gearIndices) {
-        const val = Math.max(8, Math.floor(getItemPrice(it) * 0.55));
-        const rInfo = getRarityInfo(it);
-        const row = document.createElement("div");
-        row.className = "shop-row";
-        row.style.borderLeft = `3px solid ${rInfo.color}`;
-        row.innerHTML = `<div class="shop-row-info"><img src="${it.icon}" class="pixel-icon" alt="" /><div class="shop-row-meta"><strong style="color:${rInfo.color}">${it.name}</strong><span class="shop-desc">Salvage for +${val}g, +6 HP, +4 MP</span></div></div>`;
+    if (temperInspEl) {
+      temperInspEl.innerHTML = "";
+      const sel = forgeables[selectedForgeIdx];
+      if (!sel) {
+        temperInspEl.innerHTML = `<div class="hint-text">No equipment available to temper.</div>`;
+      } else {
+        const item = sel.item;
+        const rKey = item.rarity || (item.tier === 3 ? "legendary" : item.tier === 2 ? "unique" : item.setId ? "rare" : "common");
+        const tierCfg = FORGE_TIERS[rKey] || FORGE_TIERS.common;
+        const lv = item.upgradeLv || 0;
+        const maxed = lv >= tierCfg.maxLv;
+        const cost = Math.round((35 + lv * 35) * discount);
+        const rInfo = getRarityInfo(item);
+        const isOffense = sel.slot === "weapon" || sel.slot === "ring" || (sel.slot === "subweapon" && item.subType !== "shield");
+
+        const info = document.createElement("div");
+        info.className = "shop-inspector-info";
+        info.innerHTML = `<img src="${item.icon}" class="pixel-icon" alt="" /><div class="shop-row-meta"><strong style="color:${rInfo.color}">${escapeHtml(item.name)} (${sel.source})</strong><span class="shop-desc">${isOffense ? `+${tierCfg.atk} ATK, +${tierCfg.crit}% CRIT per temper` : `+${tierCfg.def} DEF, +${tierCfg.hp} Max HP per temper`} (${lv}/${tierCfg.maxLv})</span></div>`;
         const btn = document.createElement("button");
         btn.type = "button";
+        btn.id = "forge-btn-active-temper";
+        btn.className = "btn btn-primary";
+        btn.textContent = maxed
+          ? `Max +${tierCfg.maxLv}`
+          : activeForgePane === "temper"
+            ? `Temper (${cost}g) [Space]`
+            : `Temper (${cost}g)`;
+        btn.disabled = maxed || p.gold < cost;
+        btn.addEventListener("click", () => {
+          if (maxed || p.gold < cost) return;
+          p.gold -= cost;
+          item.upgradeLv = lv + 1;
+          if (isOffense) {
+            item.atk = (item.atk || 0) + tierCfg.atk;
+            item.crit = (item.crit || 0) + tierCfg.crit;
+          } else {
+            item.def = (item.def || 0) + tierCfg.def;
+            item.maxHp = (item.maxHp || 0) + tierCfg.hp;
+          }
+          item.name = `${item.name.replace(/ \+\d+$/, "")} +${item.upgradeLv}`;
+          sfx.levelUp();
+          addFloat(p.x, p.y - 0.4, `Tempered +${item.upgradeLv}!`, "#fb923c");
+          addLog(`Tempered ${item.name} at the Runic Anvil!`, "loot");
+          runtime.uiDirty = true;
+          saveRun();
+          renderForge();
+        });
+        temperInspEl.appendChild(info);
+        temperInspEl.appendChild(btn);
+      }
+    }
+
+    const maxInv = getMaxInventory(p);
+    const salvCapEl = document.getElementById("forge-salvage-cap");
+    if (salvCapEl) salvCapEl.textContent = `${p.inventory.length}/${maxInv}`;
+    salvEl.innerHTML = "";
+    const gearIndices = p.inventory.map((it, idx) => ({ it, idx })).filter((x) => x.it.slot);
+    if (selectedSalvageIdx >= gearIndices.length) selectedSalvageIdx = Math.max(0, gearIndices.length - 1);
+
+    const salvGridSize = Math.max(20, maxInv);
+    for (let idx = 0; idx < salvGridSize; idx++) {
+      const it = p.inventory[idx];
+      const slotBtn = document.createElement("button");
+      slotBtn.type = "button";
+      if (!it) {
+        slotBtn.className = "inv-slot empty shop-slot";
+        slotBtn.disabled = true;
+        salvEl.appendChild(slotBtn);
+        continue;
+      }
+      if (!it.slot) {
+        slotBtn.className = "inv-slot shop-slot sold";
+        slotBtn.disabled = true;
+        slotBtn.title = `${it.name} (Consumables cannot be salvaged)`;
+        slotBtn.innerHTML = `<img src="${it.icon}" alt="${escapeHtml(it.name)}" />${it.qty > 1 ? `<span class="inv-qty">${it.qty}</span>` : ""}`;
+        salvEl.appendChild(slotBtn);
+        continue;
+      }
+      const gearPos = gearIndices.findIndex((g) => g.idx === idx);
+      const val = Math.max(8, Math.floor(getItemPrice(it) * 0.55));
+      const rInfo = getRarityInfo(it);
+      const isSel = gearPos === selectedSalvageIdx;
+      slotBtn.className = `inv-slot shop-slot${isSel ? " selected" : ""}`;
+      slotBtn.style.borderColor = isSel ? "#facc15" : rInfo.color;
+      slotBtn.style.background = rInfo.bg;
+      slotBtn.title = `${it.name} · Salvage +${val}g`;
+      slotBtn.innerHTML = `<span class="inv-rarity-dot" style="background:${rInfo.color}"></span><img src="${it.icon}" alt="${escapeHtml(it.name)}" /><span class="shop-slot-price">+${val}g</span>`;
+      slotBtn.addEventListener("click", () => {
+        selectedSalvageIdx = gearPos;
+        activeForgePane = "salvage";
+        renderForge();
+      });
+      salvEl.appendChild(slotBtn);
+    }
+
+    if (salvInspEl) {
+      salvInspEl.innerHTML = "";
+      const selGear = gearIndices[selectedSalvageIdx];
+      if (!selGear) {
+        salvInspEl.innerHTML = `<div class="hint-text">No spare equipment in satchel to salvage.</div>`;
+      } else {
+        const { it, idx } = selGear;
+        const val = Math.max(8, Math.floor(getItemPrice(it) * 0.55));
+        const rInfo = getRarityInfo(it);
+        const info = document.createElement("div");
+        info.className = "shop-inspector-info";
+        info.innerHTML = `<img src="${it.icon}" class="pixel-icon" alt="" /><div class="shop-row-meta"><strong style="color:${rInfo.color}">${escapeHtml(it.name)}</strong><span class="shop-desc">Salvage for +${val}g, +6 HP, +4 MP</span></div>`;
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.id = "forge-btn-active-salvage";
         btn.className = "btn btn-secondary";
-        btn.textContent = `Salvage (+${val}g)`;
+        btn.textContent = activeForgePane === "salvage" ? `Salvage (+${val}g) [Space]` : `Salvage (+${val}g)`;
         btn.addEventListener("click", () => {
           p.inventory.splice(idx, 1);
           p.gold += val;
@@ -921,8 +1145,8 @@ export function openForgeDialog(prop = null) {
           saveRun();
           renderForge();
         });
-        row.appendChild(btn);
-        salvEl.appendChild(row);
+        salvInspEl.appendChild(info);
+        salvInspEl.appendChild(btn);
       }
     }
   };
@@ -933,8 +1157,21 @@ export function openForgeDialog(prop = null) {
     touchMove.active = false;
     if (forgeDialogAbort) forgeDialogAbort.abort();
     forgeDialogAbort = new AbortController();
+    window.addEventListener("keydown", (e) => {
+      if (e.key === " " && dlg.open && !document.getElementById("confirm-dialog")?.open) {
+        e.preventDefault();
+        const btn = document.getElementById(activeForgePane === "salvage" ? "forge-btn-active-salvage" : "forge-btn-active-temper");
+        if (btn && !btn.disabled) btn.click();
+      }
+    }, { signal: forgeDialogAbort.signal });
     let confirming = false;
     const tryCloseForge = async () => {
+      if (s.level?.isBossFloor) {
+        s.forgeCooldown = 1.8;
+        forgeDialogAbort?.abort();
+        if (dlg.open) dlg.close("boss_keep");
+        return;
+      }
       if (confirming) return;
       confirming = true;
       const confirmed = await openConfirmDialog({
@@ -1088,12 +1325,12 @@ export function openShrineDialog(prop) {
         addFloat(p.x, p.y - 0.4, `+3 DEF · ${vial.name}!`, "#facc15");
         addLog(`Shrine of Aegis blessed your armor (+3 DEF, +12 Max HP) & granted ${vial.name}!`, "loot");
         prop.used = true;
-      } else if (choice.effect === "shrine_dash_mp") {
-        p.dashMpDiscount = Math.min(3, (p.dashMpDiscount || 0) + 1);
-        p.dashCdDiscount = Math.min(0.45, (p.dashCdDiscount || 0) + 0.15);
+      } else if (choice.effect === "shrine_mana_regen" || choice.effect === "shrine_dash_mp") {
+        p.bonusMpRegen = Math.min(4, (p.bonusMpRegen || 0) + 1);
+        p.dashCdDiscount = Math.min(2.4, (p.dashCdDiscount || 0) + 0.45);
         sfx.levelUp();
-        addFloat(p.x, p.y - 0.4, "-1 DASH MP · -0.15s CD!", "#38bdf8");
-        addLog(`Swiftness Blessing: Dash now costs ${Math.max(7, 10 - p.dashMpDiscount)} MP and -${p.dashCdDiscount.toFixed(2)}s cooldown!`, "loot");
+        addFloat(p.x, p.y - 0.4, "+1 MP REGEN · -0.45s CD!", "#38bdf8");
+        addLog(`Swiftness & Mana Blessing: +1 MP Regen per tick and -${p.dashCdDiscount.toFixed(2)}s Dash cooldown!`, "loot");
         prop.used = true;
       } else if (choice.effect === "shrine_relic") {
         const rel = grantRandomRelic(p);
@@ -1239,12 +1476,13 @@ function applyStoryChoice(choice, npc) {
       sfx.levelUp();
       addLog("Lyra hands you a Scroll of Valor (+2 ATK).", "loot");
       break;
+    case "mana_regen_boost":
     case "dash_mp_discount":
-      p.dashMpDiscount = Math.min(3, (p.dashMpDiscount || 0) + 1);
+      p.bonusMpRegen = Math.min(4, (p.bonusMpRegen || 0) + 1);
       grantXP(15);
       sfx.levelUp();
-      addFloat(p.x, p.y - 0.3, "-1 DASH MP!", "#38bdf8");
-      addLog(`Lyra's Shadow Step training reduced Dash MP cost to ${Math.max(7, 10 - p.dashMpDiscount)} MP (+15 XP).`, "story");
+      addFloat(p.x, p.y - 0.3, "+1 MP REGEN!", "#38bdf8");
+      addLog("Lyra's Astral Meditation permanently boosted your Mana Regen (+1 MP/tick, +15 XP).", "story");
       break;
     case "buy_atk":
       p.baseAtk += 3;
@@ -1252,11 +1490,11 @@ function applyStoryChoice(choice, npc) {
       addLog("Unit-09 sharpens your blade with foundry plasma (+3 ATK).", "loot");
       break;
     case "dash_cd_discount":
-      p.dashCdDiscount = Math.min(0.45, (p.dashCdDiscount || 0) + 0.15);
+      p.dashCdDiscount = Math.min(2.4, (p.dashCdDiscount || 0) + 0.45);
       sfx.loot();
       giveOrDropItem(ITEMS.mana_potion, p.x, p.y, { requireLeave: true });
-      addFloat(p.x, p.y - 0.3, "-0.15s DASH CD!", "#38bdf8");
-      addLog(`Unit-09 calibrated thrusters (-0.15s Dash Cooldown) and gave you an Azure Vial.`, "loot");
+      addFloat(p.x, p.y - 0.3, "-0.45s DASH CD!", "#38bdf8");
+      addLog(`Unit-09 calibrated thrusters (-0.45s Dash Cooldown) and gave you an Azure Vial.`, "loot");
       break;
     case "buy_aegis":
       sfx.loot();
@@ -1469,6 +1707,12 @@ export function renderPatchNotes() {
   if (patchBtn) patchBtn.classList.toggle("has-new-patch", isUnread);
   if (patchNewBadge) patchNewBadge.hidden = !isUnread;
 
+  const isHeroUnread = !runtime.meta?.lastSeenHeroPatchVersion || runtime.meta.lastSeenHeroPatchVersion !== GAME_VERSION;
+  const heroBtn = document.getElementById("menu-btn-hero-updates");
+  const heroNewBadge = document.getElementById("menu-hero-new-badge");
+  if (heroBtn) heroBtn.classList.toggle("has-new-patch", isHeroUnread);
+  if (heroNewBadge) heroNewBadge.hidden = !isHeroUnread;
+
   const recEl = document.getElementById("menu-records-strip");
   if (recEl && runtime.meta) {
     const bestFl = runtime.meta.bestFloor || 1;
@@ -1523,6 +1767,23 @@ export function renderPatchNotes() {
       listEl.appendChild(alphaDet);
     }
   }
+
+  const heroListEl = document.getElementById("hero-updates-list");
+  if (heroListEl) {
+    heroListEl.innerHTML = HERO_PATCH_NOTES.map((rel) => {
+      const itemsHtml = rel.notes.map((n) => `<li>${n}</li>`).join("");
+      return `<div class="codex-item"><h4>${rel.version} — ${rel.title}</h4><ul class="menu-patch-list">${itemsHtml}</ul></div>`;
+    }).join("");
+  }
+}
+
+export function markHeroUpdatesSeen() {
+  if (!runtime.meta) return;
+  if (runtime.meta.lastSeenHeroPatchVersion !== GAME_VERSION) {
+    runtime.meta.lastSeenHeroPatchVersion = GAME_VERSION;
+    saveMeta();
+  }
+  renderPatchNotes();
 }
 
 export function markPatchNotesSeen() {
@@ -1691,8 +1952,10 @@ export { openPvpDialog } from "./pvpLobby.js";
 // Wire hooks
 combatHooks.openSkillDialog = openSkillDialog;
 uiHooks.useShortcut = useShortcut;
+uiHooks.useInventoryItem = useInventoryItem;
 uiHooks.openItemActionDialog = openItemActionDialog;
 uiHooks.openEquippedActionDialog = openEquippedActionDialog;
+uiHooks.openConfirmDialog = openConfirmDialog;
 worldHooks.openStairsDialog = openStairsDialog;
 worldHooks.openShopDialog = openShopDialog;
 worldHooks.openStoryDialog = openStoryDialog;
