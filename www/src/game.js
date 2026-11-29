@@ -28,6 +28,7 @@ import {
   isMobileLayout,
   isTouchOnlyDevice,
   keys,
+  loadRunHistoryFromDb,
   loadSavedRun,
   mouse,
   runtime,
@@ -505,6 +506,11 @@ function setupControls() {
   };
   document.getElementById("menu-btn-patch-notes")?.addEventListener("click", openPatchModal);
   document.getElementById("menu-btn-patch-more")?.addEventListener("click", openPatchModal);
+  document.getElementById("menu-btn-history")?.addEventListener("click", async () => {
+    await loadRunHistoryFromDb();
+    renderCodex("history");
+    document.getElementById("codex-dialog")?.showModal();
+  });
   document.getElementById("menu-btn-hero-updates")?.addEventListener("click", () => {
     markHeroUpdatesSeen();
     document.getElementById("hero-updates-dialog")?.showModal();

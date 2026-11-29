@@ -1,8 +1,17 @@
 // Game data: classes, storyline acts, relics, items, spells, enemies, elites, and meta-upgrades
 
-export const GAME_VERSION = "v.1.3.2.2 Beta";
+export const GAME_VERSION = "v.1.3.2.3 Beta";
 
 export const HERO_PATCH_NOTES = [
+  {
+    version: "v.1.3.2.3 Beta",
+    title: "Archmage — Tempest Field & Inferno Vortex Reworks",
+    notes: [
+      "Tempest Field (Archmage Skill 3): Now stays locked onto your hero while moving, smoothly expands from 2.1 to 3.6 tiles over 3.6s, and leaves crackling electric ground marks behind for 2.4s.",
+      "Inferno Vortex (Archmage Skill 2): Reworked to land as a compact vortex that smoothly expands outward over 2.0s (0.55x → 1.25x radius), scorching enemies caught in its growing blast.",
+      "Hero Level Cap: Heroes now cap cleanly at Level 30.",
+    ],
+  },
   {
     version: "v.1.3.2.0 Beta",
     title: "Gilded Knight — Divine Cataclysm Rework & Class Mobility",
@@ -16,6 +25,23 @@ export const HERO_PATCH_NOTES = [
 ];
 
 export const PATCH_NOTES = [
+  {
+    version: "v.1.3.2.3 Beta",
+    title: "2x Boss Phase 2 Cinematics, Scroll Set, Shop Compare & IndexedDB History",
+    icons: [
+      { src: "spritecook-inventory-icons/scroll.png", label: "New Scrolls" },
+      { src: "assets/exit_stairs_256x256.png", label: "Exit Stairs" },
+      { src: "assets/generated/exit_stairs_256x256.png", label: "Act IV Stairs" },
+      { src: "assets/generated/anvil_forge.png", label: "Runic Forge" },
+    ],
+    notes: [
+      "2x Boss Health Bars & Phase 2 Cinematics: Bosses now display Phase 1 (x2) and Phase 2 bars; depleting Phase 1 freezes combat and triggers each boss's center transition (Goblin Jump, Knight Dash, Void King Teleport, Mirror Boss Flashbang + SFX).",
+      "New Floor-Scaled Scroll Set: Added Scroll of Vitality (HP Regen), Scroll of Mana Flow (MP Regen), Scroll of Swiftness (Move Speed), and Scroll of Precision (CRIT) alongside Scroll of Valor with colored scroll outlines and floor-scaled stats & costs.",
+      "Shop & Forge Overhaul: Added a floating Equipped Item Comparison card to the left of selected Shop gear, click-anywhere pane focus with inactive pane dimming, off-class Forge indicators, and removed the Shop scrollbar.",
+      "Mirror Boss, Boss 2 & Dungeons: Mirror Champion now matches your class & skills from Boss Intro with rapid smart combos; Kaelen (Boss 2) is centered and uses Iron Toss when pinned against a wall; Act IV uses class-themed Mirror tilesets.",
+      "Game History (IndexedDB), Quest Skill Select & Hero Patches: Added Main Menu Game History powered by IndexedDB, 4-column Quest Skill Selection, Sanctum Well REGEN +HP/+MP floats, and skill/item icons in Patch Notes.",
+    ],
+  },
   {
     version: "v.1.3.2.2 Beta",
     title: "Rarity Passive Effects, Malakor Fix, Lv 30 Cap & Audio/Dungeon Polish",
@@ -1101,10 +1127,11 @@ export const SPELLS = [
     flats: [2, 3, 4, 5],
     duration: 3.6,
     tickInterval: 0.6,
-    radius: 2.4,
+    radius: 2.1,
+    maxRadius: 3.6,
     type: "tempest_field",
     icon: "assets/generated/skill_tempest_field.png",
-    desc: "[Mage · Skill 3] Surround yourself with a 3.6s Storm Field, zapping nearby foes every 0.6s & granting +15% Speed (Lv 1, 3, 5, 7).",
+    desc: "[Mage · Skill 3] Surround yourself with an expanding 3.6s Storm Field (2.1 → 3.6 tiles) centered on you, zapping foes every 0.6s & granting +15% Speed (Lv 1, 3, 5, 7).",
     color: "#38bdf8",
   },
   {
@@ -1331,6 +1358,41 @@ export const RARITY_PRICES = {
   legendary: 300,
 };
 
+export const SCROLL_IDS = ["scroll_smite", "scroll_hp_regen", "scroll_mp_regen", "scroll_speed", "scroll_crit"];
+
+export function createScaledScroll(scrollId, floor = 1) {
+  const base = ITEMS[scrollId] || ITEMS.scroll_smite;
+  const tier = floor >= 9 ? 3 : floor >= 5 ? 2 : 1;
+  const rarity = tier === 3 ? "legendary" : tier === 2 ? "unique" : "rare";
+  const tierTag = tier === 3 ? "Grand " : tier === 2 ? "Greater " : "";
+  if (base.id === "scroll_smite") {
+    const val = tier === 3 ? 5 : tier === 2 ? 3 : 2;
+    const price = tier === 3 ? 175 : tier === 2 ? 105 : 65;
+    return { ...base, name: `${tierTag}Scroll of Valor`, rarity, buffAtk: val, price, desc: `Permanently grants +${val} ATK for this run.` };
+  }
+  if (base.id === "scroll_hp_regen") {
+    const val = tier;
+    const price = tier === 3 ? 160 : tier === 2 ? 100 : 60;
+    return { ...base, name: `${tierTag}Scroll of Vitality`, rarity, buffHpRegen: val, price, desc: `Permanently grants +${val} HP Regen / tick for this run.` };
+  }
+  if (base.id === "scroll_mp_regen") {
+    const val = tier;
+    const price = tier === 3 ? 170 : tier === 2 ? 110 : 65;
+    return { ...base, name: `${tierTag}Scroll of Mana Flow`, rarity, buffMpRegen: val, price, desc: `Permanently grants +${val} MP Regen / tick for this run.` };
+  }
+  if (base.id === "scroll_speed") {
+    const val = tier === 3 ? 0.35 : tier === 2 ? 0.26 : 0.18;
+    const price = tier === 3 ? 165 : tier === 2 ? 105 : 65;
+    return { ...base, name: `${tierTag}Scroll of Swiftness`, rarity, buffSpeed: val, price, desc: `Permanently grants +${val.toFixed(2)} Move Speed for this run.` };
+  }
+  if (base.id === "scroll_crit") {
+    const val = tier === 3 ? 5 : tier === 2 ? 3 : 2;
+    const price = tier === 3 ? 185 : tier === 2 ? 115 : 70;
+    return { ...base, name: `${tierTag}Scroll of Precision`, rarity, buffCrit: val, price, desc: `Permanently grants +${val}% CRIT for this run.` };
+  }
+  return { ...base };
+}
+
 export function getItemPrice(item) {
   if (!item) return 0;
   if (item.price) return item.price;
@@ -1378,9 +1440,55 @@ export const ITEMS = {
     name: "Scroll of Valor",
     type: "consumable",
     rarity: "rare",
+    scrollColor: "#f59e0b",
     icon: "spritecook-inventory-icons/scroll.png",
     buffAtk: 2,
+    price: 65,
     desc: "Permanently grants +2 ATK for this run.",
+  },
+  scroll_hp_regen: {
+    id: "scroll_hp_regen",
+    name: "Scroll of Vitality",
+    type: "consumable",
+    rarity: "rare",
+    scrollColor: "#22c55e",
+    icon: "spritecook-inventory-icons/scroll.png",
+    buffHpRegen: 1,
+    price: 60,
+    desc: "Permanently grants +1 HP Regen / tick for this run.",
+  },
+  scroll_mp_regen: {
+    id: "scroll_mp_regen",
+    name: "Scroll of Mana Flow",
+    type: "consumable",
+    rarity: "rare",
+    scrollColor: "#38bdf8",
+    icon: "spritecook-inventory-icons/scroll.png",
+    buffMpRegen: 1,
+    price: 65,
+    desc: "Permanently grants +1 MP Regen / tick for this run.",
+  },
+  scroll_speed: {
+    id: "scroll_speed",
+    name: "Scroll of Swiftness",
+    type: "consumable",
+    rarity: "rare",
+    scrollColor: "#2dd4bf",
+    icon: "spritecook-inventory-icons/scroll.png",
+    buffSpeed: 0.18,
+    price: 65,
+    desc: "Permanently grants +0.18 Move Speed for this run.",
+  },
+  scroll_crit: {
+    id: "scroll_crit",
+    name: "Scroll of Precision",
+    type: "consumable",
+    rarity: "rare",
+    scrollColor: "#f43f5e",
+    icon: "spritecook-inventory-icons/scroll.png",
+    buffCrit: 2,
+    price: 70,
+    desc: "Permanently grants +2% CRIT for this run.",
   },
   iron_sword: {
     id: "iron_sword",
@@ -2604,7 +2712,7 @@ export const ENEMIES = {
     sheetFw: 120,
     sheetFh: 80,
     drawScale: 2.15,
-    sheetYOffset: 2,
+    sheetYOffset: 16,
     hp: 1950,
     atk: 31,
     def: 16,

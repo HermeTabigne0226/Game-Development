@@ -5,8 +5,6 @@ class SoundEngine {
     this.ctx = null;
     this.muted = false;
     this.volumeScale = 1.0;
-    this._shieldBlockAudio = typeof Audio !== "undefined" ? new Audio("assets/audio/Shield Block Free Sound Effect.mp3") : null;
-    if (this._shieldBlockAudio) this._shieldBlockAudio.preload = "auto";
   }
 
   setLevel(level) {
@@ -252,23 +250,43 @@ class SoundEngine {
     this.playTone(145, 0.18, "triangle", 0.1, 52);
   }
   shieldClang() {
-    if (this.muted) return;
-    if (this._shieldBlockAudio) {
-      try {
-        const clip = this._shieldBlockAudio.cloneNode();
-        clip.volume = Math.min(1, 0.55 * this.volumeScale);
-        clip.play().catch(() => {});
-        return;
-      } catch {}
+    const ctx = this._ensureCtx();
+    if (!ctx) return;
+    const now = ctx.currentTime;
+    // Short filtered metallic clack burst
+    const bufLen = Math.floor(ctx.sampleRate * 0.055);
+    const buf = ctx.createBuffer(1, bufLen, ctx.sampleRate);
+    const data = buf.getChannelData(0);
+    for (let i = 0; i < bufLen; i++) {
+      data[i] = (Math.random() * 2 - 1) * Math.exp(-i / (bufLen * 0.28));
     }
-    this.playTone(130, 0.08, "triangle", 0.16, 54);
-    this.playTone(520, 0.12, "square", 0.055, 290);
-    this.playTone(980, 0.19, "triangle", 0.08, 640);
-    setTimeout(() => this.playTone(1340, 0.15, "sine", 0.06, 880), 22);
+    const noise = ctx.createBufferSource();
+    noise.buffer = buf;
+    const bp = ctx.createBiquadFilter();
+    bp.type = "bandpass";
+    bp.frequency.setValueAtTime(1450, now);
+    bp.Q.value = 2.0;
+    const nGain = ctx.createGain();
+    nGain.gain.setValueAtTime(0.24 * this.volumeScale, now);
+    nGain.gain.exponentialRampToValueAtTime(0.001, now + 0.055);
+    noise.connect(bp);
+    bp.connect(nGain);
+    nGain.connect(ctx.destination);
+    noise.start(now);
+
+    // Heavy shield thud + tight hardened steel ring
+    this.playTone(135, 0.085, "triangle", 0.19, 46);
+    this.playTone(610, 0.14, "sine", 0.065, 510);
+    this.playTone(915, 0.11, "triangle", 0.045, 760);
   }
   bossWarn() {
     this.playTone(110, 0.36, "sawtooth", 0.08, 165);
     setTimeout(() => this.playTone(165, 0.34, "triangle", 0.09, 220), 90);
+  }
+  flashbang() {
+    this.playTone(95, 0.32, "triangle", 0.2, 42);
+    this.playTone(2150, 0.45, "sine", 0.09, 1680);
+    setTimeout(() => this.playTone(1480, 0.35, "sine", 0.06, 980), 60);
   }
   critHit() {
     this.playTone(920, 0.08, "triangle", 0.07, 1380);

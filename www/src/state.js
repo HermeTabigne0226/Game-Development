@@ -77,6 +77,68 @@ export function saveMeta(nextMeta = runtime.meta) {
 
 runtime.meta = loadMeta();
 
+const HISTORY_DB_NAME = "shattered_crown_db";
+const HISTORY_STORE = "run_history";
+
+function openHistoryDb() {
+  return new Promise((resolve, reject) => {
+    if (typeof indexedDB === "undefined") {
+      reject(new Error("IndexedDB unavailable"));
+      return;
+    }
+    const req = indexedDB.open(HISTORY_DB_NAME, 1);
+    req.onupgradeneeded = () => {
+      const db = req.result;
+      if (!db.objectStoreNames.contains(HISTORY_STORE)) {
+        db.createObjectStore(HISTORY_STORE, { keyPath: "id", autoIncrement: true });
+      }
+    };
+    req.onsuccess = () => resolve(req.result);
+    req.onerror = () => reject(req.error);
+  });
+}
+
+export async function saveRunToDb(runEntry) {
+  try {
+    const db = await openHistoryDb();
+    await new Promise((resolve, reject) => {
+      const tx = db.transaction(HISTORY_STORE, "readwrite");
+      tx.objectStore(HISTORY_STORE).add({ ...runEntry, createdAt: Date.now() });
+      tx.oncomplete = () => resolve();
+      tx.onerror = () => reject(tx.error);
+    });
+    db.close();
+  } catch {}
+}
+
+export async function loadRunHistoryFromDb() {
+  try {
+    const db = await openHistoryDb();
+    const rows = await new Promise((resolve, reject) => {
+      const tx = db.transaction(HISTORY_STORE, "readonly");
+      const req = tx.objectStore(HISTORY_STORE).getAll();
+      req.onsuccess = () => resolve(req.result || []);
+      req.onerror = () => reject(req.error);
+    });
+    if (rows.length > 0) {
+      rows.sort((a, b) => (b.id || 0) - (a.id || 0));
+      runtime.meta.runHistory = rows.slice(0, 50);
+    } else if (Array.isArray(runtime.meta.runHistory) && runtime.meta.runHistory.length > 0) {
+      // One-time migration of existing localStorage runs into IndexedDB
+      const legacy = [...runtime.meta.runHistory].reverse();
+      await new Promise((resolve, reject) => {
+        const tx = db.transaction(HISTORY_STORE, "readwrite");
+        const store = tx.objectStore(HISTORY_STORE);
+        for (const r of legacy) store.add({ ...r, createdAt: Date.now() });
+        tx.oncomplete = () => resolve();
+        tx.onerror = () => reject(tx.error);
+      });
+    }
+    db.close();
+  } catch {}
+  return runtime.meta.runHistory || [];
+}
+
 export function saveRun() {
   const s = runtime.state;
   if (!s || s.isPvp || s.runEnded || s.dyingTimer > 0 || !s.startedByUser) return;
@@ -324,7 +386,7 @@ export function getPlayerStats(p = runtime.state?.player) {
     crit: Math.min(critCap, crit),
     maxHp: p.maxHp + bonusHp,
     maxMp: p.maxMp + bonusMp,
-    moveSpeed: 4.5 + speedBonus + (p.hasteTimer > 0 ? (p.hasteBonus || 0.7) : 0),
+    moveSpeed: 4.5 + speedBonus + (p.bonusSpeed || 0) + (p.hasteTimer > 0 ? (p.hasteBonus || 0.7) : 0),
     setPassives: sets.passives,
     dmgReducePct: Math.min(40, dmgReducePct),
     flatBlock,

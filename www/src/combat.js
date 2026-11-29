@@ -22,6 +22,7 @@ import {
   runtime,
   saveMeta,
   saveRun,
+  saveRunToDb,
   spawnBurst,
   spawnGroundDecal,
   spawnGroundItem,
@@ -457,6 +458,10 @@ export function damageEnemy(enemy, rawDmg, isCrit = false, sourceLabel = "strike
   }
 
   if (enemy.hp <= 0) {
+    if (enemy.isBoss && !enemy.enraged && combatHooks.startBossPhase2Transition) {
+      combatHooks.startBossPhase2Transition(enemy);
+      return;
+    }
     sfx.loot();
     if (!enemy.isClone) {
       s.kills += 1;
@@ -1091,17 +1096,31 @@ export function castSpell(spellId) {
     const rad = spell.radius || 2.3;
     const dmg = Math.round(stats.atk * spell.mults[rIdx]) + (spell.flats?.[rIdx] || 0);
     const vfxW = Math.round(rad * TILE_SIZE * 1.45);
-    spawnVfxAnim(tx, ty + 0.25, "vfx_inferno_pillar", vfxW, 2.0, { anchorX: 0.5, anchorY: 0.88, loops: 2 });
-    spawnRing(tx, ty, rad * TILE_SIZE, "#ef4444", 0.42);
+    spawnVfxAnim(tx, ty + 0.25, "vfx_inferno_pillar", vfxW, 2.0, { anchorX: 0.5, anchorY: 0.88, loops: 2, scaleStart: 0.45, scaleEnd: 1.32 });
+    spawnRing(tx, ty, rad * 0.55 * TILE_SIZE, "#ef4444", 0.35);
     spawnBurst(tx, ty, "#fb923c", 18, 1.3);
     s.shake = Math.max(s.shake, 5.5);
+    if (!s.infernoZones) s.infernoZones = [];
+    s.infernoZones.push({
+      x: tx,
+      y: ty,
+      timer: 2.0,
+      duration: 2.0,
+      baseRadius: rad * 0.55,
+      maxRadius: rad * 1.25,
+      radius: rad * 0.55,
+      tickTimer: 0.5,
+      tickInterval: 0.5,
+      tickDmg: Math.max(2, Math.round(dmg * 0.28)),
+      spell,
+    });
     if (s.isPvp) {
       broadcastPvpAction({ kind: "vfx", x: tx, y: ty + 0.25, sheetKey: "vfx_inferno_pillar", sizePx: vfxW, duration: 2.0, anchorX: 0.5, anchorY: 0.88, loops: 2 });
       broadcastPvpAction({ kind: "ring", x: tx, y: ty, radPx: rad * TILE_SIZE, color: "#ef4444", dur: 0.42 });
     }
     for (const e of [...s.level.enemies]) {
       const d = Math.hypot(e.x - tx, e.y - ty);
-      if (d <= rad + 0.45) {
+      if (d <= rad * 0.65 + 0.4) {
         const ang = Math.atan2(e.y - ty, e.x - tx);
         damageEnemy(e, dmg, false, spell.name, Math.cos(ang) * 3.2, Math.sin(ang) * 3.2, { isSkill: true, isAoe: true, canInterrupt: true });
         spawnBurst(e.x, e.y, "#f97316", 10, 0.9);
@@ -1769,12 +1788,24 @@ export function castSpell(spellId) {
 
   if (spell.type === "tempest_field") {
     const dur = spell.duration || 3.6;
+    const baseRad = spell.radius || 2.1;
+    const maxRad = spell.maxRadius || 3.6;
     const dmg = Math.round(stats.atk * spell.mults[rIdx]) + (spell.flats?.[rIdx] || 0);
     sfx.nova();
     p.hasteTimer = Math.max(p.hasteTimer || 0, 2.5);
-    p.stormField = { timer: dur, tickInterval: spell.tickInterval || 0.6, tickTimer: 0, radius: spell.radius || 2.4, dmg, spell };
-    spawnVfxAnim(p.x, p.y, "vfx_storm_field", (spell.radius || 2.4) * TILE_SIZE * 1.85, 0.8);
-    if (s.isPvp) broadcastPvpAction({ kind: "vfx_anim", x: p.x, y: p.y, sheetKey: "vfx_storm_field", sizePx: (spell.radius || 2.4) * TILE_SIZE * 1.85, duration: 0.8, sfx: "nova" });
+    p.stormField = {
+      timer: dur,
+      duration: dur,
+      tickInterval: spell.tickInterval || 0.6,
+      tickTimer: 0,
+      baseRadius: baseRad,
+      maxRadius: maxRad,
+      radius: baseRad,
+      dmg,
+      spell,
+    };
+    spawnVfxAnim(p.x, p.y, "vfx_storm_field", baseRad * TILE_SIZE * 1.9, 0.72, { followTarget: p, anchorX: 0.5, anchorY: 0.54 });
+    if (s.isPvp) broadcastPvpAction({ kind: "vfx_anim", x: p.x, y: p.y, sheetKey: "vfx_storm_field", sizePx: baseRad * TILE_SIZE * 1.9, duration: 0.72, sfx: "nova" });
     return;
   }
 
@@ -1977,6 +2008,7 @@ export function endRun(victory) {
   clearSavedRun();
   const shardsEarned = Math.max(1, Math.floor(s.floor / 2) + (victory ? 5 : 0));
   runtime.meta.soulShards += shardsEarned;
+  if (victory) runtime.meta.victories = (runtime.meta.victories || 0) + 1;
   if (s.floor > (runtime.meta.bestFloor || 1)) runtime.meta.bestFloor = s.floor;
   if (s.isEndless && s.floor > (runtime.meta.endlessBestFloor || 0)) runtime.meta.endlessBestFloor = s.floor;
 
@@ -1987,17 +2019,24 @@ export function endRun(victory) {
   const rem = String(secs % 60).padStart(2, "0");
 
   if (!Array.isArray(runtime.meta.runHistory)) runtime.meta.runHistory = [];
-  runtime.meta.runHistory.unshift({
+  const runEntry = {
     heroName,
     heroClass: clsName,
+    level: s.player.level || 1,
     difficulty: s.difficulty,
     floor: s.floor,
+    isEndless: Boolean(s.isEndless),
     kills: s.kills,
+    gold: s.player.gold || 0,
+    shards: shardsEarned,
+    crownShards: (s.player.crownShards || []).filter(Boolean).length,
     time: `${mins}:${rem}`,
     victory: Boolean(victory),
     date: new Date().toLocaleDateString(),
-  });
-  if (runtime.meta.runHistory.length > 10) runtime.meta.runHistory.length = 10;
+  };
+  runtime.meta.runHistory.unshift(runEntry);
+  if (runtime.meta.runHistory.length > 50) runtime.meta.runHistory.length = 50;
+  saveRunToDb(runEntry);
   saveMeta();
 
   const dlg = document.getElementById("end-dialog");

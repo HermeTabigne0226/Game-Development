@@ -1,4 +1,4 @@
-import { ACTS, DIFFICULTIES, ELITE_AFFIXES, ENEMIES, ITEMS, getItemPrice } from "./data.js";
+import { ACTS, createScaledScroll, DIFFICULTIES, ELITE_AFFIXES, ENEMIES, ITEMS, SCROLL_IDS, getItemPrice } from "./data.js";
 
 export const MAP_W = 36;
 export const MAP_H = 24;
@@ -297,10 +297,14 @@ function buildFloorCandidate(floor, difficultyId = "normal") {
   const traps = [];
 
   const generateShopStock = (fl) => {
+    const scrollPool = [...SCROLL_IDS].sort(() => Math.random() - 0.5).slice(0, 2);
     const stock = [
       { item: { ...ITEMS.health_potion }, price: getItemPrice(ITEMS.health_potion), maxBuys: 5, buys: 0, sold: false },
       { item: { ...ITEMS.mana_potion }, price: getItemPrice(ITEMS.mana_potion), maxBuys: 5, buys: 0, sold: false },
-      { item: { ...ITEMS.scroll_smite }, price: getItemPrice(ITEMS.scroll_smite), maxBuys: 1, buys: 0, sold: false },
+      ...scrollPool.map((sid) => {
+        const sc = createScaledScroll(sid, fl);
+        return { item: sc, price: getItemPrice(sc), maxBuys: 1, buys: 0, sold: false };
+      }),
     ];
     const equipList = Object.values(ITEMS).filter((it) => it.slot);
     const tiers =
@@ -609,9 +613,12 @@ function buildFloorCandidate(floor, difficultyId = "normal") {
     }
   }
 
+  const mirrorFloorTileIdx = act.id === 4 ? [0, 1, 3][Math.floor(Math.random() * 3)] : null;
+
   return {
     floor,
     act,
+    mirrorFloorTileIdx,
     isBossFloor,
     grid,
     explored,

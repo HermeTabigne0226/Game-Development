@@ -913,9 +913,10 @@ export function updateUI() {
     const isSelected = batchSelectMode && batchSelected.has(i);
     const lv = item?.upgradeLv || 0;
     const temperCls = lv > 0 ? ` temper-${Math.min(6, lv)}` : "";
-    btn.className = `inv-slot ${item ? "" : "empty"}${temperCls}${isUpgrade ? " upgrade-ready" : ""}${isSelected ? " batch-selected" : ""}${item && trashMode ? " trash-target" : ""}`;
+    btn.className = `inv-slot ${item ? "" : "empty"}${temperCls}${item?.scrollColor ? " scroll-outline" : ""}${isUpgrade ? " upgrade-ready" : ""}${isSelected ? " batch-selected" : ""}${item && trashMode ? " trash-target" : ""}`;
     if (item) {
       const rInfo = getRarityInfo(item);
+      if (item.scrollColor) btn.style.setProperty("--scroll-glow", item.scrollColor);
       if (!isUpgrade && !isSelected && !trashMode) btn.style.borderColor = rInfo.color;
       btn.style.background = rInfo.bg;
       const rEff = getItemRarityEffect(item, p.heroClass);
@@ -1154,9 +1155,15 @@ export function updateRoomAndBossHUD() {
   if (bossBar) {
     if (boss && s.bossFightStarted) {
       bossBar.hidden = false;
-      document.getElementById("boss-hud-name").textContent = boss.enraged ? `${boss.name} (PHASE 2)` : boss.name;
+      document.getElementById("boss-hud-name").textContent = boss.enraged
+        ? `${boss.name} · PHASE 2`
+        : `${boss.name} · PHASE 1 (x2)`;
       document.getElementById("boss-hud-hp-text").textContent = `${Math.max(0, Math.ceil(boss.hp))} / ${boss.maxHp}`;
-      document.getElementById("boss-hud-fill").style.width = `${Math.max(0, (boss.hp / boss.maxHp) * 100)}%`;
+      const fillEl = document.getElementById("boss-hud-fill");
+      fillEl.style.width = `${Math.max(0, (boss.hp / boss.maxHp) * 100)}%`;
+      fillEl.style.background = boss.enraged
+        ? "linear-gradient(90deg, #ef4444, #f97316)"
+        : "linear-gradient(90deg, #eab308, #facc15)";
     } else {
       bossBar.hidden = true;
     }

@@ -91,6 +91,34 @@ export function useInventoryItem(index) {
       spawnBurst(p.x, p.y, "#fde047", 14);
       addLog(`Read ${item.name}: permanently gained +${item.buffAtk} ATK!`, "loot");
     }
+    if (item.buffHpRegen) {
+      p.bonusHpRegen = (p.bonusHpRegen || 0) + item.buffHpRegen;
+      sfx.levelUp();
+      addFloat(p.x, p.y, `+${item.buffHpRegen} HP REGEN`, "#22c55e");
+      spawnBurst(p.x, p.y, "#22c55e", 14);
+      addLog(`Read ${item.name}: permanently gained +${item.buffHpRegen} HP Regen / tick!`, "loot");
+    }
+    if (item.buffMpRegen) {
+      p.bonusMpRegen = (p.bonusMpRegen || 0) + item.buffMpRegen;
+      sfx.levelUp();
+      addFloat(p.x, p.y, `+${item.buffMpRegen} MP REGEN`, "#38bdf8");
+      spawnBurst(p.x, p.y, "#38bdf8", 14);
+      addLog(`Read ${item.name}: permanently gained +${item.buffMpRegen} MP Regen / tick!`, "loot");
+    }
+    if (item.buffSpeed) {
+      p.bonusSpeed = Number(((p.bonusSpeed || 0) + item.buffSpeed).toFixed(2));
+      sfx.levelUp();
+      addFloat(p.x, p.y, `+${item.buffSpeed} SPEED`, "#2dd4bf");
+      spawnBurst(p.x, p.y, "#2dd4bf", 14);
+      addLog(`Read ${item.name}: permanently gained +${item.buffSpeed} Move Speed!`, "loot");
+    }
+    if (item.buffCrit) {
+      p.baseCrit = (p.baseCrit || 0) + item.buffCrit;
+      sfx.levelUp();
+      addFloat(p.x, p.y, `+${item.buffCrit}% CRIT`, "#f43f5e");
+      spawnBurst(p.x, p.y, "#f43f5e", 14);
+      addLog(`Read ${item.name}: permanently gained +${item.buffCrit}% CRIT!`, "loot");
+    }
     if (item.grantGold) {
       p.gold += item.grantGold;
       sfx.loot();
@@ -221,10 +249,10 @@ export function openItemActionDialog(index) {
         const oldBaseVal = equipped?.upgradeLv > 0 && baseEq ? (baseEq[sd.key] || 0) : null;
         const newItemVal = item?.[sd.key] || 0;
         const newBaseVal = item?.upgradeLv > 0 && baseNew ? (baseNew[sd.key] || 0) : null;
-        const netDiff = nextStats[sd.netKey] - curStats[sd.netKey];
-        if (oldItemVal === 0 && newItemVal === 0 && netDiff === 0) continue;
-        const cls = netDiff > 0 ? "up" : netDiff < 0 ? "down" : "same";
-        const deltaText = netDiff > 0 ? `▲ +${netDiff}${sd.suffix}` : netDiff < 0 ? `▼ ${netDiff}${sd.suffix}` : `— 0${sd.suffix}`;
+        const itemDiff = newItemVal - oldItemVal;
+        if (oldItemVal === 0 && newItemVal === 0) continue;
+        const cls = itemDiff > 0 ? "up" : itemDiff < 0 ? "down" : "same";
+        const deltaText = itemDiff > 0 ? `▲ +${itemDiff}${sd.suffix}` : itemDiff < 0 ? `▼ ${itemDiff}${sd.suffix}` : `— 0${sd.suffix}`;
         const leftText = oldBaseVal !== null
           ? `<span class="cmp-base-note">Base ${oldBaseVal}${sd.suffix}</span> · <strong>Forged ${oldItemVal}${sd.suffix}</strong>`
           : `${oldItemVal}${sd.suffix}`;
@@ -738,7 +766,8 @@ export function openShopDialog(shop) {
       const temperCls = lv > 0 ? ` temper-${Math.min(6, lv)}` : "";
       const forgeBadge = lv > 0 ? `<span class="forge-lv-badge forge-lv-${Math.min(6, lv)}">+${lv}</span>` : "";
       const isSel = idx === selectedSellIdx;
-      slotBtn.className = `inv-slot shop-slot${temperCls}${isSel ? " selected" : ""}`;
+      slotBtn.className = `inv-slot shop-slot${temperCls}${item.scrollColor ? " scroll-outline" : ""}${isSel ? " selected" : ""}`;
+      if (item.scrollColor) slotBtn.style.setProperty("--scroll-glow", item.scrollColor);
       slotBtn.style.borderColor = isSel ? "#facc15" : rInfo.color;
       slotBtn.style.background = rInfo.bg;
       slotBtn.title = `[${rInfo.label}] ${item.name} · Sell +${sellVal}g`;
@@ -825,7 +854,8 @@ export function openShopDialog(shop) {
         const buys = typeof entry.buys === "number" ? entry.buys : entry.sold ? maxBuys : 0;
         const remaining = Math.max(0, maxBuys - buys);
         const soldOut = remaining <= 0 || entry.sold;
-        slotBtn.className = `inv-slot shop-slot${isSel ? " selected" : ""}${soldOut ? " sold" : ""}`;
+        slotBtn.className = `inv-slot shop-slot${entry.item.scrollColor ? " scroll-outline" : ""}${isSel ? " selected" : ""}${soldOut ? " sold" : ""}`;
+        if (entry.item.scrollColor) slotBtn.style.setProperty("--scroll-glow", entry.item.scrollColor);
         slotBtn.style.borderColor = isSel ? "#facc15" : rInfo.color;
         slotBtn.style.background = rInfo.bg;
         slotBtn.title = `[${rInfo.label}] ${entry.item.name} · ${entry.price}g`;
@@ -906,6 +936,65 @@ export function openShopDialog(shop) {
       }
     }
     renderSkillSwapPanel(locked);
+
+    let floatCmp = document.getElementById("shop-compare-float");
+    if (!floatCmp) {
+      floatCmp = document.createElement("div");
+      floatCmp.id = "shop-compare-float";
+      floatCmp.className = "shop-compare-float";
+      dlg.appendChild(floatCmp);
+    }
+    const selWare = wareEntries[selectedWareIdx];
+    const selSlotBtn = stockEl?.children?.[selectedWareIdx] || null;
+    if (activeShopPane === "buy" && selWare?.kind === "item" && selWare.entry?.item?.slot && !swapState) {
+      const shopItem = selWare.entry.item;
+      const equipped = p.equipment?.[shopItem.slot] || null;
+      const eqRarity = equipped ? getRarityInfo(equipped) : null;
+      const slotLabel = shopItem.slot === "subweapon" ? "Sub-Weapon" : shopItem.slot;
+      const classAllowed = isItemAllowedForClass(shopItem, p.heroClass);
+      const reqClassName = !classAllowed ? (HERO_CLASSES[getRequiredClassForItem(shopItem)]?.name || "Other Class") : "";
+      const statDefs = [
+        { key: "atk", label: "ATK", suffix: "" },
+        { key: "def", label: "DEF", suffix: "" },
+        { key: "crit", label: "CRIT", suffix: "%" },
+        { key: "maxHp", label: "Max HP", suffix: "" },
+        { key: "maxMp", label: "Max MP", suffix: "" },
+      ];
+      let rows = "";
+      for (const sd of statDefs) {
+        const oldV = equipped?.[sd.key] || 0;
+        const newV = shopItem?.[sd.key] || 0;
+        if (oldV === 0 && newV === 0) continue;
+        const diff = newV - oldV;
+        const cls = diff > 0 ? "up" : diff < 0 ? "down" : "same";
+        const dTxt = diff > 0 ? `+${diff}${sd.suffix}` : diff < 0 ? `${diff}${sd.suffix}` : `0${sd.suffix}`;
+        rows += `<div class="scf-row"><span>${sd.label}</span><span>${oldV}${sd.suffix} → ${newV}${sd.suffix}</span><strong class="cmp-delta ${cls}">${dTxt}</strong></div>`;
+      }
+      floatCmp.innerHTML = `
+        <div class="scf-head">
+          <span class="scf-eyebrow">Equipped (${escapeHtml(slotLabel)})</span>
+          <div class="scf-item">${equipped ? `<img src="${equipped.icon}" class="pixel-icon" alt="" /><span style="color:${eqRarity.color}">${escapeHtml(equipped.name)}</span>` : `<span style="color:var(--muted)">Empty Slot</span>`}</div>
+        </div>
+        <div class="scf-rows">${rows || `<div class="hint-text">No stat changes</div>`}</div>
+        ${!classAllowed ? `<div class="scf-warn">Requires ${escapeHtml(reqClassName)}</div>` : ""}
+      `;
+      floatCmp.hidden = false;
+      requestAnimationFrame(() => {
+        if (!dlg.open || !selSlotBtn) return;
+        const dlgRect = dlg.getBoundingClientRect();
+        const btnRect = selSlotBtn.getBoundingClientRect();
+        const cmpW = floatCmp.offsetWidth || 215;
+        const cmpH = floatCmp.offsetHeight || 110;
+        let left = btnRect.left - dlgRect.left - cmpW - 10;
+        if (left < 10) left = 10;
+        let top = btnRect.top - dlgRect.top;
+        if (top + cmpH > dlgRect.height - 12) top = Math.max(12, dlgRect.height - cmpH - 12);
+        floatCmp.style.left = `${Math.round(left)}px`;
+        floatCmp.style.top = `${Math.round(top)}px`;
+      });
+    } else {
+      floatCmp.hidden = true;
+    }
   };
 
   renderShopContents();
@@ -919,9 +1008,27 @@ export function openShopDialog(shop) {
         if (btn && !btn.disabled) btn.click();
       }
     };
+    const sellPane = document.getElementById("shop-sell-list")?.closest(".shop-pane");
+    const buyPane = document.getElementById("shop-stock-list")?.closest(".shop-pane");
+    const onSellPaneClick = () => {
+      if (activeShopPane !== "sell") {
+        activeShopPane = "sell";
+        renderShopContents();
+      }
+    };
+    const onBuyPaneClick = () => {
+      if (activeShopPane !== "buy") {
+        activeShopPane = "buy";
+        renderShopContents();
+      }
+    };
+    sellPane?.addEventListener("click", onSellPaneClick);
+    buyPane?.addEventListener("click", onBuyPaneClick);
     window.addEventListener("keydown", onShopKey);
     dlg.addEventListener("close", () => {
       window.removeEventListener("keydown", onShopKey);
+      sellPane?.removeEventListener("click", onSellPaneClick);
+      buyPane?.removeEventListener("click", onBuyPaneClick);
       swapState = null;
       s.shopCooldown = 1.8;
     }, { once: true });
@@ -1028,12 +1135,15 @@ export function openForgeDialog(prop = null) {
       const lv = item.upgradeLv || 0;
       const temperCls = lv > 0 ? ` temper-${Math.min(6, lv)}` : "";
       const forgeBadge = lv > 0 ? `<span class="forge-lv-badge forge-lv-${Math.min(6, lv)}">+${lv}</span>` : "";
+      const classAllowed = isItemAllowedForClass(item, p.heroClass);
+      const reqClsName = !classAllowed ? (HERO_CLASSES[getRequiredClassForItem(item)]?.name || "Other Class") : "";
+      const mismatchBadge = !classAllowed ? `<span class="forge-mismatch-badge" title="Requires ${escapeHtml(reqClsName)}">✕</span>` : "";
       const isSel = idx === selectedForgeIdx;
-      slotBtn.className = `inv-slot shop-slot${temperCls}${isSel ? " selected" : ""}`;
-      slotBtn.style.borderColor = isSel ? "#facc15" : rInfo.color;
+      slotBtn.className = `inv-slot shop-slot${temperCls}${!classAllowed ? " class-mismatch" : ""}${isSel ? " selected" : ""}`;
+      slotBtn.style.borderColor = isSel ? "#facc15" : !classAllowed ? "#ef4444" : rInfo.color;
       slotBtn.style.background = rInfo.bg;
-      slotBtn.title = `[${entry.source}] ${item.name}`;
-      slotBtn.innerHTML = `<span class="inv-rarity-dot" style="background:${rInfo.color}"></span>${forgeBadge}<img src="${item.icon}" alt="${escapeHtml(item.name)}" />${entry.source === "Equipped" ? `<span class="inv-qty">EQ</span>` : ""}`;
+      slotBtn.title = !classAllowed ? `[${entry.source}] ${item.name} — Off-Class (Requires ${reqClsName})` : `[${entry.source}] ${item.name}`;
+      slotBtn.innerHTML = `<span class="inv-rarity-dot" style="background:${rInfo.color}"></span>${mismatchBadge}${forgeBadge}<img src="${item.icon}" alt="${escapeHtml(item.name)}" />${entry.source === "Equipped" ? `<span class="inv-qty">EQ</span>` : ""}`;
       slotBtn.addEventListener("click", () => {
         selectedForgeIdx = idx;
         activeForgePane = "temper";
@@ -1056,22 +1166,27 @@ export function openForgeDialog(prop = null) {
         const cost = Math.round((tierCfg.baseCost + lv * tierCfg.stepCost) * discount);
         const rInfo = getRarityInfo(item);
         const isOffense = sel.slot === "weapon" || sel.slot === "ring" || (sel.slot === "subweapon" && item.subType !== "shield");
+        const classAllowed = isItemAllowedForClass(item, p.heroClass);
+        const reqClsName = !classAllowed ? (HERO_CLASSES[getRequiredClassForItem(item)]?.name || "Other Class") : "";
 
         const info = document.createElement("div");
         info.className = "shop-inspector-info";
-        info.innerHTML = `<img src="${item.icon}" class="pixel-icon" alt="" /><div class="shop-row-meta"><strong style="color:${rInfo.color}">${escapeHtml(item.name)} (${sel.source})</strong><span class="shop-desc">${isOffense ? `+${tierCfg.atk} ATK, +${tierCfg.crit}% CRIT per temper` : `+${tierCfg.def} DEF, +${tierCfg.hp} Max HP per temper`} (${lv}/${tierCfg.maxLv})</span></div>`;
+        const mismatchWarn = !classAllowed ? ` <span style="color:#f87171;font-weight:700">· Off-Class (${escapeHtml(reqClsName)})</span>` : "";
+        info.innerHTML = `<img src="${item.icon}" class="pixel-icon" alt="" /><div class="shop-row-meta"><strong style="color:${rInfo.color}">${escapeHtml(item.name)} (${sel.source})</strong><span class="shop-desc">${isOffense ? `+${tierCfg.atk} ATK, +${tierCfg.crit}% CRIT per temper` : `+${tierCfg.def} DEF, +${tierCfg.hp} Max HP per temper`} (${lv}/${tierCfg.maxLv})${mismatchWarn}</span></div>`;
         const btn = document.createElement("button");
         btn.type = "button";
         btn.id = "forge-btn-active-temper";
         btn.className = "btn btn-primary";
-        btn.textContent = maxed
-          ? `Max +${tierCfg.maxLv}`
-          : activeForgePane === "temper"
-            ? `Temper (${cost}g) [Space]`
-            : `Temper (${cost}g)`;
-        btn.disabled = maxed || p.gold < cost;
+        btn.textContent = !classAllowed
+          ? `Off-Class (${reqClsName})`
+          : maxed
+            ? `Max +${tierCfg.maxLv}`
+            : activeForgePane === "temper"
+              ? `Temper (${cost}g) [Space]`
+              : `Temper (${cost}g)`;
+        btn.disabled = !classAllowed || maxed || p.gold < cost;
         btn.addEventListener("click", () => {
-          if (maxed || p.gold < cost) return;
+          if (!classAllowed || maxed || p.gold < cost) return;
           p.gold -= cost;
           item.upgradeLv = lv + 1;
           if (isOffense) {
@@ -1126,12 +1241,15 @@ export function openForgeDialog(prop = null) {
       const temperCls = lv > 0 ? ` temper-${Math.min(6, lv)}` : "";
       const forgeBadge = lv > 0 ? `<span class="forge-lv-badge forge-lv-${Math.min(6, lv)}">+${lv}</span>` : "";
       const rInfo = getRarityInfo(it);
+      const classAllowed = isItemAllowedForClass(it, p.heroClass);
+      const reqClsName = !classAllowed ? (HERO_CLASSES[getRequiredClassForItem(it)]?.name || "Other Class") : "";
+      const mismatchBadge = !classAllowed ? `<span class="forge-mismatch-badge" title="Off-Class (${escapeHtml(reqClsName)})">OFF</span>` : "";
       const isSel = gearPos === selectedSalvageIdx;
-      slotBtn.className = `inv-slot shop-slot${temperCls}${isSel ? " selected" : ""}`;
-      slotBtn.style.borderColor = isSel ? "#facc15" : rInfo.color;
+      slotBtn.className = `inv-slot shop-slot${temperCls}${!classAllowed ? " class-mismatch" : ""}${isSel ? " selected" : ""}`;
+      slotBtn.style.borderColor = isSel ? "#facc15" : !classAllowed ? "#ef4444" : rInfo.color;
       slotBtn.style.background = rInfo.bg;
-      slotBtn.title = `${it.name} · Salvage +${val}g`;
-      slotBtn.innerHTML = `<span class="inv-rarity-dot" style="background:${rInfo.color}"></span>${forgeBadge}<img src="${it.icon}" alt="${escapeHtml(it.name)}" /><span class="shop-slot-price">+${val}g</span>`;
+      slotBtn.title = !classAllowed ? `${it.name} (Off-Class: ${reqClsName}) · Salvage +${val}g` : `${it.name} · Salvage +${val}g`;
+      slotBtn.innerHTML = `<span class="inv-rarity-dot" style="background:${rInfo.color}"></span>${mismatchBadge}${forgeBadge}<img src="${it.icon}" alt="${escapeHtml(it.name)}" /><span class="shop-slot-price">+${val}g</span>`;
       slotBtn.addEventListener("click", () => {
         selectedSalvageIdx = gearPos;
         activeForgePane = "salvage";
@@ -1149,9 +1267,12 @@ export function openForgeDialog(prop = null) {
         const { it, idx } = selGear;
         const val = Math.max(8, Math.floor(getItemPrice(it) * 0.55));
         const rInfo = getRarityInfo(it);
+        const classAllowed = isItemAllowedForClass(it, p.heroClass);
+        const reqClsName = !classAllowed ? (HERO_CLASSES[getRequiredClassForItem(it)]?.name || "Other Class") : "";
+        const mismatchTag = !classAllowed ? ` <span style="color:#f87171;font-weight:700">· Off-Class (${escapeHtml(reqClsName)})</span>` : "";
         const info = document.createElement("div");
         info.className = "shop-inspector-info";
-        info.innerHTML = `<img src="${it.icon}" class="pixel-icon" alt="" /><div class="shop-row-meta"><strong style="color:${rInfo.color}">${escapeHtml(it.name)}</strong><span class="shop-desc">Salvage for +${val}g, +6 HP, +4 MP</span></div>`;
+        info.innerHTML = `<img src="${it.icon}" class="pixel-icon" alt="" /><div class="shop-row-meta"><strong style="color:${rInfo.color}">${escapeHtml(it.name)}</strong><span class="shop-desc">Salvage for +${val}g, +6 HP, +4 MP${mismatchTag}</span></div>`;
         const btn = document.createElement("button");
         btn.type = "button";
         btn.id = "forge-btn-active-salvage";
@@ -1224,6 +1345,20 @@ export function openForgeDialog(prop = null) {
       if (dlg.open) dlg.close("dismissed");
     };
 
+    const eqPane = document.getElementById("forge-equip-list")?.closest(".shop-pane");
+    const salvPane = document.getElementById("forge-salvage-list")?.closest(".shop-pane");
+    eqPane?.addEventListener("click", () => {
+      if (activeForgePane !== "temper") {
+        activeForgePane = "temper";
+        renderForge();
+      }
+    }, { signal: forgeDialogAbort.signal });
+    salvPane?.addEventListener("click", () => {
+      if (activeForgePane !== "salvage") {
+        activeForgePane = "salvage";
+        renderForge();
+      }
+    }, { signal: forgeDialogAbort.signal });
     document.getElementById("btn-forge-close")?.addEventListener("click", tryCloseForge, { signal: forgeDialogAbort.signal });
     dlg.addEventListener("cancel", (e) => {
       e.preventDefault();
@@ -1700,21 +1835,39 @@ export function renderCodex(activeTab = "lore") {
       el.appendChild(div);
     }
   } else {
+    const history = m.runHistory || [];
     const summary = document.createElement("div");
     summary.className = "codex-item";
-    summary.innerHTML = `<h4>Sanctum Records</h4><p>Victories: <strong>${m.victories || 0}</strong> · Best Floor: <strong>${m.bestFloor || 1}</strong> · Endless Depth Best: <strong>${m.endlessBestFloor || 0}</strong></p>`;
+    summary.innerHTML = `<h4>Sanctum Records</h4><p>Runs Logged: <strong>${history.length}</strong> · Victories: <strong>${m.victories || 0}</strong> · Best Floor: <strong>${m.bestFloor || 1}</strong> · Endless Depth Best: <strong>${m.endlessBestFloor || 0}</strong></p>`;
     el.appendChild(summary);
-    const history = m.runHistory || [];
     if (history.length === 0) {
       const empty = document.createElement("div");
       empty.className = "codex-item";
-      empty.innerHTML = `<p>No completed expeditions recorded yet.</p>`;
+      empty.innerHTML = `<p>No completed expeditions recorded yet. Finish or fall in a run to record your history.</p>`;
       el.appendChild(empty);
     } else {
       for (const run of history) {
         const div = document.createElement("div");
         div.className = "codex-item";
-        div.innerHTML = `<h4>${run.heroName} (${run.heroClass}) — ${run.victory ? "Victory" : `Floor ${run.floor}`}</h4><p>Difficulty: ${run.difficulty} · Kills: ${run.kills} · Time: ${run.time} · ${run.date}</p>`;
+        const statusBadge = run.victory
+          ? `<span style="color:#4ade80;font-weight:800">VICTORY</span>`
+          : `<span style="color:#f87171;font-weight:800">FALLEN</span>`;
+        const lvTxt = run.level ? ` · Lv ${run.level}` : "";
+        const floorVal = `${run.floor}${run.isEndless ? " (Endless)" : " / 16"}`;
+        const shardVal = run.shards ? `+${run.shards} Soul` : "—";
+        const crownVal = run.crownShards != null ? ` · ${run.crownShards}/4 Crown` : "";
+        div.innerHTML = `
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:6px">
+            <h4 style="margin:0">${escapeHtml(run.heroName)} (${escapeHtml(run.heroClass)}${lvTxt}) — ${statusBadge}</h4>
+            <span style="font-size:0.72rem;color:var(--muted)">${escapeHtml(String(run.difficulty || "normal").toUpperCase())} · ${run.date}</span>
+          </div>
+          <div class="stat-grid" style="grid-template-columns:repeat(4,minmax(0,1fr));gap:6px">
+            <div class="stat-pill"><span>Floor Reached</span><strong>${floorVal}</strong></div>
+            <div class="stat-pill"><span>Enemies Slain</span><strong>${run.kills}</strong></div>
+            <div class="stat-pill"><span>Time Survived</span><strong>${run.time}</strong></div>
+            <div class="stat-pill"><span>Shards Claimed</span><strong>${shardVal}${crownVal}</strong></div>
+          </div>
+        `;
         el.appendChild(div);
       }
     }
@@ -1769,7 +1922,17 @@ export function renderPatchNotes() {
             .map((ic) => `<div class="patch-icon-chip"><img src="${ic.src}" alt="${escapeHtml(ic.label)}" /><span>${escapeHtml(ic.label)}</span></div>`)
             .join("")}</div>`
         : "";
-      const itemsHtml = release.notes.map((n) => `<li>${n}</li>`).join("");
+      const itemsHtml = release.notes.map((n) => {
+        const lower = n.toLowerCase();
+        const matchedSpell = SPELLS.find((sp) => lower.includes(sp.name.toLowerCase()));
+        const matchedItem = !matchedSpell ? Object.values(ITEMS).find((it) => it?.name && it.icon && lower.includes(it.name.toLowerCase())) : null;
+        const iconSrc = matchedSpell?.icon || matchedItem?.icon;
+        const iconAlt = matchedSpell?.name || matchedItem?.name || "";
+        if (iconSrc) {
+          return `<li class="hero-patch-note-row"><img src="${iconSrc}" class="hero-patch-skill-icon" alt="${escapeHtml(iconAlt)}" /><span>${n}</span></li>`;
+        }
+        return `<li>${n}</li>`;
+      }).join("");
       return `<div class="codex-item"><h4>${release.version} — ${release.title}</h4>${iconsHtml}<ul class="menu-patch-list">${itemsHtml}</ul></div>`;
     };
 
@@ -1795,7 +1958,14 @@ export function renderPatchNotes() {
   const heroListEl = document.getElementById("hero-updates-list");
   if (heroListEl) {
     heroListEl.innerHTML = HERO_PATCH_NOTES.map((rel) => {
-      const itemsHtml = rel.notes.map((n) => `<li>${n}</li>`).join("");
+      const itemsHtml = rel.notes.map((n) => {
+        const lower = n.toLowerCase();
+        const matchedSpell = SPELLS.find((sp) => lower.includes(sp.name.toLowerCase()));
+        if (matchedSpell?.icon) {
+          return `<li class="hero-patch-note-row"><img src="${matchedSpell.icon}" class="hero-patch-skill-icon" alt="${escapeHtml(matchedSpell.name)}" /><span>${n}</span></li>`;
+        }
+        return `<li>${n}</li>`;
+      }).join("");
       return `<div class="codex-item"><h4>${rel.version} — ${rel.title}</h4><ul class="menu-patch-list">${itemsHtml}</ul></div>`;
     }).join("");
   }

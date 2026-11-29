@@ -241,7 +241,12 @@ export function renderFrame(ts) {
   }
 
   const lvl = s.level;
-  const tilesImg = (lvl.act?.tileSheet && assets[lvl.act.tileSheet]) || assets.dungeon_tiles;
+  let actTileKey = lvl.act?.tileSheet;
+  if (lvl.act?.id === 4 || actTileKey === "act4_tiles") {
+    const hc = s.player?.heroClass;
+    actTileKey = hc === "mage" ? "act4_purple_arcane" : hc === "ranger" ? "act4_green_sylvan" : "act4_fire_knight";
+  }
+  const tilesImg = (actTileKey && assets[actTileKey]) || (lvl.act?.tileSheet && assets[lvl.act.tileSheet]) || assets.dungeon_tiles;
   const animFrame = runtime.animFrame;
 
   const minTX = Math.max(0, Math.floor(camera.x / TILE_SIZE) - 1);
@@ -271,7 +276,7 @@ export function renderFrame(ts) {
       const dy = y * TILE_SIZE;
 
       if (tilesImg) {
-        const quad = tile === TILE.WALL ? 2 : lvl.act.floorTileIdx;
+        const quad = tile === TILE.WALL ? 2 : (lvl.mirrorFloorTileIdx ?? lvl.act.floorTileIdx);
         const sx = (quad % 2) * 128;
         const sy = Math.floor(quad / 2) * 128;
         ctx.drawImage(tilesImg, sx, sy, 128, 128, dx, dy, TILE_SIZE, TILE_SIZE);
@@ -349,8 +354,9 @@ export function renderFrame(ts) {
       }
 
       if (tile === TILE.STAIRS) {
-        if (assets.exit_stairs) {
-          ctx.drawImage(assets.exit_stairs, dx, dy, TILE_SIZE, TILE_SIZE);
+        const stairsImg = lvl.act?.id === 4 ? (assets.exit_stairs_act4 || assets.exit_stairs) : (assets.exit_stairs || assets.exit_stairs_act4);
+        if (stairsImg) {
+          ctx.drawImage(stairsImg, dx, dy, TILE_SIZE, TILE_SIZE);
         } else {
           ctx.fillStyle = "#11151e";
           ctx.fillRect(dx + 2, dy + 2, TILE_SIZE - 4, TILE_SIZE - 4);
@@ -859,6 +865,34 @@ export function renderFrame(ts) {
     ctx.lineTo(kx + 8, ky + 4);
     ctx.stroke();
     ctx.restore();
+  }
+
+  // Tempest Field lingering electric ground marks
+  if (s.electricMarks?.length) {
+    for (const em of s.electricMarks) {
+      const alpha = Math.max(0, Math.min(1, em.life / (em.maxLife || 2.4)));
+      const ex = em.x * TILE_SIZE;
+      const ey = em.y * TILE_SIZE;
+      const rPx = (em.radius || 0.45) * TILE_SIZE;
+      ctx.save();
+      ctx.globalAlpha = alpha * 0.72;
+      ctx.strokeStyle = "#38bdf8";
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      ctx.arc(ex, ey, rPx, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.strokeStyle = "#e0f2fe";
+      ctx.lineWidth = 1.2;
+      for (let b = 0; b < 3; b++) {
+        const a = em.seed + b * 2.1 + Math.floor(ts / 90) * 0.45;
+        ctx.beginPath();
+        ctx.moveTo(ex, ey);
+        ctx.lineTo(ex + Math.cos(a) * rPx * 0.55 + Math.sin(a * 3) * 3, ey + Math.sin(a) * rPx * 0.55);
+        ctx.lineTo(ex + Math.cos(a + 0.25) * rPx * 1.1, ey + Math.sin(a + 0.25) * rPx * 1.1);
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
   }
 
   // Skill VFX animations (drawn behind enemies and characters)
@@ -1817,6 +1851,12 @@ export function renderFrame(ts) {
       drawSheetFrame(c2, rightSheet, animFrame, 2, 2, 40, 40, true);
     }
   }
+  if ((s.screenFlash || 0) > 0.01) {
+    ctx.save();
+    ctx.fillStyle = `rgba(248, 244, 255, ${Math.min(0.95, s.screenFlash)})`;
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    ctx.restore();
+  }
   if (!renderMinimap._lastTs || ts - renderMinimap._lastTs >= 150) {
     renderMinimap._lastTs = ts;
     renderMinimap();
@@ -2217,21 +2257,26 @@ export function renderMinimap() {
   mCtx.fillRect(0, 0, mw, mh);
 
   const lvl = s.level;
+  const floorCleared = !lvl.isPvp && (lvl.enemies?.length || 0) === 0;
   for (let y = 0; y < MAP_H; y++) {
     for (let x = 0; x < MAP_W; x++) {
       if (!lvl.explored[y][x]) continue;
       const tile = lvl.grid[y][x];
       if (tile === TILE.WALL) mCtx.fillStyle = "#1a2030";
       else if (tile === TILE.STAIRS) {
-        const blink = Math.sin(performance.now() * 0.009) > 0;
-        mCtx.fillStyle = blink ? "#fde047" : "#38bdf8";
+        if (floorCleared) {
+          const blink = Math.sin(performance.now() * 0.009) > 0;
+          mCtx.fillStyle = blink ? "#fde047" : "#38bdf8";
+        } else {
+          mCtx.fillStyle = "#38bdf8";
+        }
       }
       else mCtx.fillStyle = lvl.visible[y][x] ? "#4b5b7c" : "#1e2638";
       mCtx.fillRect(Math.floor(x * sx), Math.floor(y * sy), Math.ceil(sx), Math.ceil(sy));
     }
   }
 
-  if (lvl.stairsPos && lvl.explored[lvl.stairsPos.y]?.[lvl.stairsPos.x]) {
+  if (floorCleared && lvl.stairsPos && lvl.explored[lvl.stairsPos.y]?.[lvl.stairsPos.x]) {
     const blink = Math.sin(performance.now() * 0.009) > 0;
     mCtx.save();
     mCtx.strokeStyle = blink ? "#fde047" : "#38bdf8";

@@ -1,8 +1,8 @@
 import { sfx } from "./audio.js";
 import { combatHooks, damageEnemy, getAimAngle, hurtPlayer, performMeleeAttack, stunPlayer, unlockCodex } from "./combat.js";
-import { DEFAULT_LOADOUT, ELITE_AFFIXES, HERO_CLASSES, ITEMS, NPC_ENCOUNTERS, RELICS, SHRINE_ENCOUNTERS, SPELLS, rollEquipmentByFloor } from "./data.js";
+import { createScaledScroll, DEFAULT_LOADOUT, ELITE_AFFIXES, HERO_CLASSES, ITEMS, NPC_ENCOUNTERS, RELICS, SCROLL_IDS, SHRINE_ENCOUNTERS, SPELLS, rollEquipmentByFloor } from "./data.js";
 import { MAP_H, MAP_W, TILE, computeFOV, createScaledEnemy, generateFloor } from "./dungeon.js";
-import { checkBossSpotted, revealBossRoom, startBossMatch, updateEnemiesAndBosses } from "./enemyAI.js";
+import { checkBossSpotted, revealBossRoom, startBossMatch, updateBossPhase2Transition, updateEnemiesAndBosses } from "./enemyAI.js";
 import { broadcastPvpAction, notifyLocalPvpTimeout, syncPvpIntroTimer, updatePvpFrame } from "./pvp.js";
 import {
   addFloat,
@@ -543,7 +543,7 @@ export function interactProp(prop) {
     const gold = 12 + s.floor * 5;
     p.gold += gold;
     const chestConsumables = [
-      ITEMS.scroll_smite,
+      createScaledScroll(SCROLL_IDS[Math.floor(Math.random() * SCROLL_IDS.length)], s.floor),
       ITEMS.small_health_potion,
       ITEMS.small_mana_potion,
       ITEMS.medium_health_potion,
@@ -638,8 +638,8 @@ export function interactProp(prop) {
       p.hp = Math.min(stats.maxHp, p.hp + hpGain);
       p.mp = Math.min(stats.maxMp, p.mp + mpGain);
       sfx.heal();
-      addFloat(prop.x + 0.5, prop.y + 0.35, `+${hpGain} HP`, "#4ade80");
-      addFloat(prop.x + 0.5, prop.y + 0.68, `+${mpGain} MP`, "#38bdf8");
+      addFloat(prop.x + 0.5, prop.y + 0.25, `REGEN +${hpGain} HP`, "#4ade80");
+      addFloat(prop.x + 0.5, prop.y + 0.65, `REGEN +${mpGain} MP`, "#38bdf8");
       spawnRing(prop.x + 0.5, prop.y + 0.5, 34, "#38bdf8", 0.38);
       spawnBurst(prop.x + 0.5, prop.y + 0.5, "#38bdf8", 16, 1.1);
       addLog(`You drink from the Sanctum Well (${Math.round(pct * 100)}%: +${hpGain} HP, +${mpGain} MP).`, "heal");
@@ -755,6 +755,36 @@ export function updateSimulation(dt) {
     if (s.bossIntroTimer <= 0) {
       const introEl = document.getElementById("boss-intro-overlay");
       if (introEl) introEl.hidden = true;
+    }
+    return;
+  }
+
+  s.screenFlash = Math.max(0, (s.screenFlash || 0) - dt * 0.92);
+
+  if (s.phase2FreezeTimer > 0) {
+    s.phase2FreezeTimer = Math.max(0, s.phase2FreezeTimer - dt);
+    updateBossPhase2Transition(dt);
+    s.shake = Math.max(0, (s.shake || 0) - dt * 14);
+    for (let i = s.particles.length - 1; i >= 0; i--) {
+      const pt = s.particles[i];
+      pt.x += pt.vx * dt;
+      pt.y += pt.vy * dt;
+      pt.life -= dt;
+      if (pt.life <= 0) s.particles.splice(i, 1);
+    }
+    for (let i = s.rings.length - 1; i >= 0; i--) {
+      s.rings[i].life -= dt;
+      if (s.rings[i].life <= 0) s.rings.splice(i, 1);
+    }
+    for (let i = s.vfxAnims.length - 1; i >= 0; i--) {
+      s.vfxAnims[i].life -= dt;
+      if (s.vfxAnims[i].life <= 0) s.vfxAnims.splice(i, 1);
+    }
+    for (let i = s.floatingTexts.length - 1; i >= 0; i--) {
+      const ft = s.floatingTexts[i];
+      ft.y += ft.vy * dt;
+      ft.life -= dt;
+      if (ft.life <= 0) s.floatingTexts.splice(i, 1);
     }
     return;
   }
@@ -1013,8 +1043,9 @@ export function updateSimulation(dt) {
       p.mp = Math.min(stats.maxMp, p.mp + regenAmt);
       runtime.uiDirty = true;
     }
-    if ((stats.itemHpRegen || 0) > 0 && p.hp > 0 && p.hp < stats.maxHp) {
-      p.hp = Math.min(stats.maxHp, p.hp + stats.itemHpRegen);
+    const totalHpRegen = (stats.itemHpRegen || 0) + (p.bonusHpRegen || 0);
+    if (totalHpRegen > 0 && p.hp > 0 && p.hp < stats.maxHp) {
+      p.hp = Math.min(stats.maxHp, p.hp + totalHpRegen);
       runtime.uiDirty = true;
     }
   }
@@ -2044,12 +2075,30 @@ export function updateSimulation(dt) {
     const sf = p.stormField;
     sf.timer -= dt;
     sf.tickTimer -= dt;
+    const totalDur = Math.max(0.1, sf.duration || 3.6);
+    const progress = Math.max(0, Math.min(1, 1 - sf.timer / totalDur));
+    const baseR = sf.baseRadius || 2.1;
+    const maxR = sf.maxRadius || 3.6;
+    sf.radius = baseR + (maxR - baseR) * progress;
     if (sf.tickTimer <= 0) {
       sf.tickTimer = sf.tickInterval;
       sfx.zap?.() || sfx.slash();
-      spawnVfxAnim(p.x, p.y, "vfx_storm_field", sf.radius * TILE_SIZE * 1.85, 0.62);
-      spawnRing(p.x, p.y, sf.radius * TILE_SIZE, "rgba(56, 189, 248, 0.7)", 0.25);
-      if (s.isPvp) broadcastPvpAction({ kind: "vfx_anim", x: p.x, y: p.y, sheetKey: "vfx_storm_field", sizePx: sf.radius * TILE_SIZE * 1.85, duration: 0.62 });
+      spawnVfxAnim(p.x, p.y, "vfx_storm_field", sf.radius * TILE_SIZE * 1.9, 0.62, { followTarget: p, anchorX: 0.5, anchorY: 0.54 });
+      spawnRing(p.x, p.y, sf.radius * TILE_SIZE, "rgba(56, 189, 248, 0.72)", 0.35);
+      if (!s.electricMarks) s.electricMarks = [];
+      for (let m = 0; m < 2; m++) {
+        const ang = Math.random() * Math.PI * 2;
+        const distOff = Math.random() * sf.radius * 0.65;
+        s.electricMarks.push({
+          x: p.x + Math.cos(ang) * distOff,
+          y: p.y + Math.sin(ang) * distOff,
+          radius: 0.35 + Math.random() * 0.35,
+          life: 2.4,
+          maxLife: 2.4,
+          seed: Math.random() * 100,
+        });
+      }
+      if (s.isPvp) broadcastPvpAction({ kind: "vfx_anim", x: p.x, y: p.y, sheetKey: "vfx_storm_field", sizePx: sf.radius * TILE_SIZE * 1.9, duration: 0.62 });
       for (const e of [...s.level.enemies]) {
         if (Math.hypot(e.x - p.x, e.y - p.y) <= sf.radius + 0.35) {
           damageEnemy(e, sf.dmg, false, sf.spell.name, 0, 0, { isSkill: true, isAoe: true });
@@ -2057,6 +2106,34 @@ export function updateSimulation(dt) {
       }
     }
     if (sf.timer <= 0) p.stormField = null;
+  }
+
+  if (Array.isArray(s.electricMarks) && s.electricMarks.length > 0) {
+    for (let i = s.electricMarks.length - 1; i >= 0; i--) {
+      s.electricMarks[i].life -= dt;
+      if (s.electricMarks[i].life <= 0) s.electricMarks.splice(i, 1);
+    }
+  }
+
+  if (Array.isArray(s.infernoZones) && s.infernoZones.length > 0) {
+    for (let i = s.infernoZones.length - 1; i >= 0; i--) {
+      const iz = s.infernoZones[i];
+      iz.timer -= dt;
+      iz.tickTimer -= dt;
+      const progress = Math.max(0, Math.min(1, 1 - iz.timer / Math.max(0.1, iz.duration)));
+      iz.radius = iz.baseRadius + (iz.maxRadius - iz.baseRadius) * progress;
+      if (iz.tickTimer <= 0) {
+        iz.tickTimer = iz.tickInterval;
+        spawnRing(iz.x, iz.y, iz.radius * TILE_SIZE, "rgba(251, 146, 60, 0.72)", 0.3);
+        for (const e of [...s.level.enemies]) {
+          if (Math.hypot(e.x - iz.x, e.y - iz.y) <= iz.radius + 0.35) {
+            damageEnemy(e, iz.tickDmg, false, iz.spell.name, 0, 0, { isSkill: true, isAoe: true });
+            spawnBurst(e.x, e.y, "#f97316", 5, 0.7);
+          }
+        }
+      }
+      if (iz.timer <= 0) s.infernoZones.splice(i, 1);
+    }
   }
 
   if (p.leafTempest) {

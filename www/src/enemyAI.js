@@ -1,8 +1,8 @@
 import { sfx } from "./audio.js";
 import { drawSheetFrame } from "./assets.js";
 import { SPELLS } from "./data.js";
-import { damageEnemy, hurtPlayer, recordBestiary, stunPlayer, unlockCodex } from "./combat.js";
-import { canOccupy, moveWithSlide, runtime, addFloat, addLog, spawnBurst, spawnRing, spawnVfxAnim, TILE_SIZE } from "./state.js";
+import { damageEnemy, hurtPlayer, recordBestiary, stunPlayer, unlockCodex, combatHooks } from "./combat.js";
+import { canOccupy, moveWithSlide, runtime, addFloat, addLog, showFloorBanner, spawnBurst, spawnRing, spawnVfxAnim, TILE_SIZE } from "./state.js";
 
 const BOSS_DIFF_CFG = {
   normal: { cdMult: 0.9, windupMult: 0.92, dodgeCd: 3.3, enragePct: 0.5, ccMult: 0.75, ccImmunity: 2.5, uninterruptible: false },
@@ -35,6 +35,30 @@ function initMirrorBoss(e, p) {
   const equipped = (p.loadout || []).filter(Boolean);
   const classSpells = SPELLS.filter((sp) => sp.heroClass === cls).map((sp) => sp.id);
   e.mirrorLoadout = equipped.length > 0 ? equipped : classSpells.slice(0, 4);
+  e.mirrorComboQueue = [];
+  const copiedNames = e.mirrorLoadout
+    .map((id) => SPELLS.find((sp) => sp.id === id)?.name || id)
+    .join(", ");
+  e.bossSkillDesc = `${e.maxHp} HP · Mirrors your ${cls === "gilded" ? "Knight" : cls === "ranger" ? "Ranger" : "Mage"} & skills (${copiedNames}) with fast combos!`;
+}
+
+function pickSmartMirrorSkill(loadout, dist, e) {
+  const has = (ids) => loadout.filter((id) => ids.includes(id));
+  const pool = [];
+  if (e.hp < e.maxHp * 0.6 && !(e.defBuffTimer > 0)) {
+    pool.push(...has(["mana_shield", "aegis_ward", "sovereign_grace", "battle_rally"]));
+  }
+  if (dist < 2.4) {
+    pool.push(...has(["tempest_field", "leaf_tempest", "whirlwind", "radiant_cleave", "skyfall_judgment", "aegis_ward"]));
+  } else if (dist > 3.2) {
+    pool.push(...has(["valiant_charge", "arcane_beam", "frost_lance", "fireball", "thorn_salvo", "piercing_arrow", "pyro_beam", "chain_lightning"]));
+  } else {
+    pool.push(...has(["void_rift", "gravity_singularity", "briar_snare", "meteor_strike", "glacial_blizzard", "inferno_pillar"]));
+  }
+  const candidates = pool.length > 0 ? pool : loadout;
+  const nonRepeat = candidates.filter((id) => id !== e.lastMirrorSpell);
+  const finalPool = nonRepeat.length > 0 ? nonRepeat : candidates;
+  return finalPool[Math.floor(Math.random() * finalPool.length)];
 }
 
 export function clampPointInBossRoom(x, y, bossRoom, fallbackX, fallbackY) {
@@ -168,6 +192,10 @@ export function startBossMatch(boss, lockDoorNow = true) {
     }
   }
 
+  if (boss.id === "mirror_self" && !boss.mirrorInitialized && s.player) {
+    initMirrorBoss(boss, s.player);
+  }
+
   const introEl = document.getElementById("boss-intro-overlay");
   const introName = document.getElementById("boss-intro-name");
   const introAct = document.getElementById("boss-intro-act");
@@ -192,6 +220,135 @@ export function startBossMatch(boss, lockDoorNow = true) {
   if (introEl) introEl.hidden = false;
   sfx.stairs();
   addLog(`BOSS MATCH: ${boss.name} enters the arena!`, "story");
+}
+
+export function startBossPhase2Transition(boss) {
+  const s = runtime.state;
+  if (!s || !boss || boss.enraged) return;
+  const rooms = s.level.rooms || [];
+  const bossRoom = rooms[rooms.length - 1];
+  const centerX = bossRoom ? bossRoom.cx + 0.5 : boss.x;
+  const centerY = bossRoom ? bossRoom.cy + 0.5 : boss.y;
+
+  boss.enraged = true;
+  boss.hp = 1;
+  boss.bossAction = null;
+  boss.stunTimer = 0;
+  boss.frozenTimer = 0;
+  boss.z = 0;
+  boss.iFrames = 1.6;
+  boss.phase2HazardCd = 1.4;
+  if (boss.id !== "royal_goblin") {
+    boss.speed = (boss.speed || 2.2) * 1.18;
+    boss.skillCd = (boss.skillCd || 3.4) * 0.78;
+  }
+  boss.skillTimer = 0.7;
+
+  const mode = boss.id === "royal_goblin"
+    ? "jump"
+    : boss.id === "foundry_executioner"
+      ? "dash"
+      : boss.id === "void_king"
+        ? "teleport"
+        : "flashbang";
+
+  const dur = mode === "flashbang" ? 1.35 : 1.25;
+  boss.phase2Trans = {
+    mode,
+    startX: boss.x,
+    startY: boss.y,
+    targetX: centerX,
+    targetY: centerY,
+    timer: dur,
+    duration: dur,
+    midTriggered: false,
+  };
+  s.phase2FreezeTimer = dur;
+  s.shake = Math.max(s.shake || 0, 12);
+  showFloorBanner(`${boss.name} — PHASE 2!`);
+  addFloat(boss.x, boss.y - 0.65, "PHASE 2!", "#ef4444");
+  addLog(`${boss.name} shatters its limits and enters PHASE 2!`, "story");
+
+  if (mode === "jump") {
+    sfx.ultSlam();
+    sfx.bossWarn();
+    spawnBurst(boss.x, boss.y, "#facc15", 20, 1.3);
+  } else if (mode === "dash") {
+    boss.anim = "dash";
+    boss.animTimer = dur;
+    sfx.shieldClang();
+    sfx.bossWarn();
+    spawnVfxAnim(boss.x, boss.y, "vfx_shadow_step", 84, 0.45);
+    spawnBurst(boss.x, boss.y, "#f87171", 20, 1.3);
+  } else if (mode === "teleport") {
+    boss.anim = "channel";
+    boss.animTimer = dur;
+    sfx.spell();
+    sfx.bossWarn();
+    spawnVfxAnim(boss.x, boss.y, "vfx_shadow_step", 96, 0.55);
+    spawnBurst(boss.x, boss.y, "#c084fc", 24, 1.4);
+  } else {
+    sfx.flashbang();
+    sfx.bossWarn();
+    s.screenFlash = 1.0;
+    spawnBurst(boss.x, boss.y, "#fde047", 26, 1.5);
+    boss.x = centerX;
+    boss.y = centerY;
+  }
+  runtime.uiDirty = true;
+}
+
+combatHooks.startBossPhase2Transition = startBossPhase2Transition;
+
+export function updateBossPhase2Transition(dt) {
+  const s = runtime.state;
+  if (!s) return;
+  for (const e of s.level.enemies) {
+    if (!e.phase2Trans) continue;
+    const pt = e.phase2Trans;
+    pt.timer = Math.max(0, pt.timer - dt);
+    const t = Math.max(0, Math.min(1, 1 - pt.timer / Math.max(0.01, pt.duration)));
+    e.hp = Math.max(1, Math.round(e.maxHp * t));
+    if (pt.mode === "jump") {
+      e.x = pt.startX + (pt.targetX - pt.startX) * t;
+      e.y = pt.startY + (pt.targetY - pt.startY) * t;
+      e.z = Math.sin(t * Math.PI) * 68;
+      e.anim = "attack";
+      e.animTimer = 0.2;
+    } else if (pt.mode === "dash") {
+      const ease = 1 - Math.pow(1 - t, 3);
+      e.x = pt.startX + (pt.targetX - pt.startX) * ease;
+      e.y = pt.startY + (pt.targetY - pt.startY) * ease;
+      e.anim = "dash";
+      e.animTimer = 0.2;
+      if (Math.random() < 0.45) spawnBurst(e.x, e.y, "#f87171", 4, 0.8);
+    } else if (pt.mode === "teleport" && !pt.midTriggered && t >= 0.42) {
+      pt.midTriggered = true;
+      e.x = pt.targetX;
+      e.y = pt.targetY;
+      sfx.nova();
+      s.shake = Math.max(s.shake || 0, 11);
+      spawnVfxAnim(e.x, e.y, "vfx_shadow_step", 104, 0.55);
+      spawnBurst(e.x, e.y, "#c084fc", 26, 1.45);
+      spawnRing(e.x, e.y, 56, "#c084fc", 0.45);
+    }
+    if (pt.timer <= 0) {
+      e.x = pt.targetX;
+      e.y = pt.targetY;
+      e.z = 0;
+      e.hp = e.maxHp;
+      e.phase2Trans = null;
+      s.shake = Math.max(s.shake || 0, 10);
+      if (pt.mode === "jump" || pt.mode === "dash") {
+        sfx.heavyImpact();
+        spawnVfxAnim(e.x, e.y, "vfx_ground_slam", 96, 0.55);
+        spawnRing(e.x, e.y, 54, pt.mode === "jump" ? "#facc15" : "#f87171", 0.4);
+        spawnBurst(e.x, e.y, pt.mode === "jump" ? "#facc15" : "#f87171", 22, 1.35);
+      }
+      addFloat(e.x, e.y - 0.65, "PHASE 2 — ENRAGED!", "#ef4444");
+      runtime.uiDirty = true;
+    }
+  }
 }
 
 export function updateEnemiesAndBosses(dt) {
@@ -420,24 +577,6 @@ export function updateEnemiesAndBosses(dt) {
     if (dx < -0.05) e.facingLeft = true;
     if (dx > 0.05) e.facingLeft = false;
 
-    // Boss Phase 2 (difficulty-scaled threshold) — Enrage + Arena Hazards
-    if (e.isBoss && !e.enraged && e.hp <= e.maxHp * diffCfg.enragePct) {
-      e.enraged = true;
-      e.phase2HazardCd = 1.4;
-      if (e.id !== "royal_goblin") {
-        e.speed = (e.speed || 2.2) * 1.18;
-        e.skillCd = (e.skillCd || 3.4) * 0.78;
-      }
-      e.skillTimer = Math.min(e.skillTimer ?? 1, 0.7);
-      sfx.ultSlam();
-      sfx.bossWarn();
-      s.shake = Math.max(s.shake, 8);
-      spawnBurst(e.x, e.y, "#ef4444", 24, 1.35);
-      spawnRing(e.x, e.y, 44, "#ef4444", 0.4);
-      addFloat(e.x, e.y - 0.6, "PHASE 2 — ENRAGED!", "#ef4444");
-      addLog(`${e.name} enters PHASE 2! Arena hazards awakened!`, "story");
-    }
-
     // Boss Phase 2 Periodic Arena Hazards
     if (e.isBoss && e.enraged && seesPlayer && bossRoom) {
       e.phase2HazardCd = (e.phase2HazardCd ?? 2.8) - dt * chillFactor;
@@ -548,6 +687,22 @@ export function updateEnemiesAndBosses(dt) {
           if (Math.hypot(p.x - e.x, p.y - e.y) <= act.radius) {
             hurtPlayer(Math.round(e.atk * 1.3), `${e.name}'s Executioner Dash`, Math.cos(ang) * 5.2, Math.sin(ang) * 5.2);
             stunPlayer(0.85, e.name, "#f87171");
+          }
+        } else if (act.type === "shield_toss") {
+          sfx.shieldClang();
+          sfx.heavyImpact();
+          s.shake = Math.max(s.shake, 9);
+          const tossAng = Math.atan2(p.y - e.y, p.x - e.x);
+          spawnVfxAnim(e.x, e.y, "vfx_sonic_boom", act.radius * TILE_SIZE * 1.8, 0.42);
+          spawnBurst(e.x, e.y, "#f97316", 20, 1.3);
+          spawnRing(e.x, e.y, act.radius * TILE_SIZE, "#f97316", 0.35);
+          if (Math.hypot(p.x - e.x, p.y - e.y) <= act.radius) {
+            hurtPlayer(Math.round(e.atk * 0.95), `${e.name}'s Iron Toss`, Math.cos(tossAng) * 14.5, Math.sin(tossAng) * 14.5);
+            stunPlayer(0.4, e.name, "#f97316");
+          }
+          if (act.escapeX != null && act.escapeY != null) {
+            e.x = act.escapeX;
+            e.y = act.escapeY;
           }
         } else if (act.type === "bladefall_barrage") {
           sfx.smite();
@@ -716,11 +871,52 @@ export function updateEnemiesAndBosses(dt) {
       if (dodged) continue;
     }
 
+    // 2nd Boss (Foundry Executioner): if pinned against edge/wall too long, toss hero away to escape
+    if (e.isBoss && e.id === "foundry_executioner" && seesPlayer && !e.bossAction && (e.stunTimer || 0) <= 0 && (e.frozenTimer || 0) <= 0) {
+      e.wallTrapCd = Math.max(0, (e.wallTrapCd || 0) - dt);
+      const nearRoomEdge = bossRoom && (
+        e.x <= bossRoom.x + 1.35 || e.x >= bossRoom.x + bossRoom.w - 1.35 ||
+        e.y <= bossRoom.y + 1.35 || e.y >= bossRoom.y + bossRoom.h - 1.35
+      );
+      const nearWall =
+        !canOccupy(e.x + 0.7, e.y, 0.35) || !canOccupy(e.x - 0.7, e.y, 0.35) ||
+        !canOccupy(e.x, e.y + 0.7, 0.35) || !canOccupy(e.x, e.y - 0.7, 0.35);
+      if ((nearRoomEdge || nearWall) && dist <= 2.8 && e.wallTrapCd <= 0) {
+        e.wallTrapTimer = (e.wallTrapTimer || 0) + dt;
+        if (e.wallTrapTimer >= 2.2) {
+          e.wallTrapTimer = 0;
+          e.wallTrapCd = 5.5;
+          const cx = bossRoom ? bossRoom.cx + 0.5 : e.x;
+          const cy = bossRoom ? bossRoom.cy + 0.5 : e.y;
+          const escAng = Math.atan2(cy - e.y, cx - e.x);
+          const escSpot = clampPointInBossRoom(e.x + Math.cos(escAng) * 1.4, e.y + Math.sin(escAng) * 1.4, bossRoom, e.x, e.y);
+          addFloat(e.x, e.y - 0.5, "IRON TOSS!", "#f97316");
+          const dur = 0.34 * diffCfg.windupMult;
+          e.bossAction = {
+            type: "shield_toss",
+            tx: e.x,
+            ty: e.y,
+            escapeX: escSpot.x,
+            escapeY: escSpot.y,
+            radius: 2.9,
+            timer: dur,
+            duration: dur,
+            color: "#f97316",
+            label: "IRON TOSS!",
+          };
+          continue;
+        }
+      } else {
+        e.wallTrapTimer = Math.max(0, (e.wallTrapTimer || 0) - dt * 1.5);
+      }
+    }
+
     // Boss Signature Skills
     if (e.isBoss && seesPlayer) {
-      e.skillTimer = Math.max(0, (e.skillTimer ?? (e.skillCd || 3.4) * diffCfg.cdMult) - dt * chillFactor);
+      const baseSkillCd = e.id === "mirror_self" ? Math.max(1.15, (e.skillCd || 2.3) * 0.52) : (e.skillCd || 3.4);
+      e.skillTimer = Math.max(0, (e.skillTimer ?? baseSkillCd * diffCfg.cdMult) - dt * chillFactor);
       if (e.skillTimer <= 0) {
-        e.skillTimer = (e.skillCd || 3.4) * diffCfg.cdMult;
+        e.skillTimer = baseSkillCd * diffCfg.cdMult;
         e.skillStep = ((e.skillStep || 0) + 1) % 3;
         e.anim = "attack";
         e.animTimer = 0.35;
@@ -831,14 +1027,30 @@ export function updateEnemiesAndBosses(dt) {
           }
         } else if (e.id === "mirror_self") {
           const loadout = e.mirrorLoadout && e.mirrorLoadout.length > 0 ? e.mirrorLoadout : ["arcane_beam", "void_rift", "tempest_field", "gravity_singularity"];
-          e.mirrorStep = ((e.mirrorStep || 0) + 1) % loadout.length;
-          const spellId = loadout[e.mirrorStep];
+          let isComboFollowup = false;
+          let spellId;
+          if (Array.isArray(e.mirrorComboQueue) && e.mirrorComboQueue.length > 0) {
+            spellId = e.mirrorComboQueue.shift();
+            isComboFollowup = true;
+          } else {
+            spellId = pickSmartMirrorSkill(loadout, dist, e);
+            const comboChance = e.hp <= e.maxHp * 0.5 ? 0.75 : 0.55;
+            if (loadout.length >= 2 && Math.random() < comboChance) {
+              const followups = loadout.filter((id) => id !== spellId);
+              const nextId = followups[Math.floor(Math.random() * followups.length)];
+              if (nextId) {
+                e.mirrorComboQueue = [nextId];
+                e.skillTimer = 0.58;
+              }
+            }
+          }
+          e.lastMirrorSpell = spellId;
           const sp = SPELLS.find((sObj) => sObj.id === spellId);
           const label = (sp?.name || spellId).toUpperCase();
           const skColor = e.mirrorClass === "ranger" ? "#4ade80" : e.mirrorClass === "gilded" ? "#facc15" : "#c084fc";
           const spot = clampPointInBossRoom(leadX, leadY, bossRoom, p.x, p.y);
-          addFloat(e.x, e.y - 0.5, `MIRROR ${label}!`, skColor);
-          const dur = 0.5 * wMult;
+          addFloat(e.x, e.y - 0.5, isComboFollowup ? `COMBO ${label}!` : `MIRROR ${label}!`, skColor);
+          const dur = (isComboFollowup ? 0.36 : 0.44) * wMult;
           e.bossAction = {
             type: "mirror_cast",
             spellId,
