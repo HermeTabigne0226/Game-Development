@@ -1635,7 +1635,7 @@ export function renderFrame(ts) {
     ctx.restore();
   }
 
-  if (!isMobileLayout() && mouse.inside && mouse.x !== null && !modalOpen && !s.runEnded) {
+  if (mouse.inside && mouse.x !== null && !modalOpen && !s.runEnded) {
     ctx.save();
     ctx.strokeStyle = "rgba(250, 204, 21, 0.7)";
     ctx.lineWidth = 1.5;

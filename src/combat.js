@@ -68,7 +68,7 @@ export function getAimAngle() {
   if (touchMove.active && (Math.abs(touchMove.x) > 0.1 || Math.abs(touchMove.y) > 0.1)) {
     return Math.atan2(touchMove.y, touchMove.x);
   }
-  if (!isMobileLayout() && mouse.inside && mouse.x !== null) {
+  if (mouse.inside && mouse.x !== null) {
     return Math.atan2(mouse.y - p.y, mouse.x - p.x);
   }
   return p.aimAngle;
@@ -79,7 +79,7 @@ function findVisibleTargetPos(p, angle, maxRange, fallbackDist = Math.min(3.8, m
   const s = runtime.state;
   const dirX = Math.cos(angle);
   const dirY = Math.sin(angle);
-  const useCursor = !isMobileLayout() && !touchAim.active && mouse.inside && mouse.x !== null && mouse.y !== null;
+  const useCursor = !touchAim.active && mouse.inside && mouse.x !== null && mouse.y !== null;
   let bestEnemy = null;
   let bestScore = Infinity;
   for (const e of s.level.enemies) {

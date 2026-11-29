@@ -71,8 +71,11 @@ function setupControls() {
   window.addEventListener("keyup", (e) => keys.delete(e.key.toLowerCase()));
   window.addEventListener("blur", () => keys.clear());
 
+  const isTouchOnlyDevice = () =>
+    window.matchMedia("(pointer: coarse)").matches && !window.matchMedia("(any-pointer: fine)").matches;
+
   canvas.addEventListener("mousemove", (e) => {
-    if (isMobileLayout()) {
+    if (isTouchOnlyDevice()) {
       mouse.inside = false;
       mouse.down = false;
       return;
@@ -84,7 +87,7 @@ function setupControls() {
   });
   canvas.addEventListener("mouseleave", () => { mouse.inside = false; });
   canvas.addEventListener("mousedown", (e) => {
-    if (isMobileLayout()) {
+    if (isTouchOnlyDevice()) {
       mouse.inside = false;
       mouse.down = false;
       return;
@@ -851,13 +854,13 @@ function setupControls() {
     }, 60);
   });
   window.addEventListener("resize", () => {
-    if (isMobileLayout()) {
+    if (isTouchOnlyDevice()) {
       mouse.inside = false;
       mouse.down = false;
     }
   });
   window.visualViewport?.addEventListener("resize", () => {
-    if (isMobileLayout()) {
+    if (isTouchOnlyDevice()) {
       mouse.inside = false;
       mouse.down = false;
     }

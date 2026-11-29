@@ -1,8 +1,15 @@
 // Game data: classes, storyline acts, relics, items, spells, enemies, elites, and meta-upgrades
 
-export const GAME_VERSION = "v.1.3.1.5 Beta";
+export const GAME_VERSION = "v.1.3.1.6 Beta";
 
 export const PATCH_NOTES = [
+  {
+    version: "v.1.3.1.6 Beta",
+    title: "Mouse Attack Support in Mobile Browser Layout",
+    notes: [
+      "Browser Mouse Aim & Attack in Mobile Mode: Desktop/laptop browsers resized to mobile layout (<= 960px) now keep full mouse cursor aiming, left-click basic attacks, and target reticle active alongside the mobile HUD.",
+    ],
+  },
   {
     version: "v.1.3.1.5 Beta",
     title: "PvP Class Rebalance, Ready Lock & Uniform Skill Cards",
