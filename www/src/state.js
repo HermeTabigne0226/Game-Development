@@ -54,7 +54,7 @@ export function loadMeta() {
     endlessBestFloor: 0,
     victories: 0,
     lastSeenPatchVersion: "",
-    settings: { sfxLevel: "high", musicLevel: "low", screenShake: true, showPerf: true, mobileButtonSize: "small", floatingText: "all" },
+    settings: { sfxLevel: "high", musicLevel: "low", screenShake: true, showPerf: true, mobileButtonSize: "small", floatingText: "all", graphicsQuality: "high" },
   };
   if (!loaded || typeof loaded !== "object") return base;
   return {
@@ -308,9 +308,9 @@ export function spawnBurst(tx, ty, color, count = 10, speedScale = 1) {
   if (!s) return;
   const cx = tx * TILE_SIZE;
   const cy = ty * TILE_SIZE;
-  const mobile = isMobileLayout();
-  const actualCount = mobile ? Math.max(2, Math.ceil(count * 0.55)) : count;
-  const maxParticles = mobile ? 45 : 80;
+  const q = runtime.meta.settings?.graphicsQuality || "high";
+  const actualCount = q === "low" ? Math.max(2, Math.ceil(count * 0.35)) : q === "medium" ? Math.max(3, Math.ceil(count * 0.65)) : count;
+  const maxParticles = q === "low" ? 28 : q === "medium" ? 52 : 80;
   if (s.particles.length >= maxParticles) {
     s.particles.splice(0, s.particles.length - maxParticles + Math.min(actualCount, 16));
   }
@@ -385,7 +385,8 @@ export function spawnVfxAnim(
   const s = runtime.state;
   if (!s) return;
   if (!Array.isArray(s.vfxAnims)) s.vfxAnims = [];
-  const maxVfx = isMobileLayout() ? 18 : 28;
+  const q = runtime.meta.settings?.graphicsQuality || "high";
+  const maxVfx = q === "low" ? 12 : q === "medium" ? 20 : 32;
   if (s.vfxAnims.length >= maxVfx) s.vfxAnims.shift();
   s.vfxAnims.push({
     x: tx * TILE_SIZE,

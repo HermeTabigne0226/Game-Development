@@ -355,6 +355,14 @@ function setupControls() {
     syncSettingsUI();
   });
 
+  const GRAPHICS_CYCLE = ["high", "medium", "low"];
+  document.getElementById("setting-graphics-btn")?.addEventListener("click", () => {
+    const idx = GRAPHICS_CYCLE.indexOf(runtime.meta.settings.graphicsQuality || "high");
+    runtime.meta.settings.graphicsQuality = GRAPHICS_CYCLE[(idx + 1) % GRAPHICS_CYCLE.length];
+    saveMeta();
+    syncSettingsUI();
+  });
+
   const FLOAT_TEXT_CYCLE = ["all", "damage", "off"];
   document.getElementById("setting-float-btn")?.addEventListener("click", () => {
     const idx = FLOAT_TEXT_CYCLE.indexOf(runtime.meta.settings.floatingText || "all");

@@ -122,12 +122,28 @@ function getTorchGlowCanvas() {
   return c;
 }
 
+let cachedStormGlow = null;
+function getStormGlowCanvas() {
+  if (cachedStormGlow) return cachedStormGlow;
+  const c = document.createElement("canvas");
+  c.width = 128;
+  c.height = 128;
+  const gctx = c.getContext("2d");
+  const grad = gctx.createRadialGradient(64, 64, 6, 64, 64, 64);
+  grad.addColorStop(0, "rgba(250, 204, 21, 0.16)");
+  grad.addColorStop(0.75, "rgba(250, 204, 21, 0.08)");
+  grad.addColorStop(1, "rgba(250, 204, 21, 0.02)");
+  gctx.fillStyle = grad;
+  gctx.fillRect(0, 0, 128, 128);
+  cachedStormGlow = c;
+  return c;
+}
+
 function drawGridVfxFrame(targetCtx, sheet, meta, frameIdx, dx, dy, dw, dh) {
   if (!sheet || !meta) return;
   const f = ((frameIdx % meta.frames) + meta.frames) % meta.frames;
   const col = f % meta.cols;
   const row = Math.floor(f / meta.cols);
-  targetCtx.imageSmoothingEnabled = false;
   targetCtx.drawImage(sheet, col * meta.fw, row * meta.fh, meta.fw, meta.fh, dx, dy, dw, dh);
 }
 
@@ -341,8 +357,12 @@ export function renderFrame(ts) {
   }
 
   // Props (Chests, Trial Chests, Shrines, Anvils, Doors, Breakables, Torches, Wells)
-  if (Array.isArray(lvl.ambientProps) && lvl.ambientProps.length) {
+  const gfxQuality = runtime.meta.settings?.graphicsQuality || "high";
+  if (gfxQuality !== "low" && Array.isArray(lvl.ambientProps) && lvl.ambientProps.length) {
     for (const ap of lvl.ambientProps) {
+      const apx = ap.x * TILE_SIZE;
+      const apy = ap.y * TILE_SIZE;
+      if (apx < viewMinX || apx > viewMaxX || apy < viewMinY || apy > viewMaxY) continue;
       const tx = Math.floor(ap.x);
       const ty = Math.floor(ap.y);
       if (!lvl.visible[ty]?.[tx]) continue;
@@ -1339,10 +1359,7 @@ export function renderFrame(ts) {
       ctx.save();
       ctx.globalAlpha = zoneAlpha;
 
-      ctx.fillStyle = "rgba(250, 204, 21, 0.1)";
-      ctx.beginPath();
-      ctx.arc(sx, sy, radPx, 0, Math.PI * 2);
-      ctx.fill();
+      ctx.drawImage(getStormGlowCanvas(), sx - radPx, sy - radPx, radPx * 2, radPx * 2);
 
       ctx.save();
       ctx.translate(sx, sy);
@@ -1455,9 +1472,13 @@ export function renderFrame(ts) {
 
   drawEntityChargesAndAuras(ctx, assets, ts, p);
 
+  let lastPtColor = "";
   for (const pt of s.particles) {
     if (pt.x < viewMinX || pt.x > viewMaxX || pt.y < viewMinY || pt.y > viewMaxY) continue;
-    ctx.fillStyle = pt.color;
+    if (pt.color !== lastPtColor) {
+      lastPtColor = pt.color;
+      ctx.fillStyle = lastPtColor;
+    }
     ctx.globalAlpha = Math.max(0, pt.life / pt.maxLife);
     ctx.fillRect(pt.x, pt.y, pt.size, pt.size);
   }
@@ -1468,8 +1489,14 @@ export function renderFrame(ts) {
   ctx.lineJoin = "round";
   ctx.lineWidth = 3;
   ctx.strokeStyle = "rgba(6, 8, 14, 0.92)";
+  let lastFtFont = "";
   for (const ft of s.floatingTexts) {
-    ctx.font = ft.kind === "skill" ? "800 11px sans-serif" : "bold 12px sans-serif";
+    if (ft.x < viewMinX || ft.x > viewMaxX || ft.y < viewMinY || ft.y > viewMaxY) continue;
+    const fnt = ft.kind === "skill" ? "800 11px sans-serif" : "bold 12px sans-serif";
+    if (fnt !== lastFtFont) {
+      lastFtFont = fnt;
+      ctx.font = fnt;
+    }
     ctx.globalAlpha = Math.min(1, (ft.life / ft.maxLife) * 1.45);
     ctx.strokeText(ft.text, ft.x, ft.y);
     ctx.fillStyle = ft.color;

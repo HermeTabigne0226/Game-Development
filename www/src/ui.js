@@ -929,6 +929,9 @@ export function syncSettingsUI() {
   if (btnSizeBtn) btnSizeBtn.textContent = BTN_SIZE_LABELS[m.settings.mobileButtonSize] || "Small";
   const floatBtn = document.getElementById("setting-float-btn");
   if (floatBtn) floatBtn.textContent = FLOAT_TEXT_LABELS[m.settings.floatingText] || "All";
+  const gfxLabels = { high: "High", medium: "Medium", low: "Low" };
+  const gfxBtn = document.getElementById("setting-graphics-btn");
+  if (gfxBtn) gfxBtn.textContent = gfxLabels[m.settings.graphicsQuality || "high"] || "High";
   updatePerfHUD();
 }
 
