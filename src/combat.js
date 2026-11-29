@@ -153,10 +153,15 @@ function findVisibleTargetPos(p, angle, maxRange, fallbackDist = Math.min(3.8, m
 export function grantXP(amount) {
   const s = runtime.state;
   const p = s.player;
+  const MAX_PLAYER_LEVEL = 30;
+  if (p.level >= MAX_PLAYER_LEVEL) {
+    p.xp = 0;
+    return;
+  }
   const scholarRank = runtime.meta.soulForge?.scholar_tome || 0;
   const scaledXp = Math.max(1, Math.round(amount * (1 + scholarRank * 0.12)));
   p.xp += scaledXp;
-  while (p.xp >= p.xpNext) {
+  while (p.xp >= p.xpNext && p.level < MAX_PLAYER_LEVEL) {
     p.xp -= p.xpNext;
     p.level += 1;
     p.skillPoints = (p.skillPoints || 0) + 1;
@@ -183,6 +188,11 @@ export function grantXP(amount) {
     const critMsg = critGain ? `, +${critGain}% CRIT` : "";
     const defMsg = defGain ? `, +${defGain} DEF` : "";
     addLog(`Level ${p.level} reached! +1 Skill Point, +${hpGain} HP, +${mpGain} MP, +${atkGain} ATK${defMsg}${critMsg}.`, "loot");
+    if (p.level >= MAX_PLAYER_LEVEL) {
+      p.xp = 0;
+      addLog("Maximum Level 30 reached!", "story");
+      break;
+    }
   }
   runtime.uiDirty = true;
   saveRun();
@@ -378,6 +388,23 @@ export function damageEnemy(enemy, rawDmg, isCrit = false, sourceLabel = "strike
     if (stats.setPassives.has("sunfire_burn")) {
       enemy.burnTimer = 3.0;
       enemy.burnDmg = Math.max(2, Math.round(stats.atk * 0.18));
+    }
+
+    // Weapon / Sub-weapon Rarity Passives (Bleed / Arcane Burn)
+    if (Array.isArray(stats.onHitEffects) && enemy.hp > 0) {
+      for (const eff of stats.onHitEffects) {
+        if (Math.random() < eff.chance) {
+          if (eff.kind === "burn") {
+            enemy.burnTimer = Math.max(enemy.burnTimer || 0, eff.dur);
+            enemy.burnDmg = Math.max(enemy.burnDmg || 0, eff.dmg);
+          } else {
+            const firstBleed = (enemy.bleedTimer || 0) <= 0;
+            enemy.bleedTimer = Math.max(enemy.bleedTimer || 0, eff.dur);
+            enemy.bleedDmg = Math.max(enemy.bleedDmg || 0, eff.dmg);
+            if (firstBleed) addFloat(enemy.x, enemy.y - 0.35, "BLEED!", "#f87171");
+          }
+        }
+      }
     }
 
     // Gilded Knight Passive: Crits reduce active skill cooldowns by 0.5s
@@ -1878,9 +1905,16 @@ export function hurtPlayer(rawDmg, sourceName, knockX = 0, knockY = 0, options =
   if (p.iFrames > 0 || s.runEnded || s.dyingTimer > 0) return;
 
   const stats = getPlayerStats();
-  const flatBlock = Math.floor(stats.def * 0.35);
+  if (!options.isReflect && (stats.dodgePct || 0) > 0 && Math.random() * 100 < stats.dodgePct) {
+    p.iFrames = 0.25;
+    addFloat(p.x, p.y - 0.45, "DODGED!", "#38bdf8");
+    spawnRing(p.x, p.y, 18, "#38bdf8", 0.2);
+    return;
+  }
+  const flatBlock = Math.floor(stats.def * 0.35) + (stats.flatBlock || 0);
   const pctMult = 100 / (100 + stats.def * 2.2);
-  const dmg = Math.max(1, Math.round(Math.max(1, rawDmg - flatBlock) * pctMult));
+  const reduceMult = 1 - Math.min(0.4, (stats.dmgReducePct || 0) / 100);
+  const dmg = Math.max(1, Math.round(Math.max(1, rawDmg - flatBlock) * pctMult * reduceMult));
   const blocked = Math.max(0, rawDmg - dmg);
   p.hp = Math.max(0, p.hp - dmg);
   p.iFrames = 0.45;
@@ -1912,11 +1946,12 @@ export function hurtPlayer(rawDmg, sourceName, knockX = 0, knockY = 0, options =
       }
     }
   }
-  if (!options.isReflect && stats.setPassives.has("vanguard_thorns")) {
-    const thornDmg = Math.max(1, Math.round(rawDmg * 0.25));
+  if (!options.isReflect && (stats.setPassives.has("vanguard_thorns") || (stats.thornsPct || 0) > 0)) {
+    const reflectPct = (stats.setPassives.has("vanguard_thorns") ? 0.25 : 0) + (stats.thornsPct || 0) / 100;
+    const thornDmg = Math.max(1, Math.round(rawDmg * reflectPct));
     for (const e of [...s.level.enemies]) {
       if (Math.hypot(e.x - p.x, e.y - p.y) <= 1.65) {
-        damageEnemy(e, thornDmg, false, "Vanguard Thorns", 0, 0, { isReflect: true, noOnHit: true });
+        damageEnemy(e, thornDmg, false, "Thorns", 0, 0, { isReflect: true, noOnHit: true });
       }
     }
   }

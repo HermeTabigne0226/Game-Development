@@ -77,7 +77,7 @@ export async function loadAllAssets(onProgress = null) {
     void_acolyte: "assets/generated/enemies/void_acolyte.png",
     void_acolyte_walk: "assets/generated/enemies/cultist/cultist_walk.png",
     void_acolyte_attack: "assets/generated/enemies/cultist/cultist_attack.png",
-    void_king: "assets/generated/void_king_boss.png",
+    void_king: "assets/generated/boss/void_king_boss.png",
     void_king_walk: "assets/generated/boss/lich_walk.png",
     void_king_attack: "assets/generated/boss/lich_attack.png",
     void_king_channel: "assets/generated/boss/lich_channel.png",

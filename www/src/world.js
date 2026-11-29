@@ -1009,8 +1009,12 @@ export function updateSimulation(dt) {
   if (s.mpRegenTimer >= 2.4) {
     s.mpRegenTimer -= 2.4;
     if (p.mp < stats.maxMp) {
-      const regenAmt = 1 + (p.bonusMpRegen || 0);
+      const regenAmt = 1 + (p.bonusMpRegen || 0) + (stats.itemMpRegen || 0);
       p.mp = Math.min(stats.maxMp, p.mp + regenAmt);
+      runtime.uiDirty = true;
+    }
+    if ((stats.itemHpRegen || 0) > 0 && p.hp > 0 && p.hp < stats.maxHp) {
+      p.hp = Math.min(stats.maxHp, p.hp + stats.itemHpRegen);
       runtime.uiDirty = true;
     }
   }

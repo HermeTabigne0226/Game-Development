@@ -27,6 +27,7 @@ import {
   dropInventoryItem,
   getActiveSetBonuses,
   getActiveSpells,
+  getItemRarityEffect,
   getMaxInventory,
   getPlayerStats,
   getRarityInfo,
@@ -184,7 +185,9 @@ export function openItemActionDialog(index) {
   const titleEl = document.getElementById("item-action-title");
   titleEl.textContent = item.qty > 1 ? `${item.name} (x${item.qty})` : item.name;
   titleEl.style.color = rInfo.color;
-  document.getElementById("item-action-desc").innerHTML = `<span class="rarity-badge" style="color:${rInfo.color};border-color:${rInfo.color};background:${rInfo.bg}">${rInfo.label}</span> ${item.desc}`;
+  const rEff = getItemRarityEffect(item, p.heroClass);
+  const effTag = rEff ? `<div class="cmp-set-note" style="margin-top:4px;color:#38bdf8">✦ Rarity Bonus: ${escapeHtml(rEff.label)}</div>` : "";
+  document.getElementById("item-action-desc").innerHTML = `<span class="rarity-badge" style="color:${rInfo.color};border-color:${rInfo.color};background:${rInfo.bg}">${rInfo.label}</span> ${item.desc}${effTag}`;
 
   const compareEl = document.getElementById("item-action-compare");
   if (compareEl) {
@@ -439,7 +442,9 @@ export function openEquippedActionDialog(slot) {
   const titleEl = document.getElementById("item-action-title");
   titleEl.textContent = item.name;
   titleEl.style.color = rInfo.color;
-  document.getElementById("item-action-desc").innerHTML = `<span class="rarity-badge" style="color:${rInfo.color};border-color:${rInfo.color};background:${rInfo.bg}">${rInfo.label}</span> ${item.desc}`;
+  const rEff = getItemRarityEffect(item, p.heroClass);
+  const effTag = rEff ? `<div class="cmp-set-note" style="margin-top:4px;color:#38bdf8">✦ Rarity Bonus: ${escapeHtml(rEff.label)}</div>` : "";
+  document.getElementById("item-action-desc").innerHTML = `<span class="rarity-badge" style="color:${rInfo.color};border-color:${rInfo.color};background:${rInfo.bg}">${rInfo.label}</span> ${item.desc}${effTag}`;
 
   const compareEl = document.getElementById("item-action-compare");
   if (compareEl) {

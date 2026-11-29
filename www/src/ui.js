@@ -9,6 +9,7 @@ import {
   getActiveSpells,
   getDashCooldown,
   getDashMpCost,
+  getItemRarityEffect,
   getMaxInventory,
   getPlayerStats,
   getRarityInfo,
@@ -760,7 +761,8 @@ export function updateUI() {
         box.style.borderColor = rInfo.color;
         const forgeBadge = lv > 0 ? `<span class="forge-lv-badge forge-lv-${Math.min(6, lv)}">+${lv}</span>` : "";
         box.innerHTML = `${forgeBadge}<img src="${item.icon}" class="pixel-icon" alt="${item.name}" /><span class="pd-label" style="color:${rInfo.color}">${cell.label}</span>`;
-        box.title = `[${rInfo.label}] ${item.name} — ${item.desc}`;
+        const rEff = getItemRarityEffect(item, p.heroClass);
+        box.title = `[${rInfo.label}] ${item.name} — ${item.desc}${rEff ? ` · ✦ ${rEff.label}` : ""}`;
         box.draggable = true;
         box.addEventListener("dragstart", (e) => {
           e.dataTransfer?.setData("text/plain", JSON.stringify({ kind: "unequip", slot: cell.slot }));
@@ -916,11 +918,12 @@ export function updateUI() {
       const rInfo = getRarityInfo(item);
       if (!isUpgrade && !isSelected && !trashMode) btn.style.borderColor = rInfo.color;
       btn.style.background = rInfo.bg;
+      const rEff = getItemRarityEffect(item, p.heroClass);
       btn.title = trashMode
         ? `Trash ${item.name} (Click to confirm)`
         : batchSelectMode
           ? `Select ${item.name} for batch delete`
-          : `[${rInfo.label}] ${item.name} — ${item.desc}${isUpgrade ? " [BETTER GEAR AVAILABLE!]" : ""}`;
+          : `[${rInfo.label}] ${item.name} — ${item.desc}${rEff ? ` · ✦ ${rEff.label}` : ""}${isUpgrade ? " [BETTER GEAR AVAILABLE!]" : ""}`;
       if (item.type === "consumable" && !trashMode && !batchSelectMode) {
         btn.draggable = true;
         btn.addEventListener("dragstart", (e) => {

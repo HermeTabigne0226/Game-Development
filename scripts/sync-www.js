@@ -59,6 +59,8 @@ const ITEMS_TO_COPY = [
   "assets/generated/anvil_forge.png",
   "assets/generated/exit_stairs_256x256.png",
   "assets/generated/shards",
+  "assets/audio/Shield Block Free Sound Effect.mp3",
+  "assets/audio/new audio",
 ];
 
 function copyRecursive(src, dest) {

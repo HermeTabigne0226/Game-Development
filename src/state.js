@@ -208,8 +208,65 @@ export function getActiveSetBonuses(p = runtime.state?.player) {
   return { counts, totals, passives, activeLabels };
 }
 
+export function getItemRarityEffect(item, heroClass = "gilded") {
+  if (!item || !item.slot) return null;
+  const rKey = getRarityKey(item);
+  const tier = rKey === "legendary" ? 3 : rKey === "unique" ? 2 : rKey === "rare" ? 1 : 0;
+  if (tier === 0) return null;
+
+  const resolvedCls = heroClass === "paladin" ? "gilded" : heroClass;
+  const isWeapon = item.slot === "weapon" || (item.slot === "subweapon" && item.subType !== "shield");
+  if (isWeapon) {
+    const chance = tier === 3 ? 0.45 : tier === 2 ? 0.35 : 0.25;
+    const dmg = tier === 3 ? 8 : tier === 2 ? 5 : 3;
+    const dur = tier === 3 ? 3.5 : 3.0;
+    const isMage = resolvedCls === "mage" || item.weaponType === "wand" || item.subType === "tome";
+    const isRanger = resolvedCls === "ranger" || item.weaponType === "bow" || item.subType === "quiver";
+    const kind = isMage ? "burn" : "bleed";
+    const name = isMage ? "Arcane Burn" : isRanger ? "Serrated Bleed" : "Bleed";
+    return {
+      kind,
+      chance,
+      dmg,
+      dur,
+      label: `${Math.round(chance * 100)}% on hit: ${name} (${dmg}/tick, ${dur}s)`,
+    };
+  }
+  if (item.slot === "armor") {
+    const dmgReducePct = tier === 3 ? 14 : tier === 2 ? 9 : 5;
+    return { kind: "dmgReduce", value: dmgReducePct, label: `-${dmgReducePct}% Incoming Damage` };
+  }
+  if (item.slot === "helmet") {
+    const flatBlock = tier === 3 ? 7 : tier === 2 ? 4 : 2;
+    return { kind: "flatBlock", value: flatBlock, label: `+${flatBlock} Flat Damage Block` };
+  }
+  if (item.slot === "boots") {
+    const dodgePct = tier === 3 ? 15 : tier === 2 ? 10 : 6;
+    return { kind: "dodge", value: dodgePct, label: `${dodgePct}% Dodge Chance` };
+  }
+  if (item.slot === "subweapon" && item.subType === "shield") {
+    const thornsPct = tier === 3 ? 30 : tier === 2 ? 20 : 12;
+    return { kind: "thorns", value: thornsPct, label: `Reflects ${thornsPct}% Damage` };
+  }
+  if (item.slot === "ring") {
+    const hpRegen = tier === 3 ? 4 : tier === 2 ? 2 : 1;
+    return { kind: "hpRegen", value: hpRegen, label: `Regenerates +${hpRegen} HP / 2.4s` };
+  }
+  if (item.slot === "necklace") {
+    const mpRegen = tier === 3 ? 4 : tier === 2 ? 2 : 1;
+    return { kind: "mpRegen", value: mpRegen, label: `Regenerates +${mpRegen} MP / 2.4s` };
+  }
+  return null;
+}
+
 export function getPlayerStats(p = runtime.state?.player) {
-  if (!p) return { atk: 7, def: 2, crit: 10, maxHp: 42, maxMp: 20, moveSpeed: 4.5, setPassives: new Set() };
+  if (!p) {
+    return {
+      atk: 7, def: 2, crit: 10, maxHp: 42, maxMp: 20, moveSpeed: 4.5,
+      setPassives: new Set(), dmgReducePct: 0, flatBlock: 0, dodgePct: 0,
+      thornsPct: 0, itemHpRegen: 0, itemMpRegen: 0, onHitEffects: [],
+    };
+  }
   const resolvedId = p.heroClass === "paladin" ? "gilded" : p.heroClass;
   const cls = HERO_CLASSES[resolvedId] || HERO_CLASSES.gilded;
   const tempDefBonus = p.tempDef || 0;
@@ -219,6 +276,13 @@ export function getPlayerStats(p = runtime.state?.player) {
   let bonusHp = 0;
   let bonusMp = 0;
   let speedBonus = cls.bonusSpeed || 0;
+  let dmgReducePct = 0;
+  let flatBlock = 0;
+  let dodgePct = 0;
+  let thornsPct = 0;
+  let itemHpRegen = 0;
+  let itemMpRegen = 0;
+  const onHitEffects = [];
 
   for (const item of Object.values(p.equipment || {})) {
     if (!item) continue;
@@ -229,6 +293,16 @@ export function getPlayerStats(p = runtime.state?.player) {
     bonusMp += item.maxMp || 0;
     speedBonus += item.speed || 0;
     if (item.slot === "boots") speedBonus += 0.55;
+    const rEff = getItemRarityEffect(item, p.heroClass);
+    if (rEff) {
+      if (rEff.kind === "dmgReduce") dmgReducePct += rEff.value;
+      else if (rEff.kind === "flatBlock") flatBlock += rEff.value;
+      else if (rEff.kind === "dodge") dodgePct += rEff.value;
+      else if (rEff.kind === "thorns") thornsPct += rEff.value;
+      else if (rEff.kind === "hpRegen") itemHpRegen += rEff.value;
+      else if (rEff.kind === "mpRegen") itemMpRegen += rEff.value;
+      else if (rEff.kind === "bleed" || rEff.kind === "burn") onHitEffects.push(rEff);
+    }
   }
 
   const sets = getActiveSetBonuses(p);
@@ -252,6 +326,13 @@ export function getPlayerStats(p = runtime.state?.player) {
     maxMp: p.maxMp + bonusMp,
     moveSpeed: 4.5 + speedBonus + (p.hasteTimer > 0 ? (p.hasteBonus || 0.7) : 0),
     setPassives: sets.passives,
+    dmgReducePct: Math.min(40, dmgReducePct),
+    flatBlock,
+    dodgePct: Math.min(35, dodgePct),
+    thornsPct,
+    itemHpRegen,
+    itemMpRegen,
+    onHitEffects,
   };
 }
 

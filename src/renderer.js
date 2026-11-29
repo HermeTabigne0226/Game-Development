@@ -275,12 +275,17 @@ export function renderFrame(ts) {
         const sx = (quad % 2) * 128;
         const sy = Math.floor(quad / 2) * 128;
         ctx.drawImage(tilesImg, sx, sy, 128, 128, dx, dy, TILE_SIZE, TILE_SIZE);
-        if (tile !== TILE.WALL) {
-          ctx.fillStyle = quad === 3 ? "rgba(8, 10, 18, 0.44)" : "rgba(8, 10, 18, 0.24)";
+        if (tile === TILE.WALL) {
+          ctx.fillStyle = "rgba(4, 6, 12, 0.54)";
+          ctx.fillRect(dx, dy, TILE_SIZE, TILE_SIZE);
+          ctx.fillStyle = "rgba(0, 0, 0, 0.42)";
+          ctx.fillRect(dx, dy + TILE_SIZE - 3, TILE_SIZE, 3);
+        } else if (quad === 3) {
+          ctx.fillStyle = "rgba(8, 10, 18, 0.16)";
           ctx.fillRect(dx, dy, TILE_SIZE, TILE_SIZE);
         }
       } else {
-        ctx.fillStyle = tile === TILE.WALL ? "#1e2436" : "#2e3548";
+        ctx.fillStyle = tile === TILE.WALL ? "#121622" : "#2e3548";
         ctx.fillRect(dx, dy, TILE_SIZE, TILE_SIZE);
       }
 
@@ -361,6 +366,12 @@ export function renderFrame(ts) {
             ctx.fillRect(dx + 4, sy, TILE_SIZE - 8, 1);
           }
         }
+        const stPulse = 0.55 + 0.45 * Math.sin(ts * 0.005);
+        ctx.save();
+        ctx.strokeStyle = `rgba(56, 189, 248, ${0.5 + 0.45 * stPulse})`;
+        ctx.lineWidth = 2;
+        ctx.strokeRect(dx + 1.5, dy + 1.5, TILE_SIZE - 3, TILE_SIZE - 3);
+        ctx.restore();
       }
 
       if (!isVis) {
@@ -1290,6 +1301,36 @@ export function renderFrame(ts) {
     ctx.stroke();
     ctx.fill();
     ctx.restore();
+
+    if (!lvl.isPvp && lvl.enemies.length === 0 && lvl.stairsPos) {
+      const ex = lvl.stairsPos.x + 0.5;
+      const ey = lvl.stairsPos.y + 0.5;
+      const distToExit = Math.hypot(ex - p.x, ey - p.y);
+      if (distToExit > 1.2) {
+        const eAng = Math.atan2(ey - p.y, ex - p.x);
+        const pulse = 0.5 + 0.5 * Math.sin(ts * 0.007);
+        const eOrbit = 34 + pulse * 4;
+        const eax = p.x * TILE_SIZE + Math.cos(eAng) * eOrbit;
+        const eay = p.y * TILE_SIZE + Math.sin(eAng) * eOrbit - pz * 0.5;
+        ctx.save();
+        ctx.translate(eax, eay);
+        ctx.rotate(eAng);
+        ctx.fillStyle = pulse > 0.45 ? "#fde047" : "#38bdf8";
+        ctx.strokeStyle = "#090d16";
+        ctx.lineWidth = 2.4;
+        ctx.shadowColor = "rgba(250, 204, 21, 0.85)";
+        ctx.shadowBlur = 8;
+        ctx.beginPath();
+        ctx.moveTo(12, 0);
+        ctx.lineTo(-6, -8);
+        ctx.lineTo(-2, 0);
+        ctx.lineTo(-6, 8);
+        ctx.closePath();
+        ctx.stroke();
+        ctx.fill();
+        ctx.restore();
+      }
+    }
   }
 
   // Slashes (Animated VFX Sheets + 3-Frame Holy Gold & Steel/Cyan Pixel-Art Sprites)
@@ -2180,11 +2221,28 @@ export function renderMinimap() {
     for (let x = 0; x < MAP_W; x++) {
       if (!lvl.explored[y][x]) continue;
       const tile = lvl.grid[y][x];
-      if (tile === TILE.WALL) mCtx.fillStyle = "#2b354f";
-      else if (tile === TILE.STAIRS) mCtx.fillStyle = "#38bdf8";
+      if (tile === TILE.WALL) mCtx.fillStyle = "#1a2030";
+      else if (tile === TILE.STAIRS) {
+        const blink = Math.sin(performance.now() * 0.009) > 0;
+        mCtx.fillStyle = blink ? "#fde047" : "#38bdf8";
+      }
       else mCtx.fillStyle = lvl.visible[y][x] ? "#4b5b7c" : "#1e2638";
       mCtx.fillRect(Math.floor(x * sx), Math.floor(y * sy), Math.ceil(sx), Math.ceil(sy));
     }
+  }
+
+  if (lvl.stairsPos && lvl.explored[lvl.stairsPos.y]?.[lvl.stairsPos.x]) {
+    const blink = Math.sin(performance.now() * 0.009) > 0;
+    mCtx.save();
+    mCtx.strokeStyle = blink ? "#fde047" : "#38bdf8";
+    mCtx.lineWidth = 1.4;
+    mCtx.strokeRect(
+      (lvl.stairsPos.x + 0.5) * sx - (blink ? 3.5 : 2.5),
+      (lvl.stairsPos.y + 0.5) * sy - (blink ? 3.5 : 2.5),
+      blink ? 7 : 5,
+      blink ? 7 : 5
+    );
+    mCtx.restore();
   }
 
   if (lvl.isBossFloor && lvl.rooms?.length) {

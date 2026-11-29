@@ -1,6 +1,6 @@
 // Game data: classes, storyline acts, relics, items, spells, enemies, elites, and meta-upgrades
 
-export const GAME_VERSION = "v.1.3.2.1 Beta";
+export const GAME_VERSION = "v.1.3.2.2 Beta";
 
 export const HERO_PATCH_NOTES = [
   {
@@ -16,6 +16,17 @@ export const HERO_PATCH_NOTES = [
 ];
 
 export const PATCH_NOTES = [
+  {
+    version: "v.1.3.2.2 Beta",
+    title: "Rarity Passive Effects, Malakor Fix, Lv 30 Cap & Audio/Dungeon Polish",
+    notes: [
+      "Higher-Rarity Gear Effects: Rare, Unique, and Legendary items now grant class- & slot-based passive bonuses — Weapons/Off-hands (Bleed or Arcane Burn on hit), Armor (-5/9/14% DMG taken), Helmet (+2/4/7 flat block), Boots (6/10/15% Dodge), Shields (12/20/30% Thorns), Rings (+1/2/4 HP regen), and Necklaces (+1/2/4 MP regen).",
+      "Smooth Forge Glow (+1 to +6): Smoothed the radial aura and brightness progression from subtle (+1) up to radiant Celestial (+6).",
+      "Malakor Boss Sprite & Intro Fix: Fixed Malakor, the Hollow King's sprite path so he remains visible in combat and appears properly in the Boss Intro.",
+      "Dungeon Readability & Level Cap: Darkened wall tiles for clearer floor contrast, added a pulsing exit compass arrow around the hero after clearing a floor + blinking exit beacon on the minimap, and capped Hero Level at 30.",
+      "Audio Updates: Added custom Shield Block SFX (with 3s float cooldown) and updated the peaceful exploration BGM to snes-no-enemy.wav.",
+    ],
+  },
   {
     version: "v.1.3.2.1 Beta",
     title: "Forge Glow Tiers (+1 to +6), Base Stat Compare & Escape Hotkey",

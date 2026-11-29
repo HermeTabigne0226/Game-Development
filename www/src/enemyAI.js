@@ -297,13 +297,25 @@ export function updateEnemiesAndBosses(dt) {
       if (e.hp <= 0) continue;
     }
 
-    // Burn DOT (Sunfire 4pc)
+    // Burn DOT (Sunfire 4pc & Rarity Burn)
     if ((e.burnTimer || 0) > 0) {
       e.burnTimer = Math.max(0, e.burnTimer - dt);
       e.burnTick = (e.burnTick || 0) - dt;
       if (e.burnTick <= 0) {
         e.burnTick = 0.75;
         damageEnemy(e, e.burnDmg || 3, false, "Sunfire Burn", 0, 0, { noOnHit: true, isAoe: true });
+        if (e.hp <= 0) continue;
+      }
+    }
+
+    // Bleed DOT (Weapon Rarity Passive)
+    if ((e.bleedTimer || 0) > 0) {
+      e.bleedTimer = Math.max(0, e.bleedTimer - dt);
+      e.bleedTick = (e.bleedTick || 0) - dt;
+      if (e.bleedTick <= 0) {
+        e.bleedTick = 0.75;
+        spawnBurst(e.x, e.y, "#ef4444", 3, 0.5);
+        damageEnemy(e, e.bleedDmg || 3, false, "Bleed", 0, 0, { noOnHit: true, isAoe: true });
         if (e.hp <= 0) continue;
       }
     }

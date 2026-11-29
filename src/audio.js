@@ -5,6 +5,8 @@ class SoundEngine {
     this.ctx = null;
     this.muted = false;
     this.volumeScale = 1.0;
+    this._shieldBlockAudio = typeof Audio !== "undefined" ? new Audio("assets/audio/Shield Block Free Sound Effect.mp3") : null;
+    if (this._shieldBlockAudio) this._shieldBlockAudio.preload = "auto";
   }
 
   setLevel(level) {
@@ -250,6 +252,15 @@ class SoundEngine {
     this.playTone(145, 0.18, "triangle", 0.1, 52);
   }
   shieldClang() {
+    if (this.muted) return;
+    if (this._shieldBlockAudio) {
+      try {
+        const clip = this._shieldBlockAudio.cloneNode();
+        clip.volume = Math.min(1, 0.55 * this.volumeScale);
+        clip.play().catch(() => {});
+        return;
+      } catch {}
+    }
     this.playTone(130, 0.08, "triangle", 0.16, 54);
     this.playTone(520, 0.12, "square", 0.055, 290);
     this.playTone(980, 0.19, "triangle", 0.08, 640);
@@ -298,7 +309,7 @@ export const sfx = new SoundEngine();
 
 const BGM_TRACKS = {
   town: "assets/audio/new audio/snes_shattered_crown_menu.wav",
-  explore: "assets/audio/new audio/snes_shattered_crown_no_enemy.wav",
+  explore: "assets/audio/new audio/snes-no-enemy.wav",
   battle: "assets/audio/new audio/snes_shattered_crown_combat.wav",
   boss: "assets/audio/new audio/snes_shattered_crown_boss.wav",
 };
