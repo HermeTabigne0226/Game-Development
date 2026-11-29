@@ -1,6 +1,6 @@
 // Game data: classes, storyline acts, relics, items, spells, enemies, elites, and meta-upgrades
 
-export const GAME_VERSION = "v.1.3.2.5 Beta";
+export const GAME_VERSION = "v.1.3.2.6 Beta";
 
 export const HERO_PATCH_NOTES = [
   {
@@ -26,10 +26,18 @@ export const HERO_PATCH_NOTES = [
 
 export const PATCH_NOTES = [
   {
+    version: "v.1.3.2.6 Beta",
+    title: "Shop & Forge Bag Pages & HUD Alignment",
+    notes: [
+      "Shop & Forge Bag Pages: Added 20-slot pages with Back and Next arrows in Quartermaster Shop and Foundry Forge when your satchel holds more than 20 slots.",
+      "Bag HUD Layout: Centered your Gold display and right-aligned the Gear Upgrade badge on the top-left Bag button.",
+    ],
+  },
+  {
     version: "v.1.3.2.5 Beta",
     title: "Top-Left HUD Alignment Polish",
     notes: [
-      "Top-Left HUD Alignment: Widened the Hero Profile row, HP/MP/EXP bars, and Bag + Gold + Gear Upgrade pill to a uniform 218px width so every element aligns cleanly.",
+      "Top-Left HUD Alignment: Widened the Hero Profile row, HP/MP/EXP bars, and Bag + Gold + Gear Upgrade bar to a uniform width so every element lines up cleanly.",
     ],
   },
   {
@@ -37,13 +45,13 @@ export const PATCH_NOTES = [
     title: "Boss HUD Polish, Shop/Forge Compare Toggle, Gold HUD & History Tracking",
     notes: [
       "Boss HUD Bar Overhaul: Moved Total Boss HP to top-right, Phase HP to bar center, x2/x1 inside the bar right, PHASE 1/2 badge outside upper-right, split Phase 1 (1/3 HP) & Phase 2 (full HP), and removed the redundant overhead boss HP bar.",
-      "Shop & Forge Comparison + Toggle: Added Off-Class (OFF / ✕) and Better Gear (▲) indicators in Quartermaster Shop, toggleable floating Equipped Comparison cards in both Shop and Foundry Forge, and [Space] hotkey for Consume / Use & Equip.",
-      "Top-Left Gold HUD & Game History: Added Gold pill to the top-left HUD bar, IN PROGRESS & ABANDONED run tracking in Game History, and clean 2-column / 4-column Sanctum Records stat pills.",
+      "Shop & Forge Comparison + Toggle: Added Off-Class and Better Gear indicators in Quartermaster Shop, toggleable floating Equipped Comparison cards in both Shop and Foundry Forge, and [Space] hotkey for Consume / Use & Equip.",
+      "Top-Left Gold HUD & Game History: Added Gold display to the top-left HUD bar, In Progress & Abandoned run tracking in Game History, and clean Sanctum Records summary cards.",
     ],
   },
   {
     version: "v.1.3.2.3 Beta",
-    title: "2x Boss Phase 2 Cinematics, Scroll Set, Shop Compare & IndexedDB History",
+    title: "2x Boss Phase 2 Cinematics, Scroll Set, Shop Compare & Game History",
     icons: [
       { src: "spritecook-inventory-icons/scroll.png", label: "New Scrolls" },
       { src: "assets/exit_stairs_256x256.png", label: "Exit Stairs" },
@@ -51,11 +59,11 @@ export const PATCH_NOTES = [
       { src: "assets/generated/anvil_forge.png", label: "Runic Forge" },
     ],
     notes: [
-      "2x Boss Health Bars & Phase 2 Cinematics: Bosses now display Phase 1 (x2) and Phase 2 bars; depleting Phase 1 freezes combat and triggers each boss's center transition (Goblin Jump, Knight Dash, Void King Teleport, Mirror Boss Flashbang + SFX).",
+      "2x Boss Health Bars & Phase 2 Cinematics: Bosses now display Phase 1 (x2) and Phase 2 bars; depleting Phase 1 freezes combat and triggers each boss's center transition (Goblin Jump, Knight Dash, Void King Teleport, Mirror Boss Flashbang + sound effects).",
       "New Floor-Scaled Scroll Set: Added Scroll of Vitality (HP Regen), Scroll of Mana Flow (MP Regen), Scroll of Swiftness (Move Speed), and Scroll of Precision (CRIT) alongside Scroll of Valor with colored scroll outlines and floor-scaled stats & costs.",
       "Shop & Forge Overhaul: Added a floating Equipped Item Comparison card to the left of selected Shop gear, click-anywhere pane focus with inactive pane dimming, off-class Forge indicators, and removed the Shop scrollbar.",
       "Mirror Boss, Boss 2 & Dungeons: Mirror Champion now matches your class & skills from Boss Intro with rapid smart combos; Kaelen (Boss 2) is centered and uses Iron Toss when pinned against a wall; Act IV uses class-themed Mirror tilesets.",
-      "Game History (IndexedDB), Quest Skill Select & Hero Patches: Added Main Menu Game History powered by IndexedDB, 4-column Quest Skill Selection, Sanctum Well REGEN +HP/+MP floats, and skill/item icons in Patch Notes.",
+      "Game History, Quest Skill Select & Hero Patches: Added Main Menu Game History, 4-column Quest Skill Selection, Sanctum Well HP & MP regeneration callouts, and skill/item icons in Patch Notes.",
     ],
   },
   {
@@ -64,9 +72,9 @@ export const PATCH_NOTES = [
     notes: [
       "Higher-Rarity Gear Effects: Rare, Unique, and Legendary items now grant class- & slot-based passive bonuses — Weapons/Off-hands (Bleed or Arcane Burn on hit), Armor (-5/9/14% DMG taken), Helmet (+2/4/7 flat block), Boots (6/10/15% Dodge), Shields (12/20/30% Thorns), Rings (+1/2/4 HP regen), and Necklaces (+1/2/4 MP regen).",
       "Smooth Forge Glow (+1 to +6): Smoothed the radial aura and brightness progression from subtle (+1) up to radiant Celestial (+6).",
-      "Malakor Boss Sprite & Intro Fix: Fixed Malakor, the Hollow King's sprite path so he remains visible in combat and appears properly in the Boss Intro.",
+      "Malakor Boss Sprite & Intro Fix: Fixed Malakor, the Hollow King's appearance so he remains visible in combat and appears properly in the Boss Intro.",
       "Dungeon Readability & Level Cap: Darkened wall tiles for clearer floor contrast, added a pulsing exit compass arrow around the hero after clearing a floor + blinking exit beacon on the minimap, and capped Hero Level at 30.",
-      "Audio Updates: Added custom Shield Block SFX (with 3s float cooldown) and updated the peaceful exploration BGM to snes-no-enemy.wav.",
+      "Audio Updates: Added custom Shield Block sound effects (with a 3s callout cooldown) and updated the peaceful exploration music.",
     ],
   },
   {

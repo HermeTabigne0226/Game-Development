@@ -5494,6 +5494,18 @@ kbd {
   right: auto;
 }
 
+.shop-pager {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  margin-left: auto;
+  margin-right: 8px;
+}
+
+.shop-pager[hidden] {
+  display: none;
+}
+
 .mhud-gold-pill {
   justify-self: center;
   font-size: 0.72rem;

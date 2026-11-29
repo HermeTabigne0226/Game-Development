@@ -598,6 +598,7 @@ export function openShopDialog(shop) {
   let selectedWareIdx = 0;
   let activeShopPane = "buy";
   let showShopCompare = true;
+  let sellPage = 0;
 
   const renderSkillSwapPanel = (locked) => {
     const panel = document.getElementById("shop-skill-swap-panel");
@@ -749,8 +750,25 @@ export function openShopDialog(shop) {
       : "All floor enemies defeated! Browse wares, swap a skill, or sell excess gear before facing the Boss.";
 
     const maxInv = getMaxInventory(p);
+    const sellPageSize = 20;
+    const sellTotalPages = Math.max(1, Math.ceil(maxInv / sellPageSize));
+    if (sellPage >= sellTotalPages) sellPage = sellTotalPages - 1;
     const sellCapEl = document.getElementById("shop-sell-cap");
     if (sellCapEl) sellCapEl.textContent = `${p.inventory.length}/${maxInv}`;
+    let sellPager = document.getElementById("shop-sell-pager");
+    if (!sellPager && sellCapEl?.parentElement) {
+      sellPager = document.createElement("span");
+      sellPager.id = "shop-sell-pager";
+      sellPager.className = "shop-pager";
+      sellCapEl.parentElement.insertBefore(sellPager, sellCapEl);
+    }
+    if (sellPager) {
+      sellPager.hidden = sellTotalPages <= 1;
+      sellPager.innerHTML = `<button type="button" class="inv-page-btn" ${sellPage <= 0 ? "disabled" : ""}>‹</button><span class="inv-page-label">${sellPage + 1}/${sellTotalPages}</span><button type="button" class="inv-page-btn" ${sellPage >= sellTotalPages - 1 ? "disabled" : ""}>›</button>`;
+      const [prevB, nextB] = sellPager.querySelectorAll("button");
+      prevB?.addEventListener("click", (e) => { e.stopPropagation(); if (sellPage > 0) { sellPage--; renderShopContents(); } });
+      nextB?.addEventListener("click", (e) => { e.stopPropagation(); if (sellPage < sellTotalPages - 1) { sellPage++; renderShopContents(); } });
+    }
 
     const sellEl = document.getElementById("shop-sell-list");
     const sellInspEl = document.getElementById("shop-sell-inspector");
@@ -761,9 +779,10 @@ export function openShopDialog(shop) {
     sellEl.innerHTML = "";
     if (selectedSellIdx >= p.inventory.length) selectedSellIdx = Math.max(0, p.inventory.length - 1);
 
-    const sellSlotCount = Math.max(20, maxInv);
-    for (let idx = 0; idx < sellSlotCount; idx++) {
-      const item = p.inventory[idx];
+    const sellStart = sellPage * sellPageSize;
+    for (let slotOffset = 0; slotOffset < sellPageSize; slotOffset++) {
+      const idx = sellStart + slotOffset;
+      const item = idx < maxInv ? p.inventory[idx] : null;
       const slotBtn = document.createElement("button");
       slotBtn.type = "button";
       if (!item) {
@@ -1126,6 +1145,7 @@ export function openForgeDialog(prop = null) {
   let selectedSalvageIdx = 0;
   let activeForgePane = "temper";
   let showForgeCompare = true;
+  let salvagePage = 0;
 
   const renderForge = () => {
     const p = s.player;
@@ -1253,15 +1273,33 @@ export function openForgeDialog(prop = null) {
     }
 
     const maxInv = getMaxInventory(p);
+    const salvPageSize = 20;
+    const salvTotalPages = Math.max(1, Math.ceil(maxInv / salvPageSize));
+    if (salvagePage >= salvTotalPages) salvagePage = salvTotalPages - 1;
     const salvCapEl = document.getElementById("forge-salvage-cap");
     if (salvCapEl) salvCapEl.textContent = `${p.inventory.length}/${maxInv}`;
+    let salvPager = document.getElementById("forge-salvage-pager");
+    if (!salvPager && salvCapEl?.parentElement) {
+      salvPager = document.createElement("span");
+      salvPager.id = "forge-salvage-pager";
+      salvPager.className = "shop-pager";
+      salvCapEl.parentElement.insertBefore(salvPager, salvCapEl);
+    }
+    if (salvPager) {
+      salvPager.hidden = salvTotalPages <= 1;
+      salvPager.innerHTML = `<button type="button" class="inv-page-btn" ${salvagePage <= 0 ? "disabled" : ""}>‹</button><span class="inv-page-label">${salvagePage + 1}/${salvTotalPages}</span><button type="button" class="inv-page-btn" ${salvagePage >= salvTotalPages - 1 ? "disabled" : ""}>›</button>`;
+      const [prevB, nextB] = salvPager.querySelectorAll("button");
+      prevB?.addEventListener("click", (e) => { e.stopPropagation(); if (salvagePage > 0) { salvagePage--; renderForge(); } });
+      nextB?.addEventListener("click", (e) => { e.stopPropagation(); if (salvagePage < salvTotalPages - 1) { salvagePage++; renderForge(); } });
+    }
     salvEl.innerHTML = "";
     const gearIndices = p.inventory.map((it, idx) => ({ it, idx })).filter((x) => x.it.slot);
     if (selectedSalvageIdx >= gearIndices.length) selectedSalvageIdx = Math.max(0, gearIndices.length - 1);
 
-    const salvGridSize = Math.max(20, maxInv);
-    for (let idx = 0; idx < salvGridSize; idx++) {
-      const it = p.inventory[idx];
+    const salvStart = salvagePage * salvPageSize;
+    for (let slotOffset = 0; slotOffset < salvPageSize; slotOffset++) {
+      const idx = salvStart + slotOffset;
+      const it = idx < maxInv ? p.inventory[idx] : null;
       const slotBtn = document.createElement("button");
       slotBtn.type = "button";
       if (!it) {
@@ -1361,7 +1399,7 @@ export function openForgeDialog(prop = null) {
     const anchorBtn = selTemper && selTemper.source === "Satchel"
       ? eqList?.children?.[selectedForgeIdx]
       : selSalv
-        ? salvEl?.children?.[selSalv.idx]
+        ? salvEl?.children?.[selSalv.idx - salvagePage * 20]
         : null;
 
     if (showForgeCompare && cmpItem?.slot && anchorBtn) {
