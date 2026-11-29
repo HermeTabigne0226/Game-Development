@@ -40,9 +40,17 @@ export function openPvpDialog() {
 
   const modeNetBtn = document.getElementById("btn-pvp-mode-network");
   const modeLanBtn = document.getElementById("btn-pvp-mode-lan");
+  const viewJoinBtn = document.getElementById("btn-pvp-view-join");
+  const viewCreateBtn = document.getElementById("btn-pvp-view-create");
+  const viewJoinSec = document.getElementById("pvp-view-join");
+  const viewCreateSec = document.getElementById("pvp-view-create");
   const connShell = document.getElementById("pvp-connection-shell");
   const netBar = document.getElementById("pvp-network-bar");
   const lanPanel = document.getElementById("pvp-lan-panel");
+  const lanRoleJoinBtn = document.getElementById("btn-pvp-lan-role-join");
+  const lanRoleHostBtn = document.getElementById("btn-pvp-lan-role-host");
+  const lanJoinControls = document.getElementById("pvp-lan-join-controls");
+  const lanHostControls = document.getElementById("pvp-lan-host-controls");
 
   const urlInput = document.getElementById("pvp-server-url");
   const connectBtn = document.getElementById("btn-pvp-connect");
@@ -64,12 +72,18 @@ export function openPvpDialog() {
   const roomView = document.getElementById("pvp-room-view");
 
   const heroNameInput = document.getElementById("pvp-hero-name");
+  const searchLobbyInput = document.getElementById("pvp-search-lobby");
   const lobbyListEl = document.getElementById("pvp-lobby-list");
   const roomNameInput = document.getElementById("pvp-room-name");
   const roomPassInput = document.getElementById("pvp-room-pass");
   const mapGridEl = document.getElementById("pvp-map-grid");
+  const selectedMapTitleEl = document.getElementById("pvp-selected-map-title");
+  const selectedMapDescEl = document.getElementById("pvp-selected-map-desc");
   const createBtn = document.getElementById("btn-pvp-create");
   const refreshBtn = document.getElementById("btn-pvp-refresh");
+  const windowFooterEl = document.getElementById("pvp-window-footer");
+  const footerHintEl = document.getElementById("pvp-footer-hint");
+  const footerCtaBtn = document.getElementById("btn-pvp-footer-cta");
 
   const roomNetBadgeEl = document.getElementById("pvp-room-network-badge");
   const roomTitleEl = document.getElementById("pvp-room-title");
@@ -96,6 +110,8 @@ export function openPvpDialog() {
   let pvpLoadout = [...prefs.loadout];
   let readyState = false;
   let activeMode = getPvpMode();
+  let activeView = "join";
+  let lanRole = "join";
   let activeLanHostIp = "";
   let previewAnimFrame = 0;
   let previewLastTick = performance.now();
@@ -125,6 +141,10 @@ export function openPvpDialog() {
     return null;
   };
 
+  if (getLanStatusObj()?.running) {
+    lanRole = "host";
+  }
+
   function syncModeAndLanHostUI() {
     const isLan = activeMode === "lan";
     if (modeNetBtn) {
@@ -137,6 +157,18 @@ export function openPvpDialog() {
     }
     if (netBar) netBar.hidden = isLan || pvpNet.connected || pvpNet.connecting || pvpNet.waking;
     if (lanPanel) lanPanel.hidden = !isLan;
+
+    const isLanJoin = lanRole === "join";
+    if (lanRoleJoinBtn) {
+      lanRoleJoinBtn.classList.toggle("active", isLanJoin);
+      lanRoleJoinBtn.setAttribute("aria-selected", String(isLanJoin));
+    }
+    if (lanRoleHostBtn) {
+      lanRoleHostBtn.classList.toggle("active", !isLanJoin);
+      lanRoleHostBtn.setAttribute("aria-selected", String(!isLanJoin));
+    }
+    if (lanJoinControls) lanJoinControls.hidden = !isLanJoin;
+    if (lanHostControls) lanHostControls.hidden = isLanJoin;
 
     const hasApkLan = Boolean(window.AndroidApp?.startLanServer);
     const lanSt = hasApkLan ? getLanStatusObj() : null;
@@ -161,7 +193,7 @@ export function openPvpDialog() {
       lanHostBtn.hidden = true;
       if (lanCopyIpBtn) lanCopyIpBtn.hidden = true;
       lanHostTitle.textContent = "Local LAN Server";
-      lanHostDesc.innerHTML = `Type the host friend's IP (e.g. <code>192.168.1.5</code>) below or tap <b>Scan Wi-Fi</b>.`;
+      lanHostDesc.innerHTML = `Share your LAN IP with a friend, or switch to <b>Join Friend's IP</b> to connect.`;
       if (window.location.protocol === "http:" && !syncModeAndLanHostUI._fetchedLan) {
         syncModeAndLanHostUI._fetchedLan = true;
         fetch("/api/lan-info")
@@ -214,13 +246,23 @@ export function openPvpDialog() {
         const cvs = document.getElementById(`pvp-hero-preview-${prefix}`);
         const ctx = cvs?.getContext("2d");
         if (!ctx) continue;
-        ctx.clearRect(0, 0, 56, 56);
+        ctx.clearRect(0, 0, cvs.width, cvs.height);
         ctx.imageSmoothingEnabled = false;
         const isSel = pvpHeroClass === prefix;
         const sheet = isSel
           ? (runtime.assets[`${prefix}_walk`] || runtime.assets[`${prefix}_idle`])
           : runtime.assets[`${prefix}_idle`];
-        if (sheet) drawSheetFrame(ctx, sheet, previewAnimFrame, 4, 4, 48, 48);
+        if (sheet) drawSheetFrame(ctx, sheet, previewAnimFrame, 2, 2, cvs.width - 4, cvs.height - 4);
+      }
+      for (let slot = 0; slot < 2; slot++) {
+        const cvs = document.getElementById(`pvp-vs-sprite-${slot}`);
+        const ctx = cvs?.getContext("2d");
+        if (!ctx) continue;
+        const heroId = cvs.dataset.hero || "mage";
+        ctx.clearRect(0, 0, cvs.width, cvs.height);
+        ctx.imageSmoothingEnabled = false;
+        const sheet = runtime.assets[`${heroId}_walk`] || runtime.assets[`${heroId}_idle`];
+        if (sheet) drawSheetFrame(ctx, sheet, previewAnimFrame, 2, 2, cvs.width - 4, cvs.height - 4);
       }
     }
     previewRafId = requestAnimationFrame(tickHeroPreviews);
@@ -310,6 +352,12 @@ export function openPvpDialog() {
     return thumb;
   }
 
+  function syncSelectedMapSummary() {
+    const m = PVP_MAPS.find((x) => x.id === selectedMapId) || PVP_MAPS[0];
+    if (selectedMapTitleEl) selectedMapTitleEl.textContent = m.name;
+    if (selectedMapDescEl) selectedMapDescEl.textContent = `${m.subtitle} · ${m.desc}`;
+  }
+
   function renderMapPicker() {
     if (mapGridEl) {
       mapGridEl.innerHTML = "";
@@ -329,10 +377,12 @@ export function openPvpDialog() {
         btn.addEventListener("click", () => {
           selectedMapId = m.id;
           renderMapPicker();
+          renderPvpUI();
         });
         mapGridEl.appendChild(btn);
       }
     }
+    syncSelectedMapSummary();
   }
 
   function renderHostRoomMapGrid(activeMapId) {
@@ -404,6 +454,42 @@ export function openPvpDialog() {
     if (connShell) connShell.hidden = inRoom;
     if (browserView) browserView.hidden = inRoom;
     if (roomView) roomView.hidden = !inRoom;
+    if (windowFooterEl) windowFooterEl.hidden = inRoom;
+
+    const isCreateView = activeView === "create";
+    if (viewJoinBtn) {
+      viewJoinBtn.classList.toggle("active", !isCreateView);
+      viewJoinBtn.setAttribute("aria-selected", String(!isCreateView));
+    }
+    if (viewCreateBtn) {
+      viewCreateBtn.classList.toggle("active", isCreateView);
+      viewCreateBtn.setAttribute("aria-selected", String(isCreateView));
+    }
+    if (viewJoinSec) viewJoinSec.hidden = isCreateView;
+    if (viewCreateSec) viewCreateSec.hidden = !isCreateView;
+
+    if (!inRoom && windowFooterEl) {
+      const m = PVP_MAPS.find((x) => x.id === selectedMapId) || PVP_MAPS[0];
+      if (isCreateView) {
+        if (footerHintEl) {
+          footerHintEl.textContent = `Ready to host on ${m.name} (${activeMode === "lan" ? "LAN" : "Online"})`;
+        }
+        if (footerCtaBtn) {
+          footerCtaBtn.textContent = "Create Lobby & Wait for Opponent";
+          footerCtaBtn.disabled = !pvpNet.connected;
+        }
+      } else {
+        if (footerHintEl) {
+          footerHintEl.textContent = pvpNet.connected
+            ? "Select a room above to join, or host your own match."
+            : "Connect to a server above, or switch to Create Lobby.";
+        }
+        if (footerCtaBtn) {
+          footerCtaBtn.textContent = "+ Create Lobby";
+          footerCtaBtn.disabled = false;
+        }
+      }
+    }
 
     if (roomErrorEl) {
       if (inRoom && evt === "error" && pvpNet.lastError) {
@@ -414,14 +500,37 @@ export function openPvpDialog() {
       }
     }
 
+    const searchQ = (searchLobbyInput?.value || "").trim().toLowerCase();
     const visibleLobbies = Array.isArray(pvpNet.lobbies)
-      ? pvpNet.lobbies.filter((r) => (r.playerCount || 0) > 0 && (r.playerCount || 0) < 2)
+      ? pvpNet.lobbies.filter((r) => {
+          if ((r.playerCount || 0) <= 0 || (r.playerCount || 0) >= 2) return false;
+          if (!searchQ) return true;
+          const m = PVP_MAPS[r.mapId] || PVP_MAPS[0];
+          return (
+            String(r.name || "").toLowerCase().includes(searchQ) ||
+            String(r.hostName || "").toLowerCase().includes(searchQ) ||
+            String(m.name || "").toLowerCase().includes(searchQ)
+          );
+        })
       : [];
     if (!inRoom && lobbyListEl) {
       if (!pvpNet.connected) {
-        lobbyListEl.innerHTML = `<div class="hint-text">Connect to a server above to view &amp; join open lobbies.</div>`;
+        lobbyListEl.innerHTML = `
+          <div class="pvp-empty-state">
+            <strong>Not connected yet</strong>
+            <p>Connect to the Online or LAN server above to view &amp; join open lobbies.</p>
+          </div>`;
       } else if (!visibleLobbies.length) {
-        lobbyListEl.innerHTML = `<div class="hint-text">No open lobbies yet. Create one on the right!</div>`;
+        lobbyListEl.innerHTML = `
+          <div class="pvp-empty-state">
+            <strong>${searchQ ? "No matching lobbies found" : "No open lobbies found"}</strong>
+            <p>${searchQ ? "Try clearing your filter or create your own duel." : "Create a room and invite a friend, or hit Refresh to check again."}</p>
+            <button type="button" id="btn-pvp-empty-create" class="btn btn-primary btn-sm">+ Create Lobby</button>
+          </div>`;
+        lobbyListEl.querySelector("#btn-pvp-empty-create")?.addEventListener("click", () => {
+          activeView = "create";
+          renderPvpUI();
+        });
       } else {
         lobbyListEl.innerHTML = "";
         for (const r of visibleLobbies) {
@@ -439,7 +548,10 @@ export function openPvpDialog() {
               <strong>${safeRoomName} ${lockBadge} ${netBadge}</strong>
               <span>Host: ${safeHostName} (${safeHostRole}) · Map: ${safeMapName}</span>
             </div>
-            <button type="button" class="btn btn-primary btn-sm">Join</button>
+            <div class="pvp-lobby-actions">
+              <span class="pvp-lobby-slots">${r.playerCount || 1}/2</span>
+              <button type="button" class="btn btn-primary btn-sm">Join</button>
+            </div>
           `;
           card.querySelector("button").addEventListener("click", () => {
             let pass = "";
@@ -491,24 +603,51 @@ export function openPvpDialog() {
       if (vsRowEl) {
         vsRowEl.innerHTML = "";
         for (let slot = 0; slot < 2; slot++) {
+          if (slot === 1) {
+            const vsDiv = document.createElement("div");
+            vsDiv.className = "pvp-vs-divider";
+            vsDiv.innerHTML = `<span class="pvp-vs-badge">VS</span>`;
+            vsRowEl.appendChild(vsDiv);
+          }
           const pl = rm.players[slot];
+          const isMe = slot === pvpNet.mySlot;
           const box = document.createElement("div");
-          box.className = `pvp-vs-card ${pl ? (pl.ready ? "ready" : "") : "waiting"}`;
+          box.className = `pvp-vs-card ${pl ? (pl.ready ? "ready" : "") : "waiting"}${isMe ? " is-me" : ""}`;
           if (pl) {
-            const cls = HERO_CLASSES[pl.heroClass] || HERO_CLASSES.gilded;
-            const youTag = slot === pvpNet.mySlot ? " (You)" : "";
+            const safeHeroId = ["mage", "gilded", "ranger"].includes(pl.heroClass) ? pl.heroClass : "gilded";
+            const cls = HERO_CLASSES[safeHeroId] || HERO_CLASSES.gilded;
+            const youTag = isMe ? " (You)" : "";
             const verTag = pl.appVersion && pl.appVersion !== "unknown" ? ` · ${escapeHtml(pl.appVersion)}` : "";
+            const loadoutIds = Array.isArray(pl.loadout) && pl.loadout.length >= 4
+              ? pl.loadout
+              : (CLASS_DEFAULT_LOADOUTS[safeHeroId] || DEFAULT_LOADOUT);
+            const skillsHtml = loadoutIds
+              .map((id) => SPELLS.find((sp) => sp.id === id))
+              .filter(Boolean)
+              .map(
+                (sp) =>
+                  `<div class="pvp-vs-skill-chip${sp.isUltimate ? " ult" : ""}" title="${escapeHtml(sp.name)}: ${escapeHtml(sp.desc)}"><img src="${sp.icon}" alt="" /><span>${escapeHtml(sp.name)}</span></div>`
+              )
+              .join("");
             box.innerHTML = `
-              <span class="pvp-slot-tag">${slot === 0 ? "HOST" : "CHALLENGER"}${youTag}</span>
-              <strong>${escapeHtml(pl.heroName || cls.name)}</strong>
-              <span class="pvp-hero-role">${escapeHtml(cls.name)}${verTag}</span>
-              <span class="pvp-ready-pill ${pl.ready ? "is-ready" : ""}">${pl.ready ? "READY" : "Not Ready"}</span>
+              <div class="pvp-vs-card-top">
+                <span class="pvp-slot-tag">${slot === 0 ? "HOST" : "CHALLENGER"}${youTag}</span>
+                <span class="pvp-ready-pill ${pl.ready ? "is-ready" : ""}">${pl.ready ? "READY" : "Not Ready"}</span>
+              </div>
+              <div class="pvp-vs-fighter">
+                <canvas id="pvp-vs-sprite-${slot}" class="pvp-vs-sprite" width="44" height="44" data-hero="${safeHeroId}" aria-hidden="true"></canvas>
+                <div class="pvp-vs-fighter-meta">
+                  <strong>${escapeHtml(pl.heroName || cls.name)}</strong>
+                  <span class="pvp-hero-role">${escapeHtml(cls.name)}${verTag}</span>
+                </div>
+              </div>
+              <div class="pvp-vs-skills">${skillsHtml}</div>
             `;
           } else {
             box.innerHTML = `
               <span class="pvp-slot-tag">CHALLENGER</span>
-              <strong>Waiting for Player...</strong>
-              <span class="pvp-hero-role">Waiting for a challenger to join this lobby</span>
+              <strong>Waiting for Challenger...</strong>
+              <span class="pvp-hero-role">Share your room or wait for a rival to join</span>
             `;
           }
           vsRowEl.appendChild(box);
@@ -641,6 +780,48 @@ export function openPvpDialog() {
     }
   };
 
+  if (viewJoinBtn) {
+    viewJoinBtn.onclick = () => {
+      if (activeView === "join") return;
+      activeView = "join";
+      renderPvpUI();
+    };
+  }
+  if (viewCreateBtn) {
+    viewCreateBtn.onclick = () => {
+      if (activeView === "create") return;
+      activeView = "create";
+      renderPvpUI();
+    };
+  }
+  if (lanRoleJoinBtn) {
+    lanRoleJoinBtn.onclick = () => {
+      if (lanRole === "join") return;
+      lanRole = "join";
+      syncModeAndLanHostUI();
+    };
+  }
+  if (lanRoleHostBtn) {
+    lanRoleHostBtn.onclick = () => {
+      if (lanRole === "host") return;
+      lanRole = "host";
+      syncModeAndLanHostUI();
+    };
+  }
+  if (searchLobbyInput) {
+    searchLobbyInput.oninput = () => renderPvpUI();
+  }
+  if (footerCtaBtn) {
+    footerCtaBtn.onclick = () => {
+      if (activeView === "join") {
+        activeView = "create";
+        renderPvpUI();
+      } else {
+        createBtn?.click();
+      }
+    };
+  }
+
   if (modeNetBtn) {
     modeNetBtn.onclick = () => {
       if (activeMode === "network") return;
@@ -754,12 +935,30 @@ export function openPvpDialog() {
       }, 40);
     };
   }
+  const roomNameErrorEl = document.getElementById("pvp-room-name-error");
+  if (roomNameInput) {
+    roomNameInput.oninput = () => {
+      if (roomNameInput.value.trim()) {
+        roomNameInput.classList.remove("is-invalid");
+        if (roomNameErrorEl) roomNameErrorEl.hidden = true;
+      }
+    };
+  }
   refreshBtn.onclick = () => pvpNet.send({ type: "list_lobbies" });
   createBtn.onclick = () => {
+    const roomName = roomNameInput?.value.trim() || "";
+    if (!roomName) {
+      roomNameInput?.classList.add("is-invalid");
+      if (roomNameErrorEl) roomNameErrorEl.hidden = false;
+      roomNameInput?.focus();
+      return;
+    }
+    roomNameInput?.classList.remove("is-invalid");
+    if (roomNameErrorEl) roomNameErrorEl.hidden = true;
     pvpNet.lastError = "";
     pvpNet.send({
       type: "create_lobby",
-      name: roomNameInput?.value.trim() || `${getFighterName()}'s Arena`,
+      name: roomName,
       password: roomPassInput?.value || "",
       mapId: selectedMapId,
       heroName: getFighterName(),

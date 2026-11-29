@@ -26,46 +26,46 @@ export const PVP_MAPS = [
   {
     id: 0,
     name: "Goblin Catacombs Pit",
-    subtitle: "Stone Pillars & Power Vials",
+    subtitle: "Poison Traps & Power Vials",
     splash: "assets/generated/maps/goblin_catacombs_pit_1795795312387.jpg",
     floorTileIdx: 0,
     accentTileIdx: 0,
     w: 22,
     h: 16,
-    desc: "Classic 4-pillar stone chamber with breakable crates and 15s arena power-up vials.",
+    desc: "Green catacomb chamber with 4 stone pillars, toxic poison traps, and 15s arena power-up vials.",
   },
   {
     id: 1,
     name: "Sunken Foundry Crucible",
-    subtitle: "Forge Lanes & Arena Vials",
+    subtitle: "Lava Tiles, Fire Traps & Vials",
     splash: "assets/generated/maps/sunken_foundry_crucible_1795795321692.jpg",
     floorTileIdx: 1,
     accentTileIdx: 0,
     w: 24,
     h: 16,
-    desc: "Gilded metal arena with forge choke points and rotating top/center/bottom power-up vials.",
+    desc: "Molten forge with burning lava grates, fire traps, and rotating 15s arena power-up vials.",
   },
   {
     id: 2,
     name: "Abyssal Sanctum Arena",
-    subtitle: "Open Void & Power Vials",
+    subtitle: "Lightning Traps & Power Vials",
     splash: "assets/generated/maps/abyssal_sanctum_arena_1795795331171.jpg",
     floorTileIdx: 3,
     accentTileIdx: 0,
     w: 26,
     h: 18,
-    desc: "Spacious dark obsidian sanctum with staggered cover obelisks and 15s power-up vials.",
+    desc: "Obsidian void sanctum with shock-stun lightning sigils, void obelisks, and 15s power-up vials.",
   },
   {
     id: 3,
     name: "Crimson Courtyard",
-    subtitle: "3-Lane Fortress & Center Vial",
+    subtitle: "Stun & Bleed Traps · 3 Lanes",
     splash: "assets/generated/maps/crimson_courtyard_1795795340338.jpg",
     floorTileIdx: 0,
     accentTileIdx: 0,
     w: 24,
     h: 16,
-    desc: "Bastion courtyard split into 3 tactical lanes contesting 15s arena power-up vials.",
+    desc: "Blood-moon bastion split into 3 lanes with iron stun-bleed traps and 15s power-up vials.",
   },
 ];
 
@@ -230,8 +230,33 @@ export function buildPvpArenaLevel(mapId = 0) {
     { x: cx, y: y1 - 2 },
   ];
 
+  const traps = [];
+  const pvpHazards = [];
+  const ambientProps = [];
+  const addTrap = (tx, ty, kind) => {
+    if (grid[ty]?.[tx] === TILE.FLOOR) {
+      traps.push({ x: tx, y: ty, kind, hitCd: 0, animTimer: 0, animDur: 1.15, isPvpTrap: true });
+    }
+  };
+  const addHazard = (hx, hy, kind) => {
+    if (grid[hy]?.[hx] === TILE.FLOOR) {
+      pvpHazards.push({ x: hx, y: hy, kind });
+    }
+  };
+  const addAmbient = (ax, ay, sheetKey, sizePx = 44, alpha = 0.6, fps = 12) => {
+    ambientProps.push({
+      x: ax + 0.5,
+      y: ay + 0.5,
+      sheetKey,
+      sizePx,
+      alpha,
+      fps,
+      offset: Math.abs((ax * 7 + ay * 13) % 24),
+    });
+  };
+
   if (cfg.id === 0) {
-    // Goblin Catacombs Pit: 4 symmetrical 2x2 stone pillars + power-up vial spots
+    // Goblin Catacombs Pit: 4 symmetrical 2x2 stone pillars + poison traps + catacomb spore ambient
     for (const [ox, oy] of [[-4, -3], [3, -3], [-4, 2], [3, 2]]) {
       setWall(cx + ox, cy + oy);
       setWall(cx + ox + 1, cy + oy);
@@ -245,8 +270,17 @@ export function buildPvpArenaLevel(mapId = 0) {
       { x: cx, y: y0 + 3 },
       { x: cx, y: y1 - 3 },
     ];
+    for (const [tx, ty] of [[-6, -1], [6, -1], [-6, 1], [6, 1], [-2, -4], [2, -4], [-2, 4], [2, 4]]) {
+      addTrap(cx + tx, cy + ty, "poison_trap");
+    }
+    for (const [ax, ay] of [[-5, -4], [5, -4], [-5, 4], [5, 4], [0, -2], [0, 2]]) {
+      addAmbient(cx + ax, cy + ay, "ambient_dust_motes", 50, 0.52, 10);
+    }
+    for (const [ax, ay] of [[-2, 0], [2, 0]]) {
+      addAmbient(cx + ax, cy + ay, "ambient_crystal_glow", 36, 0.45, 11);
+    }
   } else if (cfg.id === 1) {
-    // Sunken Foundry Crucible: staggered forge walls + rotating arena power-up vials
+    // Sunken Foundry Crucible: staggered forge walls + molten lava tiles + fire traps + rising embers
     for (const [ox, oy] of [[-5, -2], [-5, -1], [-5, 1], [-5, 2], [5, -2], [5, -1], [5, 1], [5, 2]]) {
       setWall(cx + ox, cy + oy);
     }
@@ -254,15 +288,37 @@ export function buildPvpArenaLevel(mapId = 0) {
     setWall(cx + 1, cy + 4);
     addProp({ kind: "barrel", x: cx - 2, y: cy, solid: true, broken: false });
     addProp({ kind: "barrel", x: cx + 2, y: cy, solid: true, broken: false });
+    for (const [hx, hy] of [
+      [-3, -3], [-2, -3], [2, -3], [3, -3],
+      [-3, 3], [-2, 3], [2, 3], [3, 3],
+      [0, -1], [0, 1],
+    ]) {
+      addHazard(cx + hx, cy + hy, "lava_tile");
+    }
+    for (const [tx, ty] of [[-6, 0], [6, 0], [-4, -5], [4, 5]]) {
+      addTrap(cx + tx, cy + ty, "fire_trap");
+    }
+    for (const [ax, ay] of [[-4, -2], [4, -2], [-4, 2], [4, 2], [0, -3], [0, 3], [-7, 0], [7, 0]]) {
+      addAmbient(cx + ax, cy + ay, "ambient_rising_embers", 52, 0.72, 14);
+    }
   } else if (cfg.id === 2) {
-    // Abyssal Sanctum Arena: open kiting grounds + diagonal void obelisks + power-up vials
+    // Abyssal Sanctum Arena: void obelisks + lightning traps + crystal glow & void dust ambient
     for (const [ox, oy] of [[-6, -4], [6, -4], [-6, 4], [6, 4], [-3, 0], [3, 0], [0, -4], [0, 4]]) {
       setWall(cx + ox, cy + oy);
     }
     addProp({ kind: "urn", x: cx - 5, y: cy, solid: true, broken: false });
     addProp({ kind: "urn", x: cx + 5, y: cy, solid: true, broken: false });
+    for (const [tx, ty] of [[-4, -2], [4, -2], [-4, 2], [4, 2], [0, -2], [0, 2]]) {
+      addTrap(cx + tx, cy + ty, "lightning_trap");
+    }
+    for (const [ax, ay] of [[-6, -3], [6, -3], [-6, 3], [6, 3], [-3, -1], [3, 1]]) {
+      addAmbient(cx + ax, cy + ay, "ambient_crystal_glow", 40, 0.68, 12);
+    }
+    for (const [ax, ay] of [[-2, -5], [2, 5], [0, 0]]) {
+      addAmbient(cx + ax, cy + ay, "ambient_dust_motes", 54, 0.45, 9);
+    }
   } else {
-    // Crimson Courtyard: 3 lanes guarded by horizontal bastion walls & power-up vials
+    // Crimson Courtyard: 3 lanes + stun-bleed traps + crimson ash/ember ambient
     for (let dx = -4; dx <= -2; dx++) {
       setWall(cx + dx, cy - 3);
       setWall(cx + dx, cy + 3);
@@ -273,6 +329,15 @@ export function buildPvpArenaLevel(mapId = 0) {
     }
     addProp({ kind: "crate", x: cx - 6, y: cy - 1, solid: true, broken: false });
     addProp({ kind: "crate", x: cx + 6, y: cy + 1, solid: true, broken: false });
+    for (const [tx, ty] of [[-5, 0], [5, 0], [-3, -5], [3, -5], [-3, 5], [3, 5], [0, -2], [0, 2]]) {
+      addTrap(cx + tx, cy + ty, "bleed_trap");
+    }
+    for (const [ax, ay] of [[-6, -4], [6, -4], [-6, 4], [6, 4], [-2, 0], [2, 0]]) {
+      addAmbient(cx + ax, cy + ay, "ambient_rising_embers", 46, 0.58, 11);
+    }
+    for (const [ax, ay] of [[0, -5], [0, 5]]) {
+      addAmbient(cx + ax, cy + ay, "ambient_dust_motes", 52, 0.45, 10);
+    }
   }
 
   const spawns = [
@@ -293,9 +358,11 @@ export function buildPvpArenaLevel(mapId = 0) {
     playerStart: spawns[0],
     pvpSpawns: spawns,
     pvpPowerupSpots: powerupSpots,
+    pvpHazards,
+    ambientProps,
     stairsPos: null,
     props,
-    traps: [],
+    traps,
     enemies: [],
     npcs: [],
     shops: [],
@@ -1317,6 +1384,7 @@ export function updatePvpFrame(dt) {
 
   if (!s.pvpRoundEnded && !s.runEnded && (s.pvpIntroTimer || 0) <= 0) {
     updatePvpPowerups(dt);
+    updatePvpArenaHazards(dt);
   }
 
   // Broadcast local player snapshot ~22Hz (skip once round has ended so stale hp:0 cannot leak into next round)
@@ -1343,6 +1411,49 @@ export function updatePvpFrame(dt) {
       pvpDmgTimer: (p.pvpDmgTimer || 0) > 0 ? 1 : 0,
       regenTimer: (p.regenTimer || 0) > 0 ? 1 : 0,
     });
+  }
+}
+
+/** Tick PvP arena lava tiles and themed trap DoTs (Poison / Burn / Bleed) without granting iFrames. */
+function updatePvpArenaHazards(dt) {
+  const s = runtime.state;
+  const p = s?.player;
+  if (!s || !p || p.hp <= 0 || s.pvpRoundEnded) return;
+
+  p.pvpLavaCd = Math.max(0, (p.pvpLavaCd || 0) - dt);
+  if (Array.isArray(s.level?.pvpHazards) && (p.z || 0) <= 2) {
+    const ptx = Math.floor(p.x);
+    const pty = Math.floor(p.y);
+    const onLava = s.level.pvpHazards.some((hz) => hz.kind === "lava_tile" && hz.x === ptx && hz.y === pty);
+    if (onLava && p.pvpLavaCd <= 0) {
+      p.pvpLavaCd = 0.55;
+      const stepDmg = 8;
+      p.hp = Math.max(0, p.hp - stepDmg);
+      p.pvpBurnTimer = Math.max(p.pvpBurnTimer || 0, 2.5);
+      p.pvpBurnDmg = 12;
+      p.pvpBurnTick = p.pvpBurnTick ?? 0.5;
+      spawnBurst(p.x, p.y, "#f97316", 6, 0.7);
+      addFloat(p.x, p.y - 0.3, `-${stepDmg}`, "#fb923c");
+    }
+  }
+
+  const dotDefs = [
+    { timerKey: "pvpPoisonTimer", tickKey: "pvpPoisonTick", dmgKey: "pvpPoisonDmg", interval: 0.75, defaultDmg: 14, color: "#4ade80" },
+    { timerKey: "pvpBurnTimer", tickKey: "pvpBurnTick", dmgKey: "pvpBurnDmg", interval: 0.5, defaultDmg: 12, color: "#fb923c" },
+    { timerKey: "pvpBleedTimer", tickKey: "pvpBleedTick", dmgKey: "pvpBleedDmg", interval: 0.75, defaultDmg: 16, color: "#ef4444" },
+  ];
+  for (const d of dotDefs) {
+    if ((p[d.timerKey] || 0) > 0 && p.hp > 0) {
+      p[d.timerKey] = Math.max(0, p[d.timerKey] - dt);
+      p[d.tickKey] = (p[d.tickKey] ?? d.interval) - dt;
+      if (p[d.tickKey] <= 0) {
+        p[d.tickKey] = d.interval;
+        const dmg = d.defaultDmg && p[d.dmgKey] ? p[d.dmgKey] : d.defaultDmg;
+        p.hp = Math.max(0, p.hp - dmg);
+        spawnBurst(p.x, p.y, d.color, 4, 0.6);
+        addFloat(p.x, p.y - 0.25, `-${dmg}`, d.color);
+      }
+    }
   }
 }
 

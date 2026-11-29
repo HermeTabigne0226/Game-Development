@@ -1,8 +1,17 @@
 // Game data: classes, storyline acts, relics, items, spells, enemies, elites, and meta-upgrades
 
-export const GAME_VERSION = "v.1.3.1.2 Beta";
+export const GAME_VERSION = "v.1.3.1.3 Beta";
 
 export const PATCH_NOTES = [
+  {
+    version: "v.1.3.1.3 Beta",
+    title: "PvP Window Redesign, VS Matchup Cards & Themed Arena Hazards",
+    notes: [
+      "PvP Window Redesign: Replaced the cramped split browser with Join Match / + Create Lobby tabs, LAN Quick Setup strip, search filter, sticky footer CTA, and required Room Name validation.",
+      "Non-Scrollable Room & VS Matchup Cards: Redesigned the in-game PvP room to fit on one screen with side-by-side Host vs Challenger matchup cards showing each fighter's animated sprite and 4-skill loadout.",
+      "Themed PvP Arena Traps, Lava & Ambient: Added Poison Traps (Goblin Catacombs), Lava Tiles & Fire Traps (Sunken Foundry), Lightning Traps (Abyssal Sanctum), Stun-Bleed Traps (Crimson Courtyard), and ambient particles across all 4 arenas.",
+    ],
+  },
   {
     version: "v.1.3.1.2 Beta",
     title: "Mobile FPS Optimization, Graphics Quality Setting & Live Asset Sync",

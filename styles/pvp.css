@@ -1,22 +1,81 @@
 /* PvP Lobby, VS Matchup Screen, Winner Overlay & Street Fighter Arena HUD */
-.pvp-card {
-  max-inline-size: min(820px, 100%);
-  width: min(820px, calc(100vw - 16px));
-  overflow-y: auto !important;
-  scrollbar-gutter: stable;
+#pvp-dialog {
+  width: min(860px, calc(100vw - 24px));
+  max-width: min(860px, calc(100vw - 24px));
+}
+
+#pvp-dialog:modal {
   overscroll-behavior: contain;
 }
 
-.pvp-connection-shell {
+#pvp-dialog::backdrop {
+  overflow: hidden;
+  overscroll-behavior: contain;
+}
+
+.pvp-card {
+  max-inline-size: 100%;
+  width: 100%;
+  box-sizing: border-box;
+  max-height: calc(100dvh - 20px);
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  padding: 0 !important;
+  gap: 0 !important;
+  overflow: hidden !important;
+}
+
+.pvp-window-header {
+  padding: 12px 18px;
+  border-bottom: 1px solid var(--border);
+  background: rgba(15, 23, 42, 0.72);
+  flex-shrink: 0;
+}
+
+.pvp-header-left {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
 }
 
 .pvp-header-right {
   display: flex;
   align-items: center;
   gap: 8px;
+  flex-wrap: wrap;
+}
+
+.pvp-connection-shell {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px 18px;
+  border-bottom: 1px solid var(--border);
+  background: rgba(11, 15, 26, 0.75);
+  flex-shrink: 0;
+}
+
+.pvp-nav-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.pvp-seg-group {
+  display: inline-flex;
+  padding: 3px;
+  border-radius: 10px;
+  background: #080b12;
+  border: 1px solid var(--border);
+  gap: 4px;
+}
+
+.pvp-seg-compact {
+  padding: 2px;
+  border-radius: 8px;
 }
 
 .pvp-conn-pill {
@@ -31,47 +90,96 @@
 .pvp-conn-pill.pending { background: rgba(234, 179, 8, 0.2); border-color: #facc15; color: #fef08a; }
 .pvp-conn-pill.offline { background: rgba(239, 68, 68, 0.16); border-color: #f87171; color: #fca5a5; }
 
-.pvp-mode-tabs {
-  display: grid;
-  grid-template-columns: repeat(2, 1fr);
-  gap: 8px;
-}
-
-.pvp-mode-tab {
-  padding: 8px 10px;
-  border-radius: 9px;
-  border: 1px solid var(--border);
-  background: #101522;
+.pvp-mode-tab,
+.pvp-view-tab,
+.pvp-lan-role-tab {
+  padding: 6px 13px;
+  border-radius: 7px;
+  border: 1px solid transparent;
+  background: transparent;
   color: var(--muted);
-  font-size: 0.78rem;
+  font-size: 0.76rem;
   font-weight: 800;
   cursor: pointer;
   transition: border-color 0.15s ease, color 0.15s ease, background 0.15s ease;
 }
 
-.pvp-mode-tab.active {
+.pvp-lan-role-tab {
+  padding: 4px 10px;
+  font-size: 0.72rem;
+}
+
+.pvp-mode-tab:hover,
+.pvp-view-tab:hover,
+.pvp-lan-role-tab:hover {
+  color: var(--text);
+}
+
+.pvp-mode-tab.active,
+.pvp-lan-role-tab.active {
   border-color: #38bdf8;
   background: rgba(14, 116, 144, 0.28);
   color: #e0f2fe;
-  box-shadow: 0 0 10px rgba(56, 189, 248, 0.22);
+  box-shadow: 0 0 10px rgba(56, 189, 248, 0.18);
+}
+
+.pvp-view-tab.active {
+  border-color: #facc15;
+  background: linear-gradient(180deg, rgba(250, 204, 21, 0.24), rgba(202, 138, 4, 0.2));
+  color: #fef08a;
+  box-shadow: 0 0 10px rgba(250, 204, 21, 0.16);
 }
 
 .pvp-lan-panel {
   display: flex;
   flex-direction: column;
   gap: 8px;
-  padding: 8px 10px;
+  padding: 9px 12px;
   border-radius: 10px;
-  background: rgba(15, 23, 42, 0.72);
+  background: rgba(15, 23, 42, 0.8);
   border: 1px solid rgba(56, 189, 248, 0.3);
 }
 
-.pvp-lan-host-box {
+.pvp-lan-strip {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
+  gap: 10px;
+}
+
+.pvp-lan-role-group {
+  display: flex;
+  align-items: center;
   gap: 8px;
+  flex-wrap: wrap;
+}
+
+.pvp-lan-label {
+  font-size: 0.74rem;
+  font-weight: 800;
+  color: #e2e8f0;
+}
+
+.pvp-lan-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  flex: 1 1 280px;
+  justify-content: flex-end;
+}
+
+.pvp-lan-controls input {
+  width: 175px;
+  min-width: 130px;
+  padding: 6px 10px;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  background: #0b0e16;
+  color: var(--text);
+  font-size: 0.78rem;
+  font-variant-numeric: tabular-nums;
 }
 
 .pvp-lan-host-info {
@@ -79,23 +187,23 @@
   flex-direction: column;
   gap: 2px;
   min-width: 0;
-  flex: 1 1 240px;
+  flex: 1 1 200px;
 }
 
 .pvp-lan-host-info strong {
-  font-size: 0.8rem;
+  font-size: 0.78rem;
   color: #fde047;
 }
 
 .pvp-lan-host-info span {
-  font-size: 0.72rem;
+  font-size: 0.7rem;
   color: #cbd5e1;
   line-height: 1.35;
 }
 
 .pvp-lan-host-info code {
   background: rgba(30, 41, 59, 0.9);
-  padding: 1px 4px;
+  padding: 1px 5px;
   border-radius: 4px;
   color: #7dd3fc;
 }
@@ -133,21 +241,27 @@
 
 .pvp-server-bar input,
 .pvp-fighter-name input,
-.pvp-create-form input {
-  flex: 1;
-  min-width: 0;
+.pvp-create-form input,
+.pvp-view-tools input {
   padding: 7px 10px;
   border-radius: 8px;
   border: 1px solid var(--border);
   background: #0b0e16;
   color: var(--text);
-  font-size: 0.82rem;
+  font-size: 0.8rem;
+}
+
+.pvp-server-bar input,
+.pvp-fighter-name input,
+.pvp-create-form input {
+  width: 100%;
+  min-width: 0;
 }
 
 .pvp-status-msg {
-  font-size: 0.75rem;
+  font-size: 0.74rem;
   color: var(--muted);
-  padding: 5px 9px;
+  padding: 5px 10px;
   border-radius: 8px;
   background: rgba(15, 23, 42, 0.7);
   border: 1px solid var(--border);
@@ -157,88 +271,71 @@
 .pvp-status-msg.waking { color: #fef08a; border-color: rgba(250, 204, 21, 0.5); background: rgba(113, 63, 18, 0.3); }
 .pvp-status-msg.error { color: #fca5a5; border-color: rgba(248, 113, 113, 0.55); }
 
-.pvp-fighter-strip {
+.pvp-window-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-gutter: stable;
+  padding: 16px 18px;
+}
+
+.pvp-tab-view {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.pvp-view-head {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: 10px;
-  padding: 8px 10px;
-  border-radius: 10px;
-  background: rgba(15, 23, 42, 0.6);
-  border: 1px solid var(--border);
 }
 
-.pvp-fighter-name {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  flex: 1 1 220px;
-}
-
-.pvp-fighter-name label {
-  font-size: 0.76rem;
-  color: var(--muted);
-  font-weight: 700;
-}
-
-.pvp-class-pills {
-  display: flex;
-  gap: 6px;
-}
-
-.pvp-hero-btn.active {
-  border-color: var(--accent);
-  background: rgba(234, 179, 8, 0.22);
-  color: #fde047;
-}
-
-.pvp-split {
-  display: grid;
-  grid-template-columns: 1fr 1.05fr;
-  gap: 12px;
-  margin-top: 10px;
-}
-
-.pvp-pane {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  padding: 10px;
-  border-radius: 10px;
-  background: var(--panel-2);
-  border: 1px solid var(--border);
-}
-
-.pvp-pane-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-}
-
-.pvp-pane-head h3 {
+.pvp-view-head h2 {
   margin: 0;
-  font-size: 0.85rem;
+  font-size: 0.96rem;
+  color: #f8fafc;
+}
+
+.pvp-view-head .hint-text {
+  margin: 2px 0 0;
+}
+
+.pvp-view-tools {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.pvp-view-tools input {
+  width: 168px;
 }
 
 .pvp-lobby-list {
   display: flex;
   flex-direction: column;
-  gap: 6px;
-  max-height: 220px;
-  overflow-y: auto;
+  gap: 8px;
 }
 
 .pvp-lobby-item {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 8px;
-  padding: 8px 10px;
-  border-radius: 8px;
-  background: #0d111b;
+  gap: 10px;
+  padding: 11px 14px;
+  border-radius: 10px;
+  background: rgba(13, 17, 27, 0.92);
   border: 1px solid var(--border);
+  transition: border-color 0.15s ease, background 0.15s ease;
+}
+
+.pvp-lobby-item:hover {
+  border-color: #38bdf8;
+  background: rgba(17, 24, 39, 0.96);
 }
 
 .pvp-lobby-item.same-net {
@@ -248,28 +345,66 @@
 .pvp-lobby-meta {
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: 3px;
   min-width: 0;
 }
 
 .pvp-lobby-meta strong {
-  font-size: 0.8rem;
+  font-size: 0.86rem;
   color: #f8fafc;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
 }
 
 .pvp-lobby-meta span {
-  font-size: 0.7rem;
+  font-size: 0.74rem;
+  color: var(--muted);
+}
+
+.pvp-lobby-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.pvp-lobby-slots {
+  font-size: 0.74rem;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.pvp-empty-state {
+  padding: 26px 18px;
+  border-radius: 12px;
+  border: 1px dashed var(--border);
+  background: rgba(11, 15, 26, 0.55);
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+}
+
+.pvp-empty-state strong {
+  font-size: 0.9rem;
+  color: #f8fafc;
+}
+
+.pvp-empty-state p {
+  margin: 0;
+  font-size: 0.76rem;
   color: var(--muted);
 }
 
 .pvp-net-pill,
 .pvp-lock-pill {
   display: inline-block;
-  padding: 1px 6px;
+  padding: 1px 7px;
   border-radius: 999px;
-  font-size: 0.62rem;
+  font-size: 0.64rem;
   font-weight: 800;
-  margin-left: 4px;
 }
 
 .pvp-net-pill {
@@ -284,44 +419,163 @@
   color: #fde047;
 }
 
+.pvp-create-layout {
+  display: grid;
+  grid-template-columns: minmax(230px, 5fr) 7fr;
+  gap: 18px;
+  align-items: start;
+}
+
+.pvp-create-settings,
+.pvp-create-maps {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.pvp-create-settings h2 {
+  margin: 0;
+  font-size: 0.96rem;
+  color: #f8fafc;
+}
+
+.pvp-create-settings .hint-text {
+  margin: 2px 0 0;
+}
+
 .pvp-create-form {
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 10px;
+}
+
+.pvp-field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.pvp-field label {
+  font-size: 0.74rem;
+  font-weight: 700;
+  color: #e2e8f0;
+}
+
+.pvp-required {
+  color: #f87171;
+  font-weight: 800;
+}
+
+.pvp-field input.is-invalid {
+  border-color: #ef4444;
+  box-shadow: 0 0 0 1px rgba(239, 68, 68, 0.45);
+}
+
+.pvp-field-error {
+  font-size: 0.71rem;
+  color: #fca5a5;
+  font-weight: 600;
+}
+
+.pvp-selected-map-card {
+  padding: 11px 13px;
+  border-radius: 10px;
+  background: rgba(15, 23, 42, 0.78);
+  border: 1px solid rgba(56, 189, 248, 0.35);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.pvp-selected-map-eyebrow {
+  font-size: 0.66rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: #7dd3fc;
+}
+
+.pvp-selected-map-title {
+  font-size: 0.88rem;
+  font-weight: 800;
+  color: #fde047;
+}
+
+.pvp-selected-map-desc {
+  font-size: 0.73rem;
+  color: #cbd5e1;
+  line-height: 1.4;
 }
 
 .pvp-map-grid {
   display: grid;
-  grid-template-columns: repeat(2, 1fr);
-  gap: 6px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
 }
 
 .pvp-map-card {
   text-align: left;
-  padding: 7px 8px;
-  border-radius: 8px;
+  padding: 9px 10px;
+  border-radius: 10px;
   border: 1px solid var(--border);
   background: #0d111b;
   color: var(--text);
   cursor: pointer;
   display: flex;
-  flex-direction: column;
-  gap: 2px;
+  align-items: center;
+  gap: 9px;
+  transition: border-color 0.14s ease, background 0.14s ease, box-shadow 0.14s ease;
+}
+
+.pvp-map-card:hover {
+  border-color: #64748b;
+  background: #131a29;
 }
 
 .pvp-map-card strong {
-  font-size: 0.74rem;
+  font-size: 0.76rem;
   color: #facc15;
+  line-height: 1.25;
 }
 
 .pvp-map-card span {
-  font-size: 0.64rem;
+  font-size: 0.66rem;
   color: var(--muted);
 }
 
 .pvp-map-card.selected {
   border-color: #38bdf8;
-  background: rgba(56, 189, 248, 0.15);
+  background: rgba(56, 189, 248, 0.14);
+  box-shadow: 0 0 0 1px rgba(56, 189, 248, 0.45);
+}
+
+.pvp-window-footer {
+  padding: 11px 18px;
+  border-top: 1px solid var(--border);
+  background: rgba(15, 23, 42, 0.84);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-shrink: 0;
+}
+
+.pvp-footer-hint {
+  font-size: 0.74rem;
+  color: var(--muted);
+}
+
+.pvp-footer-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.pvp-room-view {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
 }
 
 .pvp-room-banner {
@@ -329,10 +583,10 @@
   align-items: center;
   justify-content: space-between;
   gap: 10px;
-  padding: 9px 12px;
+  padding: 7px 11px;
   background: linear-gradient(90deg, rgba(16, 22, 38, 0.96), rgba(28, 25, 54, 0.92));
-  border: 2px solid #475569;
-  box-shadow: inset 0 0 0 1px #090b12;
+  border: 1.5px solid #475569;
+  border-radius: 8px;
 }
 
 .pvp-room-banner-meta {
@@ -351,61 +605,206 @@
 
 .pvp-room-title-row .pvp-net-pill {
   margin-left: 0;
-  font-size: 0.68rem;
-  padding: 2px 8px;
+  font-size: 0.66rem;
+  padding: 2px 7px;
 }
 
 .pvp-room-banner h3 {
   margin: 0;
-  font-size: 0.98rem;
+  font-size: 0.92rem;
   color: #fde047;
 }
 
-.pvp-char-setup-panel {
+.pvp-vs-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  gap: 8px;
+  align-items: stretch;
+}
+
+.pvp-vs-divider {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0 2px;
+}
+
+.pvp-vs-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 999px;
+  background: linear-gradient(135deg, #f59e0b, #dc2626);
+  border: 1.5px solid #fde047;
+  color: #fff;
+  font-size: 0.72rem;
+  font-weight: 900;
+  letter-spacing: 0.04em;
+  box-shadow: 0 0 12px rgba(245, 158, 11, 0.35);
+}
+
+.pvp-vs-card {
+  padding: 9px 11px;
+  border-radius: 10px;
+  background: rgba(13, 18, 30, 0.94);
+  border: 1.5px solid #334155;
   display: flex;
   flex-direction: column;
-  gap: 9px;
-  padding: 10px 12px;
-  background: rgba(12, 16, 26, 0.88);
-  border: 2px solid #3b4766;
-  box-shadow: inset 0 0 0 1px #06080e;
+  gap: 7px;
+  min-inline-size: 0;
 }
 
-.pvp-char-setup-head {
+.pvp-vs-card.is-me {
+  border-color: rgba(56, 189, 248, 0.55);
+}
+
+.pvp-vs-card.ready {
+  border-color: #4ade80;
+  box-shadow: 0 0 12px rgba(74, 222, 128, 0.22);
+}
+
+.pvp-vs-card.waiting {
+  border-style: dashed;
+  justify-content: center;
+  align-items: center;
+  text-align: center;
+  color: var(--muted);
+}
+
+.pvp-vs-card-top {
   display: flex;
-  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 8px 12px;
+  gap: 6px;
 }
 
-.pvp-char-setup-title {
+.pvp-slot-tag {
+  font-size: 0.64rem;
+  font-weight: 800;
+  letter-spacing: 0.07em;
+  color: #7dd3fc;
+}
+
+.pvp-vs-fighter {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-inline-size: 0;
+}
+
+.pvp-vs-sprite {
+  width: 44px;
+  height: 44px;
+  flex-shrink: 0;
+  image-rendering: pixelated;
+  background: #080b13;
+  border: 1px solid #334155;
+  border-radius: 7px;
+}
+
+.pvp-vs-fighter-meta {
   display: flex;
   flex-direction: column;
   gap: 1px;
   min-inline-size: 0;
 }
 
-.pvp-char-setup-title strong {
-  font-size: 0.84rem;
-  color: #fde047;
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
+.pvp-vs-fighter-meta strong {
+  font-size: 0.88rem;
+  color: #f8fafc;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.pvp-hero-role {
+  font-size: 0.7rem;
+  color: var(--muted);
+}
+
+.pvp-vs-skills {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 4px;
+}
+
+.pvp-vs-skill-chip {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 6px;
+  border-radius: 6px;
+  background: #090d16;
+  border: 1px solid #263147;
+  font-size: 0.66rem;
+  font-weight: 700;
+  color: #e2e8f0;
+  min-inline-size: 0;
+}
+
+.pvp-vs-skill-chip span {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.pvp-vs-skill-chip.ult {
+  border-color: rgba(249, 115, 22, 0.75);
+  color: #fed7aa;
+}
+
+.pvp-vs-skill-chip img {
+  width: 16px;
+  height: 16px;
+  flex-shrink: 0;
+  object-fit: cover;
+  border-radius: 3px;
+}
+
+.pvp-ready-pill {
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 0.64rem;
+  font-weight: 800;
+  background: rgba(71, 85, 105, 0.4);
+  color: #cbd5e1;
+}
+
+.pvp-ready-pill.is-ready {
+  background: rgba(22, 163, 74, 0.3);
+  border: 1px solid #4ade80;
+  color: #86efac;
+}
+
+.pvp-char-setup-panel {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 10px;
+  border-radius: 8px;
+  background: rgba(12, 16, 26, 0.88);
+  border: 1.5px solid #334155;
 }
 
 .pvp-hero-select-grid {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 8px;
+  gap: 6px;
+  flex: 1 1 380px;
 }
 
 .pvp-hero-card-btn {
   display: flex;
   align-items: center;
-  gap: 8px;
-  padding: 7px 8px;
+  gap: 7px;
+  padding: 5px 7px;
+  border-radius: 7px;
   background: #141a29;
-  border: 2px solid #2e374d;
+  border: 1.5px solid #2e374d;
   color: var(--text);
   text-align: left;
   cursor: pointer;
@@ -421,27 +820,28 @@
 .pvp-hero-card-btn.active {
   border-color: #facc15;
   background: linear-gradient(135deg, rgba(250, 204, 21, 0.18), rgba(18, 24, 38, 0.96));
-  box-shadow: 0 0 12px rgba(250, 204, 21, 0.25);
+  box-shadow: 0 0 10px rgba(250, 204, 21, 0.22);
 }
 
 .pvp-hero-card-btn canvas {
-  width: 48px;
-  height: 48px;
+  width: 34px;
+  height: 34px;
   flex-shrink: 0;
   image-rendering: pixelated;
   background: #090d16;
   border: 1px solid #334155;
+  border-radius: 4px;
 }
 
 .pvp-hero-card-meta {
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: 1px;
   min-inline-size: 0;
 }
 
 .pvp-hero-card-meta strong {
-  font-size: 0.78rem;
+  font-size: 0.74rem;
   color: #f8fafc;
   white-space: nowrap;
   overflow: hidden;
@@ -449,144 +849,69 @@
 }
 
 .pvp-hero-card-meta span {
-  font-size: 0.66rem;
+  font-size: 0.62rem;
   color: var(--muted);
-  line-height: 1.25;
+  line-height: 1.2;
 }
 
-.pvp-skills-strip-row {
+.pvp-fighter-tools {
   display: flex;
-  flex-wrap: wrap;
   align-items: center;
-  justify-content: space-between;
   gap: 8px;
-  padding-top: 6px;
-  border-top: 1px solid rgba(71, 85, 105, 0.45);
-}
-
-.pvp-room-skills-preview {
-  display: flex;
+  flex: 0 1 auto;
   flex-wrap: wrap;
-  gap: 6px;
-  flex: 1 1 240px;
-  min-inline-size: 0;
 }
 
-.pvp-room-skill-chip {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  padding: 3px 7px 3px 4px;
-  background: #0c101b;
-  border: 1px solid #334155;
-  font-size: 0.68rem;
-  font-weight: 700;
-  color: #e2e8f0;
+.pvp-fighter-tools .pvp-fighter-name {
+  flex: 0 1 160px;
 }
 
-.pvp-room-skill-chip.ult {
-  border-color: #f97316;
-  color: #fed7aa;
-}
-
-.pvp-room-skill-chip img {
-  width: 20px;
-  height: 20px;
-  object-fit: cover;
-  border-radius: 3px;
-}
-
-.pvp-vs-row {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 10px;
-  margin: 10px 0;
-}
-
-.pvp-vs-card {
-  padding: 12px;
-  border-radius: 10px;
-  background: var(--panel-2);
-  border: 1.5px solid var(--border);
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  align-items: center;
-  text-align: center;
-}
-
-.pvp-vs-card.ready {
-  border-color: #4ade80;
-  box-shadow: 0 0 12px rgba(74, 222, 128, 0.25);
-}
-
-.pvp-slot-tag {
-  font-size: 0.65rem;
-  font-weight: 800;
-  letter-spacing: 0.08em;
-  color: var(--accent-2);
-}
-
-.pvp-hero-role {
-  font-size: 0.74rem;
-  color: var(--muted);
-}
-
-.pvp-ready-pill {
-  margin-top: 4px;
-  padding: 2px 10px;
-  border-radius: 999px;
-  font-size: 0.7rem;
-  font-weight: 800;
-  background: rgba(71, 85, 105, 0.4);
-  color: #cbd5e1;
-}
-
-.pvp-ready-pill.is-ready {
-  background: rgba(22, 163, 74, 0.3);
-  border: 1px solid #4ade80;
-  color: #86efac;
+.pvp-fighter-tools .pvp-fighter-name input {
+  padding: 5px 8px;
+  font-size: 0.76rem;
 }
 
 .pvp-room-config {
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 8px;
 }
 
 .pvp-host-map-bar {
   display: flex;
-  flex-direction: column;
-  gap: 5px;
-  font-size: 0.8rem;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.76rem;
 }
 
 .pvp-host-map-label {
-  font-size: 0.74rem;
-  font-weight: 700;
+  font-size: 0.7rem;
+  font-weight: 800;
   color: var(--muted);
   text-transform: uppercase;
   letter-spacing: 0.05em;
+  flex-shrink: 0;
 }
 
 .pvp-room-map-grid {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 6px;
+  flex: 1;
 }
 
 .pvp-room-map-card {
   display: flex;
-  flex-direction: column;
   align-items: center;
-  gap: 4px;
-  padding: 5px 6px;
-  border-radius: 8px;
+  gap: 6px;
+  padding: 4px 6px;
+  border-radius: 7px;
   border: 1.5px solid #2e374d;
   background: #141a29;
   color: var(--text);
   cursor: pointer;
-  text-align: center;
+  text-align: left;
+  min-inline-size: 0;
   transition: border-color 0.14s ease, background 0.14s ease, box-shadow 0.14s ease;
 }
 
@@ -598,14 +923,23 @@
 .pvp-room-map-card.selected {
   border-color: #facc15;
   background: linear-gradient(180deg, rgba(250, 204, 21, 0.18), rgba(18, 24, 38, 0.96));
-  box-shadow: 0 0 10px rgba(250, 204, 21, 0.22);
+  box-shadow: 0 0 8px rgba(250, 204, 21, 0.22);
+}
+
+.pvp-room-map-card .pvp-map-splash-img,
+.pvp-room-map-card .pvp-map-thumb {
+  width: 44px;
+  max-width: 44px;
+  flex-shrink: 0;
 }
 
 .pvp-room-map-name {
-  font-size: 0.68rem;
+  font-size: 0.66rem;
   font-weight: 700;
   line-height: 1.15;
   color: #e2e8f0;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .pvp-map-thumb,
@@ -640,29 +974,56 @@
   min-inline-size: 0;
 }
 
+.pvp-room-footer-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding-top: 4px;
+}
+
 .pvp-room-actions {
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
   justify-content: flex-end;
+  margin-left: auto;
 }
 
-@media (max-width: 540px) {
-  .pvp-split,
+@media (max-width: 640px) {
+  .pvp-create-layout,
+  .pvp-map-grid,
   .pvp-vs-row,
   .pvp-hero-select-grid {
     grid-template-columns: 1fr;
+  }
+  .pvp-lan-controls {
+    justify-content: flex-start;
   }
 }
 
 @media (max-height: 540px), (max-width: 960px) and (pointer: coarse) {
   .pvp-card {
-    padding: 10px 12px;
-    gap: 6px;
+    padding: 0 !important;
+    gap: 0 !important;
     max-height: calc(100dvh - 12px);
+  }
+  .pvp-window-header {
+    padding: 8px 12px;
   }
   .pvp-card .dialog-header h1 {
     font-size: 1.02rem;
+  }
+  .pvp-connection-shell {
+    padding: 7px 12px;
+    gap: 6px;
+  }
+  .pvp-window-body {
+    padding: 10px 12px;
+  }
+  .pvp-window-footer {
+    padding: 8px 12px;
   }
   .pvp-room-banner {
     padding: 6px 10px;

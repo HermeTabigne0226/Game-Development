@@ -1438,29 +1438,78 @@ export function updateSimulation(dt) {
 
   updateFOVIfNeeded(false);
 
-  // Floor Traps (hidden until stepped on; deals direct damage + 1.5s stun, then plays up/down spike animation)
-  if (Array.isArray(s.level.traps)) {
+  // Floor Traps (hidden until stepped on in PvE; themed tactical traps in PvP)
+  if (Array.isArray(s.level.traps) && (!s.isPvp || ((s.pvpIntroTimer || 0) <= 0 && !s.pvpRoundEnded))) {
     for (const tr of s.level.traps) {
       tr.hitCd = Math.max(0, (tr.hitCd || 0) - dt);
       tr.animTimer = Math.max(0, (tr.animTimer || 0) - dt);
       if (tr.hitCd <= 0) {
         const tx = tr.x + 0.5;
         const ty = tr.y + 0.5;
-        const trapLabel = tr.kind === "mirror_curse" ? "Mirror Curse" : tr.kind === "void_vent" ? "Void Vent" : "Spike Trap";
-        const trapColor = tr.kind === "mirror_curse" ? "#e879f9" : tr.kind === "void_vent" ? "#c084fc" : "#ef4444";
+        const trapLabel =
+          tr.kind === "poison_trap" ? "Poison Trap"
+            : tr.kind === "fire_trap" ? "Fire Trap"
+              : tr.kind === "lightning_trap" ? "Lightning Trap"
+                : tr.kind === "bleed_trap" ? "Bleed Trap"
+                  : tr.kind === "mirror_curse" ? "Mirror Curse"
+                    : tr.kind === "void_vent" ? "Void Vent"
+                      : "Spike Trap";
+        const trapColor =
+          tr.kind === "poison_trap" ? "#4ade80"
+            : tr.kind === "fire_trap" ? "#fb923c"
+              : tr.kind === "lightning_trap" ? "#38bdf8"
+                : tr.kind === "bleed_trap" ? "#ef4444"
+                  : tr.kind === "mirror_curse" ? "#e879f9"
+                    : tr.kind === "void_vent" ? "#c084fc"
+                      : "#ef4444";
         let triggered = false;
         if (Math.hypot(p.x - tx, p.y - ty) <= 0.52 && (p.z || 0) <= 2) {
           triggered = true;
-          const trapDmg = Math.round(5 + s.floor * 1.6);
-          hurtPlayer(trapDmg, trapLabel, 0, 0);
-          if (tr.kind === "mirror_curse") {
-            p.slowTimer = Math.max(p.slowTimer || 0, 2.2);
-            spawnVfxAnim(tx, ty, "vfx_void_rift", 56, 0.5);
-            addFloat(p.x, p.y - 0.5, "MIRROR CURSE!", "#e879f9");
+          if (tr.isPvpTrap) {
+            if (tr.kind === "poison_trap") {
+              p.hp = Math.max(0, p.hp - 22);
+              p.pvpPoisonTimer = Math.max(p.pvpPoisonTimer || 0, 4.5);
+              p.pvpPoisonDmg = 14;
+              p.pvpPoisonTick = 0.75;
+              spawnVfxAnim(tx, ty, "vfx_poisoned_aura", 48, 0.75);
+              spawnBurst(tx, ty, "#4ade80", 12);
+              addFloat(p.x, p.y - 0.5, "POISONED! -22", "#4ade80");
+            } else if (tr.kind === "fire_trap") {
+              p.hp = Math.max(0, p.hp - 25);
+              p.pvpBurnTimer = Math.max(p.pvpBurnTimer || 0, 3.0);
+              p.pvpBurnDmg = 14;
+              p.pvpBurnTick = 0.5;
+              spawnBurst(tx, ty, "#f97316", 14);
+              addFloat(p.x, p.y - 0.5, "BURNING! -25", "#fb923c");
+            } else if (tr.kind === "lightning_trap") {
+              p.hp = Math.max(0, p.hp - 35);
+              p.slowTimer = Math.max(p.slowTimer || 0, 2.5);
+              stunPlayer(0.55, trapLabel, trapColor);
+              spawnVfxAnim(tx, ty, "vfx_void_rift", 52, 0.45);
+              spawnBurst(tx, ty, "#38bdf8", 14);
+              addFloat(p.x, p.y - 0.5, "SHOCKED! -35", "#38bdf8");
+            } else if (tr.kind === "bleed_trap") {
+              p.hp = Math.max(0, p.hp - 24);
+              p.pvpBleedTimer = Math.max(p.pvpBleedTimer || 0, 3.75);
+              p.pvpBleedDmg = 16;
+              p.pvpBleedTick = 0.75;
+              stunPlayer(0.85, trapLabel, trapColor);
+              spawnBurst(tx, ty, "#dc2626", 14);
+              addFloat(p.x, p.y - 0.5, "BLEEDING! -24", "#ef4444");
+            }
+            s.shake = Math.max(s.shake || 0, 4);
           } else {
-            stunPlayer(1.5, trapLabel, trapColor);
+            const trapDmg = Math.round(5 + s.floor * 1.6);
+            hurtPlayer(trapDmg, trapLabel, 0, 0);
+            if (tr.kind === "mirror_curse") {
+              p.slowTimer = Math.max(p.slowTimer || 0, 2.2);
+              spawnVfxAnim(tx, ty, "vfx_void_rift", 56, 0.5);
+              addFloat(p.x, p.y - 0.5, "MIRROR CURSE!", "#e879f9");
+            } else {
+              stunPlayer(1.5, trapLabel, trapColor);
+            }
           }
-        } else {
+        } else if (!s.isPvp) {
           for (const e of [...s.level.enemies]) {
             if (!e.isBoss && Math.hypot(e.x - tx, e.y - ty) <= 0.55) {
               triggered = true;
@@ -1470,10 +1519,10 @@ export function updateSimulation(dt) {
           }
         }
         if (triggered) {
-          tr.hitCd = 2.6;
+          tr.hitCd = tr.isPvpTrap ? 3.6 : 2.6;
           tr.animDur = 1.15;
           tr.animTimer = 1.15;
-          tr.bloodied = true;
+          tr.bloodied = !tr.isPvpTrap || tr.kind === "bleed_trap";
           sfx.hit();
         }
       }

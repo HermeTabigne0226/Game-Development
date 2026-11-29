@@ -89,7 +89,7 @@
       <div class="title-hero-banner medieval-banner">
         <img src="spritecook-isometric-buildings/castle.webp" alt="Oakhaven Bastion" class="bastion-img" />
         <div class="title-overlay medieval-overlay">
-          <span id="menu-version-badge" class="menu-version-badge">v.1.3.1.2 Beta</span>
+          <span id="menu-version-badge" class="menu-version-badge">v.1.3.1.3 Beta</span>
           <img src="assets/generated/game_logo.png" alt="" class="menu-crest-logo" />
           <span class="eyebrow">Aethelgard Chronicles</span>
           <h1>Chronicles of the Shattered Crown</h1>
@@ -989,29 +989,43 @@
 
   <!-- Multiplayer 1v1 PvP Arena Modal -->
   <dialog id="pvp-dialog" class="pixel-dialog" aria-labelledby="pvp-dialog-title">
-    <div class="dialog-card pvp-card pixel-quest-card">
-      <div class="dialog-header">
-        <div>
-          <span class="eyebrow">1v1 Arena</span>
-          <h1 id="pvp-dialog-title">PvP Dungeon</h1>
+    <div id="pvp-card" class="dialog-card pvp-card pixel-quest-card">
+      <div class="dialog-header pvp-window-header">
+        <div class="pvp-header-left">
+          <div>
+            <span class="eyebrow">1v1 Arena</span>
+            <h1 id="pvp-dialog-title">PvP Dungeon</h1>
+          </div>
+          <span id="pvp-conn-pill" class="pvp-conn-pill offline">Offline</span>
         </div>
         <div class="pvp-header-right">
-          <span id="pvp-conn-pill" class="pvp-conn-pill offline">Offline</span>
           <button type="button" id="btn-pvp-guide-open" class="btn btn-secondary btn-sm">How to Play (?)</button>
           <form method="dialog">
-            <button id="btn-pvp-close" value="close" class="btn btn-secondary">Close</button>
+            <button id="btn-pvp-close" value="close" class="btn btn-secondary btn-sm" autofocus>Close</button>
           </form>
         </div>
       </div>
 
+      <!-- Navigation Bar: Connection Mode + Primary View Switcher -->
       <div id="pvp-connection-shell" class="pvp-connection-shell">
-        <div class="pvp-mode-tabs" role="tablist" aria-label="Multiplayer Connection Mode">
-          <button type="button" id="btn-pvp-mode-network" class="pvp-mode-tab active" role="tab" aria-selected="true">
-            🌐 Online
-          </button>
-          <button type="button" id="btn-pvp-mode-lan" class="pvp-mode-tab" role="tab" aria-selected="false">
-            📡 LAN (Wi-Fi)
-          </button>
+        <div class="pvp-nav-bar">
+          <div class="pvp-seg-group pvp-mode-tabs" role="tablist" aria-label="Multiplayer Connection Mode">
+            <button type="button" id="btn-pvp-mode-network" class="pvp-mode-tab active" role="tab" aria-selected="true">
+              🌐 Online
+            </button>
+            <button type="button" id="btn-pvp-mode-lan" class="pvp-mode-tab" role="tab" aria-selected="false">
+              📡 LAN (Wi-Fi)
+            </button>
+          </div>
+
+          <div class="pvp-seg-group pvp-view-tabs" role="tablist" aria-label="Lobby Action View">
+            <button type="button" id="btn-pvp-view-join" class="pvp-view-tab active" role="tab" aria-selected="true">
+              Join Match
+            </button>
+            <button type="button" id="btn-pvp-view-create" class="pvp-view-tab" role="tab" aria-selected="false">
+              + Create Lobby
+            </button>
+          </div>
         </div>
 
         <div id="pvp-network-bar" class="pvp-server-bar" hidden>
@@ -1019,23 +1033,35 @@
           <button type="button" id="btn-pvp-connect" class="btn btn-primary btn-sm">Reconnect</button>
         </div>
 
+        <!-- LAN Quick Setup Strip -->
         <div id="pvp-lan-panel" class="pvp-lan-panel" hidden>
-          <div class="pvp-lan-host-box">
-            <div class="pvp-lan-host-info">
-              <strong id="pvp-lan-host-title">LAN Server (Same Wi-Fi)</strong>
-              <span id="pvp-lan-host-desc">Host on a Phone or PC, then type the Host IP below or tap Scan Wi-Fi.</span>
+          <div class="pvp-lan-strip">
+            <div class="pvp-lan-role-group">
+              <span class="pvp-lan-label">LAN Setup:</span>
+              <div class="pvp-seg-group pvp-seg-compact" role="tablist" aria-label="LAN Role">
+                <button type="button" id="btn-pvp-lan-role-join" class="pvp-lan-role-tab active" role="tab" aria-selected="true">Join Friend's IP</button>
+                <button type="button" id="btn-pvp-lan-role-host" class="pvp-lan-role-tab" role="tab" aria-selected="false">Host on This Device</button>
+              </div>
             </div>
-            <div class="pvp-lan-host-actions">
-              <button type="button" id="btn-pvp-host-lan" class="btn btn-primary btn-sm" hidden>Host LAN on Phone</button>
-              <button type="button" id="btn-pvp-copy-ip" class="btn btn-secondary btn-sm" hidden>Copy IP</button>
+
+            <div id="pvp-lan-join-controls" class="pvp-lan-controls">
+              <label for="pvp-lan-url" class="sr-only">Host IP</label>
+              <input id="pvp-lan-url" type="text" placeholder="Host IP (e.g. 192.168.1.5)" autocomplete="off" autocorrect="off" spellcheck="false" />
+              <button type="button" id="btn-pvp-lan-localhost" class="btn btn-secondary btn-sm" title="Connect to this device">This Device</button>
+              <button type="button" id="btn-pvp-lan-scan" class="btn btn-secondary btn-sm" title="Scan Wi-Fi for nearby hosts">Scan Wi-Fi</button>
+              <button type="button" id="btn-pvp-lan-connect" class="btn btn-primary btn-sm">Connect</button>
             </div>
-          </div>
-          <div class="pvp-server-bar">
-            <label for="pvp-lan-url" class="sr-only">Host IP</label>
-            <input id="pvp-lan-url" type="text" placeholder="Type Host IP (e.g. 192.168.1.5)" />
-            <button type="button" id="btn-pvp-lan-connect" class="btn btn-primary btn-sm">Connect IP</button>
-            <button type="button" id="btn-pvp-lan-localhost" class="btn btn-secondary btn-sm" title="Connect to this device">This Device</button>
-            <button type="button" id="btn-pvp-lan-scan" class="btn btn-secondary btn-sm" title="Scan Wi-Fi for nearby hosts">Scan Wi-Fi</button>
+
+            <div id="pvp-lan-host-controls" class="pvp-lan-controls" hidden>
+              <div class="pvp-lan-host-info">
+                <strong id="pvp-lan-host-title">LAN Server (Same Wi-Fi)</strong>
+                <span id="pvp-lan-host-desc">Share your IP with your friend to join without Internet.</span>
+              </div>
+              <div class="pvp-lan-host-actions">
+                <button type="button" id="btn-pvp-host-lan" class="btn btn-primary btn-sm" hidden>Host LAN on Phone</button>
+                <button type="button" id="btn-pvp-copy-ip" class="btn btn-secondary btn-sm" hidden>Copy IP</button>
+              </div>
+            </div>
           </div>
           <div id="pvp-lan-scan-results" class="pvp-scan-row" hidden></div>
         </div>
@@ -1043,101 +1069,140 @@
         <div id="pvp-status-msg" class="pvp-status-msg">Connecting to PvP server...</div>
       </div>
 
-      <div id="pvp-browser-view" class="pvp-browser-view">
-        <div class="pvp-split">
-          <section class="pvp-pane">
-            <div class="pvp-pane-head">
-              <h3>Open Lobbies</h3>
-              <button type="button" id="btn-pvp-refresh" class="btn btn-secondary btn-sm">Refresh</button>
+      <!-- Main Scrollable Body -->
+      <div class="pvp-window-body">
+        <div id="pvp-browser-view" class="pvp-browser-view">
+          <!-- VIEW 1: JOIN MATCH -->
+          <section id="pvp-view-join" class="pvp-tab-view" aria-label="Open Lobbies">
+            <div class="pvp-view-head">
+              <div>
+                <h2>Open Lobbies</h2>
+                <p class="hint-text">Pick an open 1v1 room to join, or create your own.</p>
+              </div>
+              <div class="pvp-view-tools">
+                <label for="pvp-search-lobby" class="sr-only">Filter rooms</label>
+                <input id="pvp-search-lobby" type="text" placeholder="Filter rooms..." autocomplete="off" autocorrect="off" spellcheck="false" />
+                <button type="button" id="btn-pvp-refresh" class="btn btn-secondary btn-sm">↻ Refresh</button>
+              </div>
             </div>
             <div id="pvp-lobby-list" class="pvp-lobby-list">
               <div class="hint-text">Connect to view active rooms on your network.</div>
             </div>
           </section>
 
-          <section class="pvp-pane">
-            <div class="pvp-pane-head">
-              <h3>Create Lobby</h3>
-              <span class="hint-text">4 Maps · Optional Password</span>
-            </div>
-            <div class="pvp-create-form">
-              <input id="pvp-room-name" type="text" maxlength="26" placeholder="Room Name (e.g. Friday Duel)" />
-              <input id="pvp-room-pass" type="password" maxlength="20" placeholder="Password (optional)" />
-              <div id="pvp-map-grid" class="pvp-map-grid"></div>
-              <button type="button" id="btn-pvp-create" class="btn btn-primary">Create Lobby</button>
+          <!-- VIEW 2: CREATE LOBBY -->
+          <section id="pvp-view-create" class="pvp-tab-view" aria-label="Create Lobby" hidden>
+            <div class="pvp-create-layout">
+              <div class="pvp-create-settings">
+                <div>
+                  <h2>Room Settings</h2>
+                  <p class="hint-text">Name your duel and optionally lock it with a password.</p>
+                </div>
+                <div class="pvp-create-form">
+                  <div class="pvp-field">
+                    <label for="pvp-room-name">Room Name <span class="pvp-required" aria-hidden="true">*</span></label>
+                    <input id="pvp-room-name" type="text" maxlength="26" required aria-describedby="pvp-room-name-error" placeholder="e.g. Friday Duel" autocomplete="off" autocorrect="off" spellcheck="false" />
+                    <div id="pvp-room-name-error" class="pvp-field-error" aria-live="polite" hidden>Please enter a room name.</div>
+                  </div>
+                  <div class="pvp-field">
+                    <label for="pvp-room-pass">Password <span class="hint-text">(optional)</span></label>
+                    <input id="pvp-room-pass" type="password" maxlength="20" placeholder="Leave blank for public room" />
+                  </div>
+                  <button type="button" id="btn-pvp-create" class="btn btn-primary" hidden>Create Lobby</button>
+                </div>
+                <div class="pvp-selected-map-card">
+                  <div class="pvp-selected-map-eyebrow">Selected Arena</div>
+                  <div id="pvp-selected-map-title" class="pvp-selected-map-title">Goblin Catacombs Pit</div>
+                  <div id="pvp-selected-map-desc" class="pvp-selected-map-desc">Stone Pillars &amp; Power Vials · Best for tight line-of-sight duels.</div>
+                </div>
+              </div>
+
+              <div class="pvp-create-maps">
+                <div class="pvp-view-head">
+                  <h2>Choose Map</h2>
+                  <span class="hint-text">4 Arenas Available</span>
+                </div>
+                <div id="pvp-map-grid" class="pvp-map-grid"></div>
+              </div>
             </div>
           </section>
         </div>
+
+        <div id="pvp-room-view" class="pvp-room-view" hidden>
+          <div class="pvp-room-banner">
+            <div class="pvp-room-banner-meta">
+              <div class="pvp-room-title-row">
+                <span id="pvp-room-network-badge" class="pvp-net-pill">🌐 Online</span>
+                <h3 id="pvp-room-title">Arena Room</h3>
+                <span id="pvp-room-meta" class="hint-text">Goblin Catacombs Pit</span>
+              </div>
+            </div>
+            <button type="button" id="btn-pvp-leave" class="btn btn-secondary btn-sm">Leave Lobby</button>
+          </div>
+
+          <div id="pvp-room-error" class="pvp-status-msg error" hidden></div>
+
+          <!-- Host vs Challenger Matchup Cards (each with own character sprite + 4-skill loadout) -->
+          <div id="pvp-vs-row" class="pvp-vs-row"></div>
+
+          <!-- Compact Fighter & Loadout Controls -->
+          <section class="pvp-char-setup-panel" aria-label="Fighter Class and Skills">
+            <div class="pvp-hero-select-grid" role="group" aria-label="Choose PvP Hero">
+              <button type="button" class="pvp-hero-card-btn active" data-pvp-hero="mage">
+                <canvas id="pvp-hero-preview-mage" width="40" height="40" aria-hidden="true"></canvas>
+                <div class="pvp-hero-card-meta">
+                  <strong>Archmage</strong>
+                  <span>Balanced · Blink</span>
+                </div>
+              </button>
+              <button type="button" class="pvp-hero-card-btn" data-pvp-hero="gilded">
+                <canvas id="pvp-hero-preview-gilded" width="40" height="40" aria-hidden="true"></canvas>
+                <div class="pvp-hero-card-meta">
+                  <strong>Gilded Knight</strong>
+                  <span>+DEF · Shield Bash</span>
+                </div>
+              </button>
+              <button type="button" class="pvp-hero-card-btn" data-pvp-hero="ranger">
+                <canvas id="pvp-hero-preview-ranger" width="40" height="40" aria-hidden="true"></canvas>
+                <div class="pvp-hero-card-meta">
+                  <strong>Sylvan Ranger</strong>
+                  <span>+SPD · 3x Ricochet</span>
+                </div>
+              </button>
+            </div>
+
+            <div class="pvp-fighter-tools">
+              <div class="pvp-fighter-name">
+                <label for="pvp-hero-name">Name</label>
+                <input id="pvp-hero-name" type="text" maxlength="18" placeholder="Sir Aldric" autocomplete="off" autocorrect="off" autocapitalize="words" spellcheck="false" enterkeyhint="done" />
+              </div>
+              <button type="button" id="btn-pvp-loadout" class="btn btn-secondary btn-sm">Change Skills (3+1)</button>
+            </div>
+          </section>
+
+          <!-- Host Arena Map Picker + Action Footer -->
+          <div class="pvp-room-config">
+            <div id="pvp-host-map-bar" class="pvp-host-map-bar" hidden>
+              <span class="pvp-host-map-label">Arena:</span>
+              <div id="pvp-room-map-grid" class="pvp-room-map-grid" role="group" aria-label="Select Arena Map"></div>
+            </div>
+            <div class="pvp-room-footer-bar">
+              <div id="pvp-lobby-countdown" class="pvp-lobby-countdown" hidden>All Fighters Ready!</div>
+              <div class="pvp-room-actions">
+                <button type="button" id="btn-pvp-update-game" class="btn btn-primary btn-sm" hidden>Update Game</button>
+                <button type="button" id="btn-pvp-ready" class="btn btn-secondary">Ready Up</button>
+                <button type="button" id="btn-pvp-start" class="btn btn-primary" hidden>Start Now</button>
+              </div>
+            </div>
+          </div>
+        </div>
       </div>
 
-      <div id="pvp-room-view" class="pvp-room-view" hidden>
-        <div class="pvp-room-banner">
-          <div class="pvp-room-banner-meta">
-            <div class="pvp-room-title-row">
-              <span id="pvp-room-network-badge" class="pvp-net-pill">🌐 Online Cloud</span>
-              <h3 id="pvp-room-title">Arena Room</h3>
-            </div>
-            <span id="pvp-room-meta" class="hint-text">Map: Goblin Catacombs Pit</span>
-          </div>
-          <button type="button" id="btn-pvp-leave" class="btn btn-secondary btn-sm">Leave Lobby</button>
-        </div>
-
-        <div id="pvp-room-error" class="pvp-status-msg error" hidden></div>
-        <div id="pvp-vs-row" class="pvp-vs-row"></div>
-        <div id="pvp-lobby-countdown" class="pvp-lobby-countdown" hidden>All Fighters Ready!</div>
-
-        <section class="pvp-char-setup-panel" aria-label="Character Selection and Loadout">
-          <div class="pvp-char-setup-head">
-            <div class="pvp-char-setup-title">
-              <strong>Choose Your Fighter</strong>
-              <span class="hint-text">Select your class &amp; 4 combat skills for this match</span>
-            </div>
-            <div class="pvp-fighter-name">
-              <label for="pvp-hero-name">Fighter Name</label>
-              <input id="pvp-hero-name" type="text" maxlength="18" placeholder="Sir Aldric" autocomplete="off" autocorrect="off" autocapitalize="words" spellcheck="false" enterkeyhint="done" />
-            </div>
-          </div>
-
-          <div class="pvp-hero-select-grid" role="group" aria-label="Choose PvP Hero">
-            <button type="button" class="pvp-hero-card-btn active" data-pvp-hero="mage">
-              <canvas id="pvp-hero-preview-mage" width="56" height="56" aria-hidden="true"></canvas>
-              <div class="pvp-hero-card-meta">
-                <strong>Arcane Archmage</strong>
-                <span>1,000 HP · Balanced · Blink Dash</span>
-              </div>
-            </button>
-            <button type="button" class="pvp-hero-card-btn" data-pvp-hero="gilded">
-              <canvas id="pvp-hero-preview-gilded" width="56" height="56" aria-hidden="true"></canvas>
-              <div class="pvp-hero-card-meta">
-                <strong>Gilded Knight</strong>
-                <span>1,000 HP · +DEF · Shield Bash</span>
-              </div>
-            </button>
-            <button type="button" class="pvp-hero-card-btn" data-pvp-hero="ranger">
-              <canvas id="pvp-hero-preview-ranger" width="56" height="56" aria-hidden="true"></canvas>
-              <div class="pvp-hero-card-meta">
-                <strong>Sylvan Ranger</strong>
-                <span>1,000 HP · +Speed · 3x Ricochet</span>
-              </div>
-            </button>
-          </div>
-
-          <div class="pvp-skills-strip-row">
-            <div id="pvp-room-skills-preview" class="pvp-room-skills-preview"></div>
-            <button type="button" id="btn-pvp-loadout" class="btn btn-secondary btn-sm">Change Skills (3+1)</button>
-          </div>
-        </section>
-
-        <div class="pvp-room-config">
-          <div id="pvp-host-map-bar" class="pvp-host-map-bar" hidden>
-            <span class="pvp-host-map-label">Arena Map:</span>
-            <div id="pvp-room-map-grid" class="pvp-room-map-grid" role="group" aria-label="Select Arena Map"></div>
-          </div>
-          <div class="pvp-room-actions">
-            <button type="button" id="btn-pvp-update-game" class="btn btn-primary" hidden>Update Game</button>
-            <button type="button" id="btn-pvp-ready" class="btn btn-secondary">Ready Up</button>
-            <button type="button" id="btn-pvp-start" class="btn btn-primary" hidden>Start PvP Match</button>
-          </div>
+      <!-- Sticky Footer CTA (Always Visible, Never Clipped) -->
+      <div id="pvp-window-footer" class="pvp-window-footer">
+        <div id="pvp-footer-hint" class="pvp-footer-hint">Select a room above to join, or host your own match.</div>
+        <div class="pvp-footer-actions">
+          <button type="button" id="btn-pvp-footer-cta" class="btn btn-primary">+ Create Lobby</button>
         </div>
       </div>
     </div>
@@ -1194,7 +1259,7 @@
         <div class="setting-row">
           <div>
             <strong>Installed Version</strong>
-            <span id="update-current-ver">v.1.3.1.2 Beta</span>
+            <span id="update-current-ver">v.1.3.1.3 Beta</span>
           </div>
           <span id="update-latest-badge" class="menu-version-badge" style="position:static">Checking...</span>
         </div>

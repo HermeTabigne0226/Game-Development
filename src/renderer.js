@@ -298,20 +298,86 @@ export function renderFrame(ts) {
     }
   }
 
-  // Floor Traps (hidden until stepped on; plays up-and-down animation when triggered)
+  // PvP Arena Hazard Tiles (e.g., Sunken Foundry molten lava grates)
+  if (Array.isArray(lvl.pvpHazards) && lvl.pvpHazards.length) {
+    const pulse = 0.65 + 0.35 * Math.sin(ts * 0.005);
+    for (const hz of lvl.pvpHazards) {
+      if (!lvl.explored[hz.y]?.[hz.x]) continue;
+      const hx = hz.x * TILE_SIZE;
+      const hy = hz.y * TILE_SIZE;
+      ctx.save();
+      if (hz.kind === "lava_tile") {
+        ctx.fillStyle = `rgba(194, 65, 12, ${0.42 + 0.18 * pulse})`;
+        ctx.fillRect(hx + 2, hy + 2, TILE_SIZE - 4, TILE_SIZE - 4);
+        ctx.fillStyle = `rgba(251, 146, 60, ${0.55 * pulse})`;
+        ctx.fillRect(hx + 6, hy + 6, TILE_SIZE - 12, TILE_SIZE - 12);
+        ctx.fillStyle = `rgba(253, 224, 71, ${0.55 * pulse})`;
+        ctx.fillRect(hx + 9, hy + 12, 5, 3);
+        ctx.fillRect(hx + 18, hy + 19, 6, 3);
+        ctx.strokeStyle = "rgba(249, 115, 22, 0.78)";
+        ctx.lineWidth = 1.5;
+        ctx.strokeRect(hx + 2.5, hy + 2.5, TILE_SIZE - 5, TILE_SIZE - 5);
+      }
+      ctx.restore();
+    }
+  }
+
+  // Floor Traps (hidden until stepped on in PvE; subtle tactical plates + themed VFX in PvP)
   if (Array.isArray(lvl.traps)) {
     for (const tr of lvl.traps) {
       if (!lvl.explored[tr.y]?.[tr.x]) continue;
-      if ((tr.animTimer || 0) <= 0) continue;
       const tx = tr.x * TILE_SIZE;
       const ty = tr.y * TILE_SIZE;
+      if (tr.isPvpTrap && (tr.animTimer || 0) <= 0) {
+        const armed = (tr.hitCd || 0) <= 0;
+        const plateColor =
+          tr.kind === "poison_trap" ? (armed ? "rgba(74, 222, 128, 0.48)" : "rgba(74, 222, 128, 0.16)")
+            : tr.kind === "fire_trap" ? (armed ? "rgba(251, 146, 60, 0.5)" : "rgba(251, 146, 60, 0.16)")
+              : tr.kind === "lightning_trap" ? (armed ? "rgba(56, 189, 248, 0.52)" : "rgba(56, 189, 248, 0.16)")
+                : (armed ? "rgba(239, 68, 68, 0.5)" : "rgba(239, 68, 68, 0.16)");
+        ctx.save();
+        ctx.strokeStyle = plateColor;
+        ctx.lineWidth = 1.4;
+        ctx.strokeRect(tx + 5, ty + 5, TILE_SIZE - 10, TILE_SIZE - 10);
+        if (armed) {
+          ctx.fillStyle = plateColor;
+          ctx.fillRect(tx + 13, ty + 13, 6, 6);
+        }
+        ctx.restore();
+        continue;
+      }
+      if ((tr.animTimer || 0) <= 0) continue;
       const dur = tr.animDur || 1.15;
       const prog = Math.max(0, Math.min(1, 1 - tr.animTimer / dur));
       const warning = prog < 0.14;
       const extended = prog >= 0.14 && prog < 0.80;
       const retracting = prog >= 0.80;
       ctx.save();
-      if (tr.kind === "void_vent") {
+      if (tr.kind === "poison_trap" || tr.kind === "fire_trap" || tr.kind === "lightning_trap") {
+        const baseBg = tr.kind === "poison_trap" ? "#14532d" : tr.kind === "fire_trap" ? "#7c2d12" : "#1e1b4b";
+        const glowCol = tr.kind === "poison_trap" ? "#4ade80" : tr.kind === "fire_trap" ? "#fb923c" : "#38bdf8";
+        ctx.fillStyle = baseBg;
+        ctx.fillRect(tx + 4, ty + 4, TILE_SIZE - 8, TILE_SIZE - 8);
+        ctx.strokeStyle = glowCol;
+        ctx.lineWidth = extended ? 2 : 1.2;
+        ctx.strokeRect(tx + 4, ty + 4, TILE_SIZE - 8, TILE_SIZE - 8);
+        if (tr.kind === "lightning_trap" && !warning) {
+          ctx.beginPath();
+          ctx.moveTo(tx + 8, ty + 7);
+          ctx.lineTo(tx + 17, ty + 14);
+          ctx.lineTo(tx + 13, ty + 17);
+          ctx.lineTo(tx + 24, ty + 25);
+          ctx.stroke();
+        } else if (!warning) {
+          ctx.fillStyle = glowCol;
+          ctx.globalAlpha = extended ? 0.88 : 0.42;
+          for (const [ox, oy] of [[10, 10], [21, 11], [11, 21], [20, 20]]) {
+            ctx.beginPath();
+            ctx.arc(tx + ox, ty + oy, extended ? 3.2 : 1.8, 0, Math.PI * 2);
+            ctx.fill();
+          }
+        }
+      } else if (tr.kind === "void_vent") {
         ctx.fillStyle = "#2e1065";
         ctx.fillRect(tx + 4, ty + 4, TILE_SIZE - 8, TILE_SIZE - 8);
         if (warning) {
