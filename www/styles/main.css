@@ -555,12 +555,15 @@ body[data-btn-size="big"] {
   .mhud-bag-btn {
     position: relative;
     width: 218px;
-    justify-content: space-between;
+    display: grid;
+    grid-template-columns: 1fr auto 1fr;
+    align-items: center;
     height: 30px;
     padding: 0 8px;
     gap: 4px;
   }
   .mhud-bag-left {
+    justify-self: start;
     display: inline-flex;
     align-items: center;
     gap: 5px;
@@ -579,6 +582,7 @@ body[data-btn-size="big"] {
     font-weight: 800;
   }
   .mhud-bag-upgrade {
+    justify-self: end;
     display: inline-flex;
     align-items: center;
     gap: 2px;
@@ -5491,6 +5495,7 @@ kbd {
 }
 
 .mhud-gold-pill {
+  justify-self: center;
   font-size: 0.72rem;
   font-weight: 800;
   color: #fde047;
