@@ -764,7 +764,7 @@ export function openShopDialog(shop) {
     }
     if (sellPager) {
       sellPager.hidden = sellTotalPages <= 1;
-      sellPager.innerHTML = `<button type="button" class="inv-page-btn" ${sellPage <= 0 ? "disabled" : ""}>‹</button><span class="inv-page-label">${sellPage + 1}/${sellTotalPages}</span><button type="button" class="inv-page-btn" ${sellPage >= sellTotalPages - 1 ? "disabled" : ""}>›</button>`;
+      sellPager.innerHTML = `<button type="button" class="inv-page-btn" ${sellPage <= 0 ? "disabled" : ""}>&lt;</button><span class="inv-page-label">${sellPage + 1} / ${sellTotalPages}</span><button type="button" class="inv-page-btn" ${sellPage >= sellTotalPages - 1 ? "disabled" : ""}>&gt;</button>`;
       const [prevB, nextB] = sellPager.querySelectorAll("button");
       prevB?.addEventListener("click", (e) => { e.stopPropagation(); if (sellPage > 0) { sellPage--; renderShopContents(); } });
       nextB?.addEventListener("click", (e) => { e.stopPropagation(); if (sellPage < sellTotalPages - 1) { sellPage++; renderShopContents(); } });
@@ -1287,7 +1287,7 @@ export function openForgeDialog(prop = null) {
     }
     if (salvPager) {
       salvPager.hidden = salvTotalPages <= 1;
-      salvPager.innerHTML = `<button type="button" class="inv-page-btn" ${salvagePage <= 0 ? "disabled" : ""}>‹</button><span class="inv-page-label">${salvagePage + 1}/${salvTotalPages}</span><button type="button" class="inv-page-btn" ${salvagePage >= salvTotalPages - 1 ? "disabled" : ""}>›</button>`;
+      salvPager.innerHTML = `<button type="button" class="inv-page-btn" ${salvagePage <= 0 ? "disabled" : ""}>&lt;</button><span class="inv-page-label">${salvagePage + 1} / ${salvTotalPages}</span><button type="button" class="inv-page-btn" ${salvagePage >= salvTotalPages - 1 ? "disabled" : ""}>&gt;</button>`;
       const [prevB, nextB] = salvPager.querySelectorAll("button");
       prevB?.addEventListener("click", (e) => { e.stopPropagation(); if (salvagePage > 0) { salvagePage--; renderForge(); } });
       nextB?.addEventListener("click", (e) => { e.stopPropagation(); if (salvagePage < salvTotalPages - 1) { salvagePage++; renderForge(); } });
