@@ -451,14 +451,18 @@ body[data-btn-size="big"] {
     display: flex;
     align-items: stretch;
     gap: 5px;
+    width: 218px;
   }
   .mhud-logs-btn {
     height: auto;
-    padding: 0 12px;
+    padding: 0 13px;
     font-size: 0.72rem;
     font-weight: 700;
+    flex-shrink: 0;
   }
   .mhud-char-btn {
+    flex: 1;
+    min-width: 0;
     display: flex;
     align-items: center;
     gap: 8px;
@@ -492,7 +496,7 @@ body[data-btn-size="big"] {
     display: flex;
     flex-direction: column;
     gap: 3px;
-    width: 176px;
+    width: 218px;
   }
   .mhud-bar-track {
     position: relative;
@@ -550,10 +554,11 @@ body[data-btn-size="big"] {
   }
   .mhud-bag-btn {
     position: relative;
-    width: 176px;
+    width: 218px;
     justify-content: space-between;
     height: 30px;
     padding: 0 8px;
+    gap: 4px;
   }
   .mhud-bag-left {
     display: inline-flex;

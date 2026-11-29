@@ -1,6 +1,6 @@
 // Game data: classes, storyline acts, relics, items, spells, enemies, elites, and meta-upgrades
 
-export const GAME_VERSION = "v.1.3.2.4 Beta";
+export const GAME_VERSION = "v.1.3.2.5 Beta";
 
 export const HERO_PATCH_NOTES = [
   {
@@ -25,6 +25,13 @@ export const HERO_PATCH_NOTES = [
 ];
 
 export const PATCH_NOTES = [
+  {
+    version: "v.1.3.2.5 Beta",
+    title: "Top-Left HUD Alignment Polish",
+    notes: [
+      "Top-Left HUD Alignment: Widened the Hero Profile row, HP/MP/EXP bars, and Bag + Gold + Gear Upgrade pill to a uniform 218px width so every element aligns cleanly.",
+    ],
+  },
   {
     version: "v.1.3.2.4 Beta",
     title: "Boss HUD Polish, Shop/Forge Compare Toggle, Gold HUD & History Tracking",
