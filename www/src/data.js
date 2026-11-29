@@ -1,8 +1,17 @@
 // Game data: classes, storyline acts, relics, items, spells, enemies, elites, and meta-upgrades
 
-export const GAME_VERSION = "v.1.3.1.1 Beta";
+export const GAME_VERSION = "v.1.3.1.2 Beta";
 
 export const PATCH_NOTES = [
+  {
+    version: "v.1.3.1.2 Beta",
+    title: "Mobile FPS Optimization, Graphics Quality Setting & Live Asset Sync",
+    notes: [
+      "Graphics Quality Setting (Default: High): Choose High (100% full skill VFX & particles), Medium, or Low in Settings to match your device.",
+      "Zero-Downgrade Mobile Optimization: Cached torch & storm glow gradients, batched particle/text rendering, and off-screen viewport culling for smooth combo FPS.",
+      "Live Asset Sync Fix: Synced all new pixel skill icons, Act IV Mirror Sanctum tiles, Knight dash, and enemy/boss animations to live builds.",
+    ],
+  },
   {
     version: "v.1.3.1.1 Beta",
     title: "Act IV Mirror Sanctum Overhaul, Freeze Combos & Visual/Audio Polish",
