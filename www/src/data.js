@@ -1,8 +1,15 @@
 // Game data: classes, storyline acts, relics, items, spells, enemies, elites, and meta-upgrades
 
-export const GAME_VERSION = "v.1.3.1.6 Beta";
+export const GAME_VERSION = "v.1.3.1.7 Beta";
 
 export const PATCH_NOTES = [
+  {
+    version: "v.1.3.1.7 Beta",
+    title: "Browser Mouse Aiming in Mobile Mode",
+    notes: [
+      "Browser Mouse Aim & Facing: When playing in a narrow/mobile-sized browser window with a mouse, your aim arrow, character facing, and attacks/skills now follow the mouse cursor instead of movement direction, while touch-only mobile controls remain unchanged.",
+    ],
+  },
   {
     version: "v.1.3.1.6 Beta",
     title: "Mouse Attack Support in Mobile Browser Layout",

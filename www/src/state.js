@@ -122,6 +122,10 @@ export function isMobileLayout() {
   return window.innerWidth <= 960 || window.matchMedia("(pointer: coarse)").matches;
 }
 
+export function isTouchOnlyDevice() {
+  return window.matchMedia("(pointer: coarse)").matches && !window.matchMedia("(any-pointer: fine)").matches;
+}
+
 export function clientToTile(clientX, clientY) {
   const rect = canvas.getBoundingClientRect();
   const px = ((clientX - rect.left) / rect.width) * canvas.width + camera.x;

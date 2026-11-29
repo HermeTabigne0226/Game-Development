@@ -16,6 +16,7 @@ import {
   getWeaponCategory,
   hasRelic,
   isMobileLayout,
+  isTouchOnlyDevice,
   mouse,
   moveWithSlide,
   runtime,
@@ -65,11 +66,11 @@ export function getAimAngle() {
   if (touchAim.active) {
     return touchAim.angle;
   }
+  if (!isTouchOnlyDevice() && mouse.inside && mouse.x !== null) {
+    return Math.atan2(mouse.y - p.y, mouse.x - p.x);
+  }
   if (touchMove.active && (Math.abs(touchMove.x) > 0.1 || Math.abs(touchMove.y) > 0.1)) {
     return Math.atan2(touchMove.y, touchMove.x);
-  }
-  if (mouse.inside && mouse.x !== null) {
-    return Math.atan2(mouse.y - p.y, mouse.x - p.x);
   }
   return p.aimAngle;
 }

@@ -1,4 +1,4 @@
-const CACHE_NAME = "shattered-crown-v121";
+const CACHE_NAME = "shattered-crown-v122";
 
 const PRECACHE_URLS = [
   "./",

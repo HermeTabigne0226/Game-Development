@@ -24,6 +24,7 @@ import {
   getEnteredHeroName,
   getSelectedDifficulty,
   isMobileLayout,
+  isTouchOnlyDevice,
   keys,
   loadSavedRun,
   mouse,
@@ -70,9 +71,6 @@ function setupControls() {
 
   window.addEventListener("keyup", (e) => keys.delete(e.key.toLowerCase()));
   window.addEventListener("blur", () => keys.clear());
-
-  const isTouchOnlyDevice = () =>
-    window.matchMedia("(pointer: coarse)").matches && !window.matchMedia("(any-pointer: fine)").matches;
 
   canvas.addEventListener("mousemove", (e) => {
     if (isTouchOnlyDevice()) {

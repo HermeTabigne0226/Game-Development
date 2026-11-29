@@ -18,6 +18,7 @@ import {
   grantRandomRelic,
   isBlockedAt,
   isMobileLayout,
+  isTouchOnlyDevice,
   distPointToSegment,
   moveWithSlide,
   runtime,
@@ -1061,7 +1062,7 @@ export function updateSimulation(dt) {
       if (keys.has("a") || keys.has("arrowleft")) kx -= 1;
       if (keys.has("d") || keys.has("arrowright")) kx += 1;
       if (kx !== 0 || ky !== 0) liveAng = Math.atan2(ky, kx);
-      else if (!isMobileLayout() && mouse.inside && mouse.x !== null) liveAng = Math.atan2(mouse.y - p.y, mouse.x - p.x);
+      else if (!isTouchOnlyDevice() && mouse.inside && mouse.x !== null) liveAng = Math.atan2(mouse.y - p.y, mouse.x - p.x);
     }
     if (liveAng !== null) {
       rc.angle = liveAng;
@@ -1143,7 +1144,7 @@ export function updateSimulation(dt) {
         if (keys.has("a") || keys.has("arrowleft")) kx -= 1;
         if (keys.has("d") || keys.has("arrowright")) kx += 1;
         if (kx !== 0 || ky !== 0) liveAng = Math.atan2(ky, kx);
-        else if (!isMobileLayout() && mouse.inside && mouse.x !== null) liveAng = Math.atan2(mouse.y - p.y, mouse.x - p.x);
+        else if (!isTouchOnlyDevice() && mouse.inside && mouse.x !== null) liveAng = Math.atan2(mouse.y - p.y, mouse.x - p.x);
       }
       if (liveAng !== null) {
         vc.dirX = Math.cos(liveAng);
@@ -1388,12 +1389,21 @@ export function updateSimulation(dt) {
     if (keys.has("a") || keys.has("arrowleft")) mx -= 1;
     if (keys.has("d") || keys.has("arrowright")) mx += 1;
 
+    const mouseAimActive = !isTouchOnlyDevice() && !touchAim.active && mouse.inside && mouse.x !== null;
+    if (mouseAimActive) {
+      const mAng = Math.atan2(mouse.y - p.y, mouse.x - p.x);
+      p.aimAngle = mAng;
+      p.facingLeft = Math.cos(mAng) < 0;
+    }
+
     if (mx !== 0 || my !== 0) {
       const len = Math.hypot(mx, my);
       mx /= len;
       my /= len;
-      p.aimAngle = touchAim.active ? touchAim.angle : Math.atan2(my, mx);
-      p.facingLeft = touchAim.active ? Math.cos(touchAim.angle) < 0 : (mx < -0.1 ? true : mx > 0.1 ? false : p.facingLeft);
+      if (!mouseAimActive) {
+        p.aimAngle = touchAim.active ? touchAim.angle : Math.atan2(my, mx);
+        p.facingLeft = touchAim.active ? Math.cos(touchAim.angle) < 0 : (mx < -0.1 ? true : mx > 0.1 ? false : p.facingLeft);
+      }
       p.vx = mx * stats.moveSpeed * ((p.slowTimer || 0) > 0 ? 0.6 : 1);
       p.vy = my * stats.moveSpeed * ((p.slowTimer || 0) > 0 ? 0.6 : 1);
       moveWithSlide(p, p.vx * dt, p.vy * dt, 0.28);
