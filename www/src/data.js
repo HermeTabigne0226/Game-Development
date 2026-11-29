@@ -1,8 +1,23 @@
 // Game data: classes, storyline acts, relics, items, spells, enemies, elites, and meta-upgrades
 
-export const GAME_VERSION = "v.1.3.1.0 Beta";
+export const GAME_VERSION = "v.1.3.1.1 Beta";
 
 export const PATCH_NOTES = [
+  {
+    version: "v.1.3.1.1 Beta",
+    title: "Act IV Mirror Sanctum Overhaul, Freeze Combos & Visual/Audio Polish",
+    icons: [
+      { src: "assets/generated/skill_radiant_cleave.png", label: "Pixel Skill Icons" },
+      { src: "assets/generated/skill_glacial_blizzard.png", label: "Blizzard Shatter" },
+      { src: "assets/generated/skill_void_rift.png", label: "Void Sunder" },
+    ],
+    notes: [
+      "Act IV Mirror Sanctum Overhaul: Brand-new obsidian sanctum tileset, random per-floor ambient room effects, tighter torchlight, faster mixed traps (including Mirror Curse), and tougher Void/Sentinel waves.",
+      "Skill Reworks & Custom SFX: Frost Orb & Glacial Blizzard now combo cleanly (Slow → Freeze → Ice Shatter) with custom Blizzard, Frozen, and Shatter SFX; Void Rift applies Void Sunder + gravity stagger with its own SFX; Shield Bash mini-stuns on hit; and healing/mana buffs now regenerate smoothly over time.",
+      "Visual & Animation Upgrades: Unified pixel-art style across all skill icons, new Knight slash combo & dash sprites, animated walk/attack sheets for Goblin Slinger, Clockwork Sentinel & Void Acolyte, and 4-state Lich animations for Malakor.",
+      "Key Fixes: Fixed Pyroclast Beam mobile camera/visibility bug, cleared stale desktop aim reticle in mobile view, and fixed starting HP/MP to include starting gear bonuses.",
+    ],
+  },
   {
     version: "v.1.3.1.0 Beta",
     title: "New Mage Skills, Freeze-Encase & Item Pack Overhaul",
