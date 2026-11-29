@@ -91,6 +91,96 @@ class SoundEngine {
     this.playTone(980, 0.16, "sine", 0.08, 420);
     this.playTone(1320, 0.12, "triangle", 0.05, 720);
   }
+  frozen() {
+    this.playTone(880, 0.14, "sine", 0.08, 1480);
+    setTimeout(() => this.playTone(1320, 0.18, "triangle", 0.07, 1980), 40);
+    setTimeout(() => this.playTone(1760, 0.12, "sine", 0.05, 2240), 85);
+  }
+  blizzard() {
+    const ctx = this._ensureCtx();
+    if (!ctx) return;
+    const now = ctx.currentTime;
+    const dur = 0.85;
+    const bufSize = Math.floor(ctx.sampleRate * dur);
+    const buf = ctx.createBuffer(1, bufSize, ctx.sampleRate);
+    const data = buf.getChannelData(0);
+    for (let i = 0; i < bufSize; i++) {
+      const env = Math.sin((i / bufSize) * Math.PI);
+      data[i] = (Math.random() * 2 - 1) * env;
+    }
+    const noise = ctx.createBufferSource();
+    noise.buffer = buf;
+    const filter = ctx.createBiquadFilter();
+    filter.type = "bandpass";
+    filter.Q.setValueAtTime(2.2, now);
+    filter.frequency.setValueAtTime(1600, now);
+    filter.frequency.exponentialRampToValueAtTime(520, now + dur * 0.55);
+    filter.frequency.exponentialRampToValueAtTime(1150, now + dur);
+    const nGain = ctx.createGain();
+    nGain.gain.setValueAtTime(0.01, now);
+    nGain.gain.linearRampToValueAtTime(0.16 * this.volumeScale, now + 0.14);
+    nGain.gain.exponentialRampToValueAtTime(0.001, now + dur);
+    noise.connect(filter);
+    filter.connect(nGain);
+    nGain.connect(ctx.destination);
+    noise.start(now);
+    this.playTone(1380, 0.24, "sine", 0.06, 880);
+    setTimeout(() => this.playTone(1760, 0.2, "triangle", 0.045, 1120), 90);
+  }
+  blizzardTick() {
+    const ctx = this._ensureCtx();
+    if (!ctx) return;
+    const now = ctx.currentTime;
+    const dur = 0.65;
+    const bufSize = Math.floor(ctx.sampleRate * dur);
+    const buf = ctx.createBuffer(1, bufSize, ctx.sampleRate);
+    const data = buf.getChannelData(0);
+    for (let i = 0; i < bufSize; i++) {
+      const env = Math.sin((i / bufSize) * Math.PI);
+      data[i] = (Math.random() * 2 - 1) * env;
+    }
+    const noise = ctx.createBufferSource();
+    noise.buffer = buf;
+    const filter = ctx.createBiquadFilter();
+    filter.type = "bandpass";
+    filter.Q.setValueAtTime(1.8, now);
+    filter.frequency.setValueAtTime(750, now);
+    filter.frequency.exponentialRampToValueAtTime(1250, now + dur * 0.5);
+    filter.frequency.exponentialRampToValueAtTime(620, now + dur);
+    const nGain = ctx.createGain();
+    nGain.gain.setValueAtTime(0.005, now);
+    nGain.gain.linearRampToValueAtTime(0.075 * this.volumeScale, now + 0.18);
+    nGain.gain.exponentialRampToValueAtTime(0.001, now + dur);
+    noise.connect(filter);
+    filter.connect(nGain);
+    nGain.connect(ctx.destination);
+    noise.start(now);
+    this.playTone(1520, 0.08, "triangle", 0.025, 1180);
+  }
+  iceShatter() {
+    const ctx = this._ensureCtx();
+    if (!ctx) return;
+    const now = ctx.currentTime;
+    const dur = 0.16;
+    const bufSize = Math.floor(ctx.sampleRate * dur);
+    const buf = ctx.createBuffer(1, bufSize, ctx.sampleRate);
+    const data = buf.getChannelData(0);
+    for (let i = 0; i < bufSize; i++) data[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / bufSize, 2.2);
+    const noise = ctx.createBufferSource();
+    noise.buffer = buf;
+    const filter = ctx.createBiquadFilter();
+    filter.type = "highpass";
+    filter.frequency.setValueAtTime(2200, now);
+    const nGain = ctx.createGain();
+    nGain.gain.setValueAtTime(0.18 * this.volumeScale, now);
+    nGain.gain.exponentialRampToValueAtTime(0.001, now + dur);
+    noise.connect(filter);
+    filter.connect(nGain);
+    nGain.connect(ctx.destination);
+    noise.start(now);
+    this.playTone(1960, 0.12, "triangle", 0.08, 740);
+    setTimeout(() => this.playTone(1480, 0.14, "sine", 0.06, 520), 35);
+  }
   nova() {
     this.playTone(330, 0.24, "sawtooth", 0.08, 165);
     this.playTone(495, 0.22, "sine", 0.07, 660);
@@ -98,6 +188,36 @@ class SoundEngine {
   gravityPull() {
     this.playTone(135, 0.28, "sine", 0.09, 55);
     this.playTone(220, 0.22, "triangle", 0.05, 85);
+  }
+  voidRift() {
+    const ctx = this._ensureCtx();
+    if (!ctx) return;
+    const now = ctx.currentTime;
+    const dur = 0.45;
+    const bufSize = Math.floor(ctx.sampleRate * dur);
+    const buf = ctx.createBuffer(1, bufSize, ctx.sampleRate);
+    const data = buf.getChannelData(0);
+    for (let i = 0; i < bufSize; i++) {
+      const env = Math.sin((i / bufSize) * Math.PI);
+      data[i] = (Math.random() * 2 - 1) * env;
+    }
+    const noise = ctx.createBufferSource();
+    noise.buffer = buf;
+    const filter = ctx.createBiquadFilter();
+    filter.type = "bandpass";
+    filter.Q.setValueAtTime(3.0, now);
+    filter.frequency.setValueAtTime(920, now);
+    filter.frequency.exponentialRampToValueAtTime(160, now + dur);
+    const nGain = ctx.createGain();
+    nGain.gain.setValueAtTime(0.16 * this.volumeScale, now);
+    nGain.gain.exponentialRampToValueAtTime(0.001, now + dur);
+    noise.connect(filter);
+    filter.connect(nGain);
+    nGain.connect(ctx.destination);
+    noise.start(now);
+    this.playTone(150, 0.36, "sawtooth", 0.08, 48);
+    this.playTone(320, 0.28, "sine", 0.07, 92);
+    setTimeout(() => this.playTone(240, 0.24, "triangle", 0.06, 65), 80);
   }
   ultLeap() { this.playTone(200, 0.35, "sine", 0.09, 680); }
   ultSlam() {

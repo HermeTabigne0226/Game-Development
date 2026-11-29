@@ -15,6 +15,7 @@ import {
   getRarityInfo,
   getWeaponCategory,
   hasRelic,
+  isMobileLayout,
   mouse,
   moveWithSlide,
   runtime,
@@ -67,7 +68,7 @@ export function getAimAngle() {
   if (touchMove.active && (Math.abs(touchMove.x) > 0.1 || Math.abs(touchMove.y) > 0.1)) {
     return Math.atan2(touchMove.y, touchMove.x);
   }
-  if (mouse.inside && mouse.x !== null) {
+  if (!isMobileLayout() && mouse.inside && mouse.x !== null) {
     return Math.atan2(mouse.y - p.y, mouse.x - p.x);
   }
   return p.aimAngle;
@@ -78,7 +79,7 @@ function findVisibleTargetPos(p, angle, maxRange, fallbackDist = Math.min(3.8, m
   const s = runtime.state;
   const dirX = Math.cos(angle);
   const dirY = Math.sin(angle);
-  const useCursor = !touchAim.active && mouse.inside && mouse.x !== null && mouse.y !== null;
+  const useCursor = !isMobileLayout() && !touchAim.active && mouse.inside && mouse.x !== null && mouse.y !== null;
   let bestEnemy = null;
   let bestScore = Infinity;
   for (const e of s.level.enemies) {
@@ -312,6 +313,10 @@ export function damageEnemy(enemy, rawDmg, isCrit = false, sourceLabel = "strike
   if (options.freezeDur && enemy.hp > 0) {
     enemy.frozenTimer = Math.max(enemy.frozenTimer || 0, options.freezeDur);
     enemy.frozenMaxTimer = Math.max(enemy.frozenMaxTimer || 0, enemy.frozenTimer);
+    sfx.frozen();
+  }
+  if (options.stunDur && enemy.hp > 0) {
+    enemy.stunTimer = Math.max(enemy.stunTimer || 0, options.stunDur);
   }
   s.shake = Math.max(s.shake, isCrit ? 5 : 2.5);
   if (isCrit) {
@@ -659,6 +664,10 @@ export function performMeleeAttack() {
   p._comboCount = ((p._comboCount || 0) + 1) % 3;
   const slashVariant = (weapon?.chill || isKeenShot || (p.heroClass === "gilded" && p._comboCount === 2)) ? "steel_cyan" : "gold";
   const slashColor = slashVariant === "steel_cyan" ? "#38bdf8" : (isKeenShot ? "#4ade80" : "#fde047");
+  const slashSheetKey = p.heroClass === "gilded"
+    ? (p._comboCount === 2 ? "vfx_sword_combo" : "vfx_quickdraw_slash")
+    : null;
+  const slashLife = slashSheetKey === "vfx_sword_combo" ? 0.25 : 0.21;
   moveWithSlide(p, Math.cos(angle) * 0.18, Math.sin(angle) * 0.18, 0.28);
 
   s.slashes.push({
@@ -666,13 +675,14 @@ export function performMeleeAttack() {
     y: p.y * TILE_SIZE,
     angle,
     radius: 38,
-    life: 0.21,
-    maxLife: 0.21,
+    life: slashLife,
+    maxLife: slashLife,
     variant: slashVariant,
+    sheetKey: slashSheetKey,
     flipY: p._slashFlip,
     color: slashColor,
   });
-  if (s.isPvp) broadcastPvpAction({ kind: "slash", x: p.x, y: p.y, angle, radius: 38, variant: slashVariant, flipY: p._slashFlip, color: slashColor, life: 0.21 });
+  if (s.isPvp) broadcastPvpAction({ kind: "slash", x: p.x, y: p.y, angle, radius: 38, variant: slashVariant, sheetKey: slashSheetKey, flipY: p._slashFlip, color: slashColor, life: slashLife });
   sfx.slash();
 
   const reach = 1.55;
@@ -752,7 +762,7 @@ export function performDash() {
   p.dashCd = s.isPvp ? 6.0 : getDashCooldown(p);
   p.iFrames = Math.max(p.iFrames, 0.24);
   p.facingLeft = dx < 0;
-  if (p.heroClass === "mage") {
+  if (p.heroClass === "mage" || p.heroClass === "gilded") {
     p.anim = "dash";
     p.animTimer = Math.max(p.animTimer || 0, 0.36);
   }
@@ -1032,13 +1042,14 @@ export function castSpell(spellId) {
   }
 
   if (spell.type === "glacial_blizzard") {
-    sfx.magicOrb();
+    sfx.blizzard();
     p.anim = p.heroClass === "mage" ? "cast" : "attack";
     p.animTimer = 0.34;
     const { tx, ty } = findVisibleTargetPos(p, angle, spell.range || 5.8, 3.8);
     const rad = spell.radii?.[rIdx] || 2.8;
     const dmg = Math.round(stats.atk * spell.mults[rIdx]) + (spell.flats?.[rIdx] || 0);
-    const freezeDur = spell.freezes?.[rIdx] || 1.5;
+    const dotDmg = Math.max(1, Math.round(stats.atk * (spell.dotMults?.[rIdx] || 0.16)));
+    const freezeDur = spell.freezes?.[rIdx] || 1.8;
     const chillDur = spell.chills?.[rIdx] || 3.0;
     const zoneDur = spell.duration || 3.5;
     const vfxSize = Math.round(rad * TILE_SIZE * 2.1);
@@ -1058,6 +1069,9 @@ export function castSpell(spellId) {
       rad,
       timer: zoneDur,
       dmg,
+      dotDmg,
+      dotTimer: 0.7,
+      sfxTimer: 0.75,
       freezeDur,
       chillDur,
       freezeAfter: spell.freezeAfter || 1.0,
@@ -1120,15 +1134,20 @@ export function castSpell(spellId) {
   if (spell.type === "mana_shield") {
     sfx.heal();
     const bonus = s.isPvp ? Math.max(4, Math.round(spell.defBonuses[rIdx] * 0.5)) : spell.defBonuses[rIdx];
-    const gained = healPlayer(spell.heals[rIdx]);
+    const hpPerSec = spell.hpRegens?.[rIdx] || 1.5;
+    const mpPerSec = spell.mpRegens?.[rIdx] || 1.5;
     p.tempDef = bonus;
     p.tempDefTimer = spell.duration;
     p.manaShieldTimer = spell.duration;
+    p.manaShieldMpPerSec = mpPerSec;
+    p.manaShieldMpTickTimer = 1.0;
+    p.manaShieldMpAccum = 0;
+    p.skillHpRegen = { timer: spell.duration, tickTimer: 1.0, perSec: hpPerSec, accum: 0, color: "#4ade80" };
     spawnVfxAnim(p.x, p.y, "vfx_mana_shield", 96, 0.72, { anchorX: 0.5, anchorY: 0.54 });
     if (s.isPvp) broadcastPvpAction({ kind: "vfx", x: p.x, y: p.y, sheetKey: "vfx_mana_shield", sizePx: 96, duration: 0.72 });
     spawnRing(p.x, p.y, 40, "#818cf8", 0.38);
-    addFloat(p.x, p.y - 0.4, `SHIELD +${bonus} DEF · +${gained} HP`, "#818cf8");
-    addLog(`${spell.name}: Arcane Barrier active (+${bonus} DEF, +${gained} HP for ${spell.duration}s).`, "heal");
+    addFloat(p.x, p.y - 0.4, `SHIELD +${bonus} DEF`, "#818cf8");
+    addLog(`${spell.name}: Arcane Barrier active (+${bonus} DEF, +${hpPerSec} HP/s, +${mpPerSec} MP/s for ${spell.duration}s).`, "heal");
     return;
   }
 
@@ -1227,8 +1246,8 @@ export function castSpell(spellId) {
       chill: spell.chills[rIdx],
       frostRadius: 2.0,
       frostDuration: 4.0,
-      frostFreezeDur: 1.5,
-      frostShatterDmg: Math.max(2, Math.round(stats.atk * 0.35)),
+      frostFreezeDur: spell.freezes?.[rIdx] || 1.0,
+      frostShatterDmg: Math.max(2, Math.round(stats.atk * (spell.shatterMults?.[rIdx] || 0.65)) + Math.round((spell.flats?.[rIdx] || 0) * 0.5)),
       life: range / speed,
       label: spell.name,
     });
@@ -1330,7 +1349,8 @@ export function castSpell(spellId) {
   }
 
   if (spell.type === "sovereign_grace") {
-    const gained = healPlayer(spell.heals[rIdx]);
+    const hpPerSec = spell.hpRegens?.[rIdx] || 4.5;
+    p.skillHpRegen = { timer: spell.duration, tickTimer: 1.0, perSec: hpPerSec, accum: 0, color: spell.color || "#34d399" };
     p.hasteTimer = spell.duration;
     p.stunTimer = 0;
     sfx.heal();
@@ -1339,8 +1359,8 @@ export function castSpell(spellId) {
     if (s.isPvp) {
       broadcastPvpAction({ kind: "vfx_anim", x: p.x, y: p.y, sheetKey: "vfx_holy_heal", sizePx: 68, duration: 0.75, opts: { anchorX: 0.5, anchorY: 0.78 } });
     }
-    addFloat(p.x, p.y - 0.35, `+${gained} HP · HASTE`, "#34d399");
-    addLog(`${spell.name}: Restored ${gained} HP and gained +15% Speed!`, "heal");
+    addFloat(p.x, p.y - 0.35, `GRACE · HASTE`, spell.color || "#34d399");
+    addLog(`${spell.name}: Regenerating +${hpPerSec} HP/s and +15% Speed for ${spell.duration}s!`, "heal");
     return;
   }
 
@@ -1577,8 +1597,9 @@ export function castSpell(spellId) {
   }
 
   if (spell.type === "battle_rally") {
-    const gained = healPlayer(spell.heals[rIdx]);
+    const hpPerSec = spell.hpRegens?.[rIdx] || 2.8;
     const atkBonus = spell.atkBonuses[rIdx];
+    p.skillHpRegen = { timer: spell.duration, tickTimer: 1.0, perSec: hpPerSec, accum: 0, color: spell.color || "#fb923c" };
     p.tempAtk = atkBonus;
     p.tempAtkTimer = spell.duration;
     sfx.rallyHorn();
@@ -1587,8 +1608,8 @@ export function castSpell(spellId) {
     if (s.isPvp) {
       broadcastPvpAction({ kind: "vfx_anim", x: p.x, y: p.y, sheetKey: "vfx_holy_heal", sizePx: 68, duration: 0.75, opts: { anchorX: 0.5, anchorY: 0.78 } });
     }
-    addFloat(p.x, p.y - 0.35, `+${gained} HP · +${atkBonus} ATK`, "#fde047");
-    addLog(`${spell.name}: +${gained} HP and +${atkBonus} ATK for ${spell.duration}s!`, "heal");
+    addFloat(p.x, p.y - 0.35, `RALLY +${atkBonus} ATK`, spell.color || "#fb923c");
+    addLog(`${spell.name}: +${atkBonus} ATK and +${hpPerSec} HP/s regen for ${spell.duration}s!`, "heal");
     return;
   }
 
@@ -1629,9 +1650,8 @@ export function castSpell(spellId) {
     const { tx, ty } = findVisibleTargetPos(p, angle, spell.range || 5.0, 3.8);
     const rad = spell.radius || 2.3;
     const dmg = Math.round(stats.atk * spell.mults[rIdx]) + (spell.flats?.[rIdx] || 0);
-    const chillDur = spell.chills?.[rIdx] || 2.0;
-    sfx.nova();
-    sfx.gravityPull();
+    const sunderDur = spell.sunders?.[rIdx] || 3.0;
+    sfx.voidRift();
     s.shake = Math.max(s.shake, 5.5);
     spawnVfxAnim(tx, ty, "vfx_void_rift", rad * TILE_SIZE * 1.9, 0.9, { angle });
     spawnRing(tx, ty, rad * TILE_SIZE, "#c084fc", 0.45);
@@ -1651,8 +1671,9 @@ export function castSpell(spellId) {
         if (!e.isPvpPlayer && pullStep > 0.05) {
           moveWithSlide(e, Math.cos(pullAng) * pullStep, Math.sin(pullAng) * pullStep, 0.25);
         }
-        e.chilled = Math.max(e.chilled || 0, chillDur);
-        damageEnemy(e, dmg, false, spell.name, Math.cos(pullAng) * 2.2, Math.sin(pullAng) * 2.2, { isSkill: true, isAoe: true, freezeDur: chillDur * 0.5 });
+        e.sunderTimer = Math.max(e.sunderTimer || 0, sunderDur);
+        addFloat(e.x, e.y - 0.45, "VOID SUNDER", "#c084fc");
+        damageEnemy(e, dmg, false, spell.name, Math.cos(pullAng) * 2.2, Math.sin(pullAng) * 2.2, { isSkill: true, isAoe: true, stunDur: 0.45, sunderDur, canInterrupt: true });
       }
     }
     return;

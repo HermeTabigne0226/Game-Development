@@ -58,6 +58,8 @@ const VFX_SHEET_META = {
   vfx_ground_slam: { fw: 128, fh: 64, cols: 8, frames: 19 },
   vfx_sonic_boom: { fw: 128, fh: 96, cols: 8, frames: 16 },
   vfx_greatsword_sweep: { fw: 104, fh: 64, cols: 8, frames: 15 },
+  vfx_quickdraw_slash: { fw: 104, fh: 64, cols: 8, frames: 11 },
+  vfx_sword_combo: { fw: 104, fh: 64, cols: 8, frames: 14 },
   vfx_holy_sword_fall: { fw: 104, fh: 112, cols: 8, frames: 14 },
   vfx_shield_bubble: { fw: 72, fh: 88, cols: 8, frames: 16 },
   vfx_shadow_step: { fw: 96, fh: 60, cols: 8, frames: 22 },
@@ -83,6 +85,9 @@ const VFX_SHEET_META = {
   vfx_poison_dart: { fw: 96, fh: 40, cols: 8, frames: 18 },
   vfx_electrified_aura: { fw: 48, fh: 56, cols: 8, frames: 14 },
   vfx_magic_motes: { fw: 64, fh: 64, cols: 8, frames: 24 },
+  ambient_crystal_glow: { fw: 32, fh: 40, cols: 8, frames: 24 },
+  ambient_rising_embers: { fw: 64, fh: 96, cols: 8, frames: 30 },
+  ambient_dust_motes: { fw: 96, fh: 96, cols: 8, frames: 32 },
 };
 
 const PROJ_SHEET_MAP = {
@@ -204,7 +209,7 @@ export function renderFrame(ts) {
   }
 
   const lvl = s.level;
-  const tilesImg = assets.dungeon_tiles;
+  const tilesImg = (lvl.act?.tileSheet && assets[lvl.act.tileSheet]) || assets.dungeon_tiles;
   const animFrame = runtime.animFrame;
 
   const minTX = Math.max(0, Math.floor(camera.x / TILE_SIZE) - 1);
@@ -316,6 +321,24 @@ export function renderFrame(ts) {
   }
 
   // Props (Chests, Trial Chests, Shrines, Anvils, Doors, Breakables, Torches, Wells)
+  if (Array.isArray(lvl.ambientProps) && lvl.ambientProps.length) {
+    for (const ap of lvl.ambientProps) {
+      const tx = Math.floor(ap.x);
+      const ty = Math.floor(ap.y);
+      if (!lvl.visible[ty]?.[tx]) continue;
+      const sheet = assets[ap.sheetKey];
+      const meta = VFX_SHEET_META[ap.sheetKey];
+      if (!sheet || !meta) continue;
+      const frameIdx = (Math.floor(ts * (ap.fps || 12) / 1000) + (ap.offset || 0)) % meta.frames;
+      const dw = ap.sizePx || 44;
+      const dh = dw * (meta.fh / meta.fw);
+      ctx.save();
+      ctx.globalAlpha = ap.alpha ?? 0.65;
+      drawGridVfxFrame(ctx, sheet, meta, frameIdx, ap.x * TILE_SIZE - dw / 2, ap.y * TILE_SIZE - dh * 0.72, dw, dh);
+      ctx.restore();
+    }
+  }
+
   for (const pr of lvl.props) {
     if (!lvl.explored[pr.y]?.[pr.x]) continue;
     const px = pr.x * TILE_SIZE;
@@ -656,7 +679,7 @@ export function renderFrame(ts) {
       const dh = meta.fw === meta.fh ? dw : dw * (meta.fh / meta.fw);
       const fade = va.life < 0.08 ? va.life / 0.08 : 1;
       const liveAng = va.followAim && va.followTarget
-        ? (va.followTarget === p ? getAimAngle() : (va.followTarget.aimAngle || 0))
+        ? (va.followTarget === s.player ? getAimAngle() : (va.followTarget.aimAngle || 0))
         : va.angle;
       const vx = va.followTarget
         ? va.followTarget.x * TILE_SIZE + (va.followAim ? Math.cos(liveAng) * 0.3 * TILE_SIZE : (va.offsetX || 0))
@@ -744,6 +767,7 @@ export function renderFrame(ts) {
     if (e.isSheet) {
       let spriteKey = e.sprite;
       if (e.anim === "combo" && e.comboSprite) spriteKey = e.comboSprite;
+      else if (e.anim === "channel" && e.channelSprite) spriteKey = e.channelSprite;
       else if (e.anim === "dash" && e.dashSprite) spriteKey = e.dashSprite;
       else if (e.anim === "attack" && e.attackSprite) spriteKey = e.attackSprite;
       else if (e.anim === "walk" && e.walkSprite) spriteKey = e.walkSprite;
@@ -1077,10 +1101,24 @@ export function renderFrame(ts) {
     ctx.restore();
   }
 
-  // Slashes (3-Frame Holy Gold & Steel/Cyan Pixel-Art Sprites)
+  // Slashes (Animated VFX Sheets + 3-Frame Holy Gold & Steel/Cyan Pixel-Art Sprites)
   for (const sl of s.slashes) {
     const maxL = Math.max(0.01, sl.maxLife || 0.21);
     const t = Math.max(0, Math.min(1, 1 - sl.life / maxL));
+    if (sl.sheetKey && assets[sl.sheetKey] && VFX_SHEET_META[sl.sheetKey]) {
+      const meta = VFX_SHEET_META[sl.sheetKey];
+      const frameIdx = Math.min(meta.frames - 1, Math.floor(t * meta.frames));
+      const dw = (sl.radius || 38) * 2.55;
+      const dh = dw * (meta.fh / meta.fw);
+      ctx.save();
+      ctx.translate(sl.x + Math.cos(sl.angle) * 14, sl.y + Math.sin(sl.angle) * 14);
+      ctx.rotate(sl.angle);
+      if (sl.flipY) ctx.scale(1, -1);
+      ctx.globalAlpha = t > 0.8 ? Math.max(0.15, (1 - t) / 0.2) : 1;
+      drawGridVfxFrame(ctx, assets[sl.sheetKey], meta, frameIdx, -dw * 0.45, -dh * 0.5, dw, dh);
+      ctx.restore();
+      continue;
+    }
     const variant = sl.variant || (sl.color === "#38bdf8" ? "steel_cyan" : "gold");
     const baseSize = (sl.radius || 38) * 2.55;
     let img = null;
@@ -1431,7 +1469,7 @@ export function renderFrame(ts) {
     ctx.restore();
   }
 
-  if (mouse.inside && mouse.x !== null && !modalOpen && !s.runEnded) {
+  if (!isMobileLayout() && mouse.inside && mouse.x !== null && !modalOpen && !s.runEnded) {
     ctx.save();
     ctx.strokeStyle = "rgba(250, 204, 21, 0.7)";
     ctx.lineWidth = 1.5;

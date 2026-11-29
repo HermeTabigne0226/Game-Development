@@ -72,7 +72,11 @@ function setupControls() {
   window.addEventListener("blur", () => keys.clear());
 
   canvas.addEventListener("mousemove", (e) => {
-    if (isMobileLayout()) return;
+    if (isMobileLayout()) {
+      mouse.inside = false;
+      mouse.down = false;
+      return;
+    }
     const pos = clientToTile(e.clientX, e.clientY);
     mouse.x = pos.x;
     mouse.y = pos.y;
@@ -80,7 +84,11 @@ function setupControls() {
   });
   canvas.addEventListener("mouseleave", () => { mouse.inside = false; });
   canvas.addEventListener("mousedown", (e) => {
-    if (isMobileLayout()) return;
+    if (isMobileLayout()) {
+      mouse.inside = false;
+      mouse.down = false;
+      return;
+    }
     if (e.button === 0) {
       const pos = clientToTile(e.clientX, e.clientY);
       mouse.x = pos.x;
@@ -834,7 +842,17 @@ function setupControls() {
       }
     }, 60);
   });
+  window.addEventListener("resize", () => {
+    if (isMobileLayout()) {
+      mouse.inside = false;
+      mouse.down = false;
+    }
+  });
   window.visualViewport?.addEventListener("resize", () => {
+    if (isMobileLayout()) {
+      mouse.inside = false;
+      mouse.down = false;
+    }
     const active = document.activeElement;
     if (active?.matches?.("input:not([type='hidden']), textarea")) {
       setTimeout(() => scrollFocusedInputIntoView(active), 50);

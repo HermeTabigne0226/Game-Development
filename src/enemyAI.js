@@ -278,6 +278,22 @@ export function updateEnemiesAndBosses(dt) {
       e.bossStunImmuneTimer = diffCfg.ccImmunity;
     }
 
+    if (e.iceShatters?.length && (e.frozenTimer || 0) <= 0 && e.hp > 0) {
+      const shatters = e.iceShatters;
+      e.iceShatters = [];
+      sfx.iceShatter();
+      spawnBurst(e.x, e.y, "#bae6fd", shatters.length > 1 ? 22 : 16, 1.25);
+      spawnRing(e.x, e.y, shatters.length > 1 ? 36 : 26, "#38bdf8", 0.34);
+      if (shatters.length > 1) {
+        addFloat(e.x, e.y - 0.65, "SHATTER COMBO!", "#bae6fd");
+      }
+      for (const sh of shatters) {
+        if (e.hp <= 0) break;
+        damageEnemy(e, sh.dmg, false, sh.name, 0, 0, { isSkill: true, isAoe: true, chillDur: sh.chillDur, canInterrupt: true });
+      }
+      if (e.hp <= 0) continue;
+    }
+
     // Burn DOT (Sunfire 4pc)
     if ((e.burnTimer || 0) > 0) {
       e.burnTimer = Math.max(0, e.burnTimer - dt);
@@ -749,6 +765,8 @@ export function updateEnemiesAndBosses(dt) {
             const spot = findBossTeleportSpot(e, p, bossRoom);
             addFloat(e.x, e.y - 0.5, "SHADOW STEP!", "#c084fc");
             const dur = 0.45 * wMult;
+            e.anim = "dash";
+            e.animTimer = dur + 0.15;
             e.bossAction = { type: "teleport_strike", tx: spot.x, ty: spot.y, radius: 2.35, timer: dur, duration: dur, color: "#c084fc", label: "SHADOW STEP!" };
           } else if (e.voidStep === 2 && activeClones < 2) {
             const toSpawn = 2 - activeClones;
@@ -758,7 +776,7 @@ export function updateEnemiesAndBosses(dt) {
               const cx = clampPointInBossRoom(spot.x + Math.cos(jitterAng) * 1.2, spot.y + Math.sin(jitterAng) * 1.2, bossRoom, e.x, e.y);
               s.level.enemies.push({
                 uid: `clone_${Date.now()}_${cIdx}_${Math.random().toString(36).slice(2, 6)}`,
-                id: "void_clone", name: "Hollow Phantom", sprite: "void_king", isSheet: false, isBoss: false, isClone: true, parentUid: e.uid,
+                id: "void_clone", name: "Hollow Phantom", sprite: "void_king", walkSprite: "void_king_walk", attackSprite: "void_king_attack", isSheet: true, isBoss: false, isClone: true, parentUid: e.uid,
                 hp: Math.round(e.maxHp * 0.065), maxHp: Math.round(e.maxHp * 0.065), atk: Math.round(e.atk * 0.4), def: Math.round((e.def || 10) * 0.35),
                 xp: 0, gold: 0, speed: (e.speed || 2.15) * 1.1, attackCd: 1.25, rangedCd: 2.6,
                 x: cx.x, y: cx.y, vx: 0, vy: 0, kbX: 0, kbY: 0, facingLeft: p.x < cx.x, anim: "idle", animTimer: 0,
@@ -772,14 +790,20 @@ export function updateEnemiesAndBosses(dt) {
             addLog(`${e.name} conjures Shadow Clones!`, "story");
           } else if (e.voidStep === 3 && e.hp < e.maxHp * 0.88) {
             addFloat(e.x, e.y - 0.5, "DARK MENDING! (CRIT TO INTERRUPT)", "#4ade80");
+            e.anim = "channel";
+            e.animTimer = 1.05;
             e.bossAction = { type: "dark_mend", tx: e.x, ty: e.y, radius: 1.4, timer: 1.05, duration: 1.05, color: "#4ade80", label: "HEALING!" };
           } else if (e.skillStep === 2) {
             const spot = clampPointInBossRoom(leadX, leadY, bossRoom, p.x, p.y);
             addFloat(e.x, e.y - 0.5, "SOUL SHATTER!", "#a855f7");
             const dur = 0.58 * wMult;
+            e.anim = "channel";
+            e.animTimer = dur;
             e.bossAction = { type: "void_sigil_stun", tx: spot.x, ty: spot.y, radius: 1.95, timer: dur, duration: dur, color: "#a855f7", label: "STUN SIGIL!" };
           } else {
             addFloat(e.x, e.y - 0.5, "VOID BARRAGE!", "#c084fc");
+            e.anim = "channel";
+            e.animTimer = 0.45;
             spawnVfxAnim(e.x, e.y, "vfx_void_rift", 88, 0.5);
             const offsets = e.enraged ? [-0.42, -0.21, 0, 0.21, 0.42] : [-0.28, 0, 0.28];
             for (const off of offsets) {

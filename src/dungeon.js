@@ -486,20 +486,24 @@ function buildFloorCandidate(floor, difficultyId = "normal") {
     }
   }
 
-  // Floor Traps (spike or void vent) on normal floors from Floor 2+
-  if (!isBossFloor && floor >= 2 && rooms.length > 3) {
-    const trapCount = Math.min(5, 1 + Math.floor(floor / 3));
+  // Floor Traps (spike or void vent) on Floor 2+; Act IV+ has denser, faster traps
+  if (floor >= 2 && rooms.length > 3) {
+    const trapCount = isBossFloor
+      ? (floor >= 13 ? 4 : 0)
+      : (floor >= 13 ? Math.min(10, 6 + Math.floor((floor - 12) * 1.2)) : Math.min(5, 1 + Math.floor(floor / 3)));
+    const maxRoomIdx = isBossFloor ? Math.max(1, rooms.length - 2) : rooms.length - 1;
+    const trapPeriod = floor >= 13 ? 2.2 : 3.0;
     for (let t = 0; t < trapCount; t++) {
-      const rm = rooms[randInt(1, rooms.length - 1)];
+      const rm = rooms[randInt(1, maxRoomIdx)];
       const tp = freeTileInRoom(rm);
       if (tp) {
         traps.push({
           id: `trap_${floor}_${t}`,
-          kind: floor >= 9 ? "void_vent" : "spike",
+          kind: floor >= 13 ? (t % 3 === 0 ? "void_vent" : t % 3 === 1 ? "mirror_curse" : "spike") : (floor >= 9 ? "void_vent" : "spike"),
           x: tp.x,
           y: tp.y,
-          phase: Math.random() * 3.0,
-          period: 3.0,
+          phase: Math.random() * trapPeriod,
+          period: trapPeriod,
           hitCd: 0,
         });
       }
@@ -517,22 +521,24 @@ function buildFloorCandidate(floor, difficultyId = "normal") {
   } else if (floor <= 12) {
     pool = ["skeleton", "orc", "clockwork_sentinel", "void_acolyte"];
   } else {
-    pool = ["orc", "goblin_slinger", "clockwork_sentinel", "void_acolyte"];
+    // Act IV+: heavy Void Acolytes & Clockwork Sentinels
+    pool = ["void_acolyte", "void_acolyte", "clockwork_sentinel", "clockwork_sentinel", "orc"];
   }
 
   const eliteKeys = Object.keys(ELITE_AFFIXES);
-  const maxElites = floor < 2 ? 0 : floor <= 4 ? 1 : floor <= 8 ? 2 : floor <= 12 ? 3 : 4;
+  const maxElites = floor < 2 ? 0 : floor <= 4 ? 1 : floor <= 8 ? 2 : floor <= 12 ? 3 : 5;
   let elitesSpawned = 0;
 
   for (let i = 1; i < rooms.length; i++) {
     const r = rooms[i];
     if (isBossFloor && i === rooms.length - 1) continue;
-    const count = isBossFloor ? randInt(1, 2) : randInt(1, floor >= 4 ? 3 : 2);
+    const count = isBossFloor ? randInt(1, floor >= 13 ? 3 : 2) : randInt(floor >= 13 ? 2 : 1, floor >= 13 ? 4 : floor >= 4 ? 3 : 2);
     for (let e = 0; e < count; e++) {
       const ePos = freeTileInRoom(r);
       if (!ePos) continue;
       const tplId = pick(pool);
-      const makeElite = elitesSpawned < maxElites && i >= 2 && Math.random() < (floor > 16 ? 0.28 : 0.16);
+      const eliteChance = floor > 16 ? 0.32 : floor >= 13 ? 0.26 : 0.16;
+      const makeElite = elitesSpawned < maxElites && i >= 2 && Math.random() < eliteChance;
       const affix = makeElite ? pick(eliteKeys) : null;
       if (makeElite) elitesSpawned += 1;
       enemies.push(
@@ -578,6 +584,31 @@ function buildFloorCandidate(floor, difficultyId = "normal") {
     });
   }
 
+  // Random ambient room effects on Act IV+ floors
+  const ambientProps = [];
+  if (floor >= 13 && rooms.length > 1) {
+    const ambientPool = ["ambient_crystal_glow", "ambient_rising_embers", "ambient_dust_motes", "vfx_magic_motes"];
+    const floorAmbient = pick(ambientPool);
+    for (let i = 1; i < rooms.length; i++) {
+      const rm = rooms[i];
+      const count = randInt(1, 2);
+      for (let a = 0; a < count; a++) {
+        const ap = freeTileInRoom(rm);
+        if (ap) {
+          ambientProps.push({
+            x: ap.x + 0.5,
+            y: ap.y + 0.5,
+            sheetKey: floorAmbient,
+            sizePx: floorAmbient === "ambient_crystal_glow" ? 36 : 52,
+            alpha: floorAmbient === "ambient_dust_motes" ? 0.55 : 0.72,
+            fps: 11,
+            offset: randInt(0, 23),
+          });
+        }
+      }
+    }
+  }
+
   return {
     floor,
     act,
@@ -590,6 +621,7 @@ function buildFloorCandidate(floor, difficultyId = "normal") {
     stairsPos,
     props,
     traps,
+    ambientProps,
     enemies,
     npcs,
     shops,

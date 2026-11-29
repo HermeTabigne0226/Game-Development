@@ -17,6 +17,7 @@ import {
   giveOrDropItem,
   grantRandomRelic,
   isBlockedAt,
+  isMobileLayout,
   distPointToSegment,
   moveWithSlide,
   runtime,
@@ -53,7 +54,8 @@ export function updateFOVIfNeeded(force = false) {
   if (force || tx !== s.lastFovTile.x || ty !== s.lastFovTile.y) {
     s.lastFovTile.x = tx;
     s.lastFovTile.y = ty;
-    computeFOV(s.level, tx, ty, 6);
+    const fovRadius = s.floor >= 13 ? 5 : 6;
+    computeFOV(s.level, tx, ty, fovRadius);
     if (s.level.isBossFloor && (s.bossFightStarted || isBossRoomUnlocked(s.level))) {
       revealBossRoom(s.level, true);
     }
@@ -159,6 +161,9 @@ export function createNewRun(heroName, difficultyId, loadout = DEFAULT_LOADOUT, 
   if (sfRelic > 0) {
     grantRandomRelic(player);
   }
+  const startStats = getPlayerStats(player);
+  player.hp = startStats.maxHp;
+  player.mp = startStats.maxMp;
 
   document.body.classList.remove("pvp-active");
   runtime.state = {
@@ -809,12 +814,68 @@ export function updateSimulation(dt) {
     if (p.regenTickTimer <= 0) {
       p.regenTickTimer += 0.5;
       const heal = Math.max(1, Math.round(stats.maxHp * (p.regenPctPerSec || 0.025) * 0.5));
+      const beforeHp = p.hp;
       p.hp = Math.min(stats.maxHp, p.hp + heal);
-      addFloat(p.x, p.y - 0.35, `+${heal}`, "#4ade80");
-      runtime.uiDirty = true;
+      const gained = p.hp - beforeHp;
+      if (gained > 0) {
+        addFloat(p.x, p.y - 0.35, `+${gained} HP`, "#4ade80");
+        runtime.uiDirty = true;
+      }
     }
   }
-  if ((p.manaShieldTimer || 0) > 0) p.manaShieldTimer = Math.max(0, p.manaShieldTimer - dt);
+  if (p.skillHpRegen) {
+    const sr = p.skillHpRegen;
+    const activeDt = Math.min(dt, sr.timer);
+    sr.timer = Math.max(0, sr.timer - dt);
+    sr.tickTimer -= activeDt;
+    sr.accum += sr.perSec * activeDt;
+    if (sr.tickTimer <= 0 || sr.timer <= 0) {
+      if (sr.tickTimer <= 0) sr.tickTimer += 1.0;
+      const healAmt = sr.timer <= 0 ? Math.floor(sr.accum + 1e-4) : Math.floor(sr.accum);
+      if (healAmt >= 1) {
+        sr.accum = Math.max(0, sr.accum - healAmt);
+        const beforeHp = p.hp;
+        p.hp = Math.min(stats.maxHp, p.hp + healAmt);
+        const gained = p.hp - beforeHp;
+        if (gained > 0) {
+          addFloat(p.x, p.y - 0.35, `+${gained} HP`, sr.color || "#4ade80");
+          runtime.uiDirty = true;
+        }
+      }
+    }
+    if (sr.timer <= 0) p.skillHpRegen = null;
+  }
+  if ((p.manaShieldTimer || 0) > 0) {
+    const activeDt = Math.min(dt, p.manaShieldTimer);
+    p.manaShieldTimer = Math.max(0, p.manaShieldTimer - dt);
+    if ((p.manaShieldMpPerSec || 0) > 0) {
+      p.manaShieldMpTickTimer = (p.manaShieldMpTickTimer ?? 1.0) - activeDt;
+      p.manaShieldMpAccum = (p.manaShieldMpAccum || 0) + p.manaShieldMpPerSec * activeDt;
+      if (p.manaShieldMpTickTimer <= 0 || p.manaShieldTimer <= 0) {
+        if (p.manaShieldMpTickTimer <= 0) p.manaShieldMpTickTimer += 1.0;
+        const mpGain = p.manaShieldTimer <= 0
+          ? Math.floor(p.manaShieldMpAccum + 1e-4)
+          : Math.floor(p.manaShieldMpAccum);
+        if (mpGain >= 1) {
+          p.manaShieldMpAccum = Math.max(0, p.manaShieldMpAccum - mpGain);
+          if (p.mp < stats.maxMp) {
+            const beforeMp = p.mp;
+            p.mp = Math.min(stats.maxMp, p.mp + mpGain);
+            const actualGain = p.mp - beforeMp;
+            if (actualGain > 0) {
+              addFloat(p.x, p.y - 0.5, `+${actualGain} MP`, "#818cf8");
+              runtime.uiDirty = true;
+            }
+          }
+        }
+      }
+    }
+    if (p.manaShieldTimer <= 0) {
+      p.manaShieldMpPerSec = 0;
+      p.manaShieldMpTickTimer = 0;
+      p.manaShieldMpAccum = 0;
+    }
+  }
 
   if (p.aegisBlast) {
     p.aegisBlast.timer -= dt;
@@ -997,7 +1058,7 @@ export function updateSimulation(dt) {
       if (keys.has("a") || keys.has("arrowleft")) kx -= 1;
       if (keys.has("d") || keys.has("arrowright")) kx += 1;
       if (kx !== 0 || ky !== 0) liveAng = Math.atan2(ky, kx);
-      else if (mouse.inside && mouse.x !== null) liveAng = Math.atan2(mouse.y - p.y, mouse.x - p.x);
+      else if (!isMobileLayout() && mouse.inside && mouse.x !== null) liveAng = Math.atan2(mouse.y - p.y, mouse.x - p.x);
     }
     if (liveAng !== null) {
       rc.angle = liveAng;
@@ -1079,7 +1140,7 @@ export function updateSimulation(dt) {
         if (keys.has("a") || keys.has("arrowleft")) kx -= 1;
         if (keys.has("d") || keys.has("arrowright")) kx += 1;
         if (kx !== 0 || ky !== 0) liveAng = Math.atan2(ky, kx);
-        else if (mouse.inside && mouse.x !== null) liveAng = Math.atan2(mouse.y - p.y, mouse.x - p.x);
+        else if (!isMobileLayout() && mouse.inside && mouse.x !== null) liveAng = Math.atan2(mouse.y - p.y, mouse.x - p.x);
       }
       if (liveAng !== null) {
         vc.dirX = Math.cos(liveAng);
@@ -1287,9 +1348,15 @@ export function updateSimulation(dt) {
       for (const e of [...s.level.enemies]) {
         if (!p.shieldDashHitIds.has(e.uid) && Math.hypot(e.x - p.x, e.y - p.y) <= 1.35) {
           p.shieldDashHitIds.add(e.uid);
+          const beforeHp = e.hp;
           damageEnemy(e, bashDmg, false, "Shield Bash", p.dashDirX * 4.6, p.dashDirY * 4.6, { pierce: true, canInterrupt: true, stunDur: 0.55 });
-          spawnRing(e.x, e.y, 34, "#38bdf8", 0.26);
-          if (s.isPvp) broadcastPvpAction({ kind: "ring", x: e.x, y: e.y, radPx: 34, color: "#38bdf8", dur: 0.26 });
+          if (e.hp < beforeHp) {
+            sfx.shieldClang?.();
+            addFloat(e.x, e.y - 0.55, "SHIELD BASH!", "#facc15");
+            spawnVfxAnim(e.x, e.y, "vfx_shockwave_ring", 54, 0.28);
+            spawnRing(e.x, e.y, 34, "#38bdf8", 0.26);
+            if (s.isPvp) broadcastPvpAction({ kind: "ring", x: e.x, y: e.y, radPx: 34, color: "#38bdf8", dur: 0.26 });
+          }
         }
       }
       for (const pr of s.level.props) {
@@ -1379,14 +1446,20 @@ export function updateSimulation(dt) {
       if (tr.hitCd <= 0) {
         const tx = tr.x + 0.5;
         const ty = tr.y + 0.5;
-        const trapLabel = tr.kind === "void_vent" ? "Void Vent" : "Spike Trap";
-        const trapColor = tr.kind === "void_vent" ? "#c084fc" : "#ef4444";
+        const trapLabel = tr.kind === "mirror_curse" ? "Mirror Curse" : tr.kind === "void_vent" ? "Void Vent" : "Spike Trap";
+        const trapColor = tr.kind === "mirror_curse" ? "#e879f9" : tr.kind === "void_vent" ? "#c084fc" : "#ef4444";
         let triggered = false;
         if (Math.hypot(p.x - tx, p.y - ty) <= 0.52 && (p.z || 0) <= 2) {
           triggered = true;
           const trapDmg = Math.round(5 + s.floor * 1.6);
           hurtPlayer(trapDmg, trapLabel, 0, 0);
-          stunPlayer(1.5, trapLabel, trapColor);
+          if (tr.kind === "mirror_curse") {
+            p.slowTimer = Math.max(p.slowTimer || 0, 2.2);
+            spawnVfxAnim(tx, ty, "vfx_void_rift", 56, 0.5);
+            addFloat(p.x, p.y - 0.5, "MIRROR CURSE!", "#e879f9");
+          } else {
+            stunPlayer(1.5, trapLabel, trapColor);
+          }
         } else {
           for (const e of [...s.level.enemies]) {
             if (!e.isBoss && Math.hypot(e.x - tx, e.y - ty) <= 0.55) {
@@ -1652,7 +1725,7 @@ export function updateSimulation(dt) {
             pierce: Boolean(pr.pierce),
             canInterrupt: Boolean(pr.isSkill),
             sunderDur: pr.sunderDur || 0,
-            freezeDur: pr.chill ? (typeof pr.chill === "number" ? pr.chill * 0.5 : 1.2) : 0,
+            freezeDur: !pr.isFrostLance && pr.chill ? (typeof pr.chill === "number" ? pr.chill * 0.5 : 1.2) : 0,
           });
           if (pr.isSlashWave) spawnBurst(e.x, e.y, "#fb923c", 8, 1.0);
           if (pr.projKind === "fireball") {
@@ -1757,16 +1830,21 @@ export function updateSimulation(dt) {
             e.chilled = Math.max(e.chilled || 0, Math.min(z.chillDur, 1.2));
             const dwell = (z.dwell.get(e.uid) || 0) + dt;
             z.dwell.set(e.uid, dwell);
-            if (dwell > 1.0 && !z.frozenIds.has(e.uid)) {
+            if (dwell > 1.1 && !z.frozenIds.has(e.uid)) {
               z.frozenIds.add(e.uid);
-              e.frozenTimer = Math.max(e.frozenTimer || 0, z.freezeDur);
+              const alreadyFrozen = (e.frozenTimer || 0) > 0;
+              e.frozenTimer = alreadyFrozen
+                ? Math.max(e.frozenTimer, z.freezeDur) + 0.35
+                : Math.max(e.frozenTimer || 0, z.freezeDur);
+              e.frozenMaxTimer = Math.max(e.frozenMaxTimer || 0, e.frozenTimer);
               e.chilled = Math.max(e.chilled || 0, z.chillDur);
               e.windupTimer = 0;
-              sfx.frost();
+              if (!Array.isArray(e.iceShatters)) e.iceShatters = [];
+              e.iceShatters.push({ dmg: z.shatterDmg, name: "Frost Orb (Shatter)", chillDur: z.chillDur });
+              sfx.frozen();
               spawnBurst(e.x, e.y, "#e0f2fe", 14, 1.15);
               spawnRing(e.x, e.y, 28, "#7dd3fc", 0.3);
-              addFloat(e.x, e.y - 0.5, "FROZEN!", "#bae6fd");
-              damageEnemy(e, z.shatterDmg, false, "Frost Lance (Freeze)", 0, 0, { isSkill: true, isAoe: true, freezeDur: z.freezeDur });
+              addFloat(e.x, e.y - 0.5, alreadyFrozen ? "DEEP FREEZE!" : "FROZEN!", "#bae6fd");
             }
           } else {
             z.dwell.delete(e.uid);
@@ -1815,25 +1893,49 @@ export function updateSimulation(dt) {
     if (pb.timer <= 0) p.pyroBeam = null;
   }
 
-  // Glacial Blizzard zones (ultimate): >1s inside => freeze + damage once, then 3s slow
+  // Glacial Blizzard zones (ultimate): slows & deals falling-ice DoT; >1s inside => freeze, then shatter deals burst damage
   if ((p.slowTimer || 0) > 0) p.slowTimer = Math.max(0, p.slowTimer - dt);
   if (Array.isArray(s.blizzardZones) && s.blizzardZones.length) {
     for (let zi = s.blizzardZones.length - 1; zi >= 0; zi--) {
       const bz = s.blizzardZones[zi];
       bz.timer -= dt;
+      bz.sfxTimer = (bz.sfxTimer ?? 0.75) - dt;
+      if (bz.sfxTimer <= 0 && bz.timer > 0.25) {
+        bz.sfxTimer += 0.75;
+        sfx.blizzardTick();
+      }
+      bz.dotTimer = (bz.dotTimer ?? 0.7) - dt;
+      const doDotTick = bz.dotTimer <= 0;
+      if (doDotTick) bz.dotTimer += 0.7;
       for (const e of [...s.level.enemies]) {
-        if (e.hp <= 0 || bz.done.has(e.uid)) continue;
+        if (e.hp <= 0) continue;
         if (Math.hypot(e.x - bz.x, e.y - bz.y) > bz.rad + 0.4) {
           bz.exposure.delete(e.uid);
           continue;
         }
+        // Slow immediately while inside the blizzard
+        e.chilled = Math.max(e.chilled || 0, 0.45);
+        if (doDotTick && (bz.dotDmg || 0) > 0) {
+          spawnBurst(e.x, e.y, "#7dd3fc", 3, 0.55);
+          damageEnemy(e, bz.dotDmg, false, bz.name, 0, 0, { isSkill: true, isAoe: true, noOnHit: true });
+          if (e.hp <= 0) continue;
+        }
+        if (bz.done.has(e.uid)) continue;
         const t = (bz.exposure.get(e.uid) || 0) + dt;
         bz.exposure.set(e.uid, t);
         if (t >= bz.freezeAfter) {
           bz.done.add(e.uid);
+          const alreadyFrozen = (e.frozenTimer || 0) > 0;
           e.chilled = Math.max(e.chilled || 0, bz.chillDur + bz.freezeDur);
-          spawnBurst(e.x, e.y, "#bae6fd", 12, 1.1);
-          damageEnemy(e, bz.dmg, false, bz.name, 0, 0, { isSkill: true, isAoe: true, freezeDur: bz.freezeDur, chillDur: bz.chillDur, canInterrupt: true });
+          e.frozenTimer = alreadyFrozen
+            ? Math.max(e.frozenTimer, bz.freezeDur) + 0.5
+            : Math.max(e.frozenTimer || 0, bz.freezeDur);
+          e.frozenMaxTimer = Math.max(e.frozenMaxTimer || 0, e.frozenTimer);
+          if (!Array.isArray(e.iceShatters)) e.iceShatters = [];
+          e.iceShatters.push({ dmg: bz.dmg, name: bz.name, chillDur: bz.chillDur });
+          sfx.frozen();
+          spawnBurst(e.x, e.y, "#bae6fd", 10, 0.95);
+          addFloat(e.x, e.y - 0.5, alreadyFrozen ? "DEEP FREEZE!" : "FROZEN!", "#38bdf8");
         }
       }
       if (bz.timer <= 0) s.blizzardZones.splice(zi, 1);

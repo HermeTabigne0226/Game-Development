@@ -1494,6 +1494,7 @@ function applyRemoteOpponentAction(msg) {
       angle: act.angle || 0,
       radius: act.radius || 38,
       variant: act.variant || (act.color === "#38bdf8" ? "steel_cyan" : "gold"),
+      sheetKey: act.sheetKey || null,
       flipY: Boolean(act.flipY),
       color: act.color || "#f87171",
       life: act.life || 0.21,
