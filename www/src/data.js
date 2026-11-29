@@ -1,8 +1,15 @@
 // Game data: classes, storyline acts, relics, items, spells, enemies, elites, and meta-upgrades
 
-export const GAME_VERSION = "v.1.3.1.7 Beta";
+export const GAME_VERSION = "v.1.3.1.8 Beta";
 
 export const PATCH_NOTES = [
+  {
+    version: "v.1.3.1.8 Beta",
+    title: "Exact Mouse Cursor Skill Targeting in Browser Mode",
+    notes: [
+      "Targeted Skills & Charges Follow Cursor: Valiant Charge, Radiant Cleave, and all targeted AoE/ground skills (Meteor Strike, Void Rift, Verdant Snare, Glacial Blizzard, etc.) now aim directly at the mouse cursor when playing in a browser (including mobile-width browser windows), while touch-only mobile targeting remains unchanged.",
+    ],
+  },
   {
     version: "v.1.3.1.7 Beta",
     title: "Browser Mouse Aiming in Mobile Mode",

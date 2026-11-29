@@ -693,6 +693,26 @@ export function interactProp(prop) {
 
 combatHooks.interactProp = interactProp;
 
+function getChargeLiveAngle(p) {
+  if (touchAim.active && (Math.abs(touchAim.x) > 0.1 || Math.abs(touchAim.y) > 0.1)) {
+    return Math.atan2(touchAim.y, touchAim.x);
+  }
+  if (!isTouchOnlyDevice() && mouse.inside && mouse.x !== null) {
+    return Math.atan2(mouse.y - p.y, mouse.x - p.x);
+  }
+  if (touchMove.active && (Math.abs(touchMove.x) > 0.1 || Math.abs(touchMove.y) > 0.1)) {
+    return Math.atan2(touchMove.y, touchMove.x);
+  }
+  let kx = 0;
+  let ky = 0;
+  if (keys.has("w") || keys.has("arrowup")) ky -= 1;
+  if (keys.has("s") || keys.has("arrowdown")) ky += 1;
+  if (keys.has("a") || keys.has("arrowleft")) kx -= 1;
+  if (keys.has("d") || keys.has("arrowright")) kx += 1;
+  if (kx !== 0 || ky !== 0) return Math.atan2(ky, kx);
+  return null;
+}
+
 export function updateSimulation(dt) {
   const s = runtime.state;
   if (!s || s.runEnded) return;
@@ -1049,21 +1069,7 @@ export function updateSimulation(dt) {
     rc.timer -= dt;
     p.anim = "attack";
     p.animTimer = 0.18;
-    let liveAng = null;
-    if (touchAim.active && (Math.abs(touchAim.x) > 0.1 || Math.abs(touchAim.y) > 0.1)) {
-      liveAng = Math.atan2(touchAim.y, touchAim.x);
-    } else if (touchMove.active && (Math.abs(touchMove.x) > 0.1 || Math.abs(touchMove.y) > 0.1)) {
-      liveAng = Math.atan2(touchMove.y, touchMove.x);
-    } else {
-      let kx = 0;
-      let ky = 0;
-      if (keys.has("w") || keys.has("arrowup")) ky -= 1;
-      if (keys.has("s") || keys.has("arrowdown")) ky += 1;
-      if (keys.has("a") || keys.has("arrowleft")) kx -= 1;
-      if (keys.has("d") || keys.has("arrowright")) kx += 1;
-      if (kx !== 0 || ky !== 0) liveAng = Math.atan2(ky, kx);
-      else if (!isTouchOnlyDevice() && mouse.inside && mouse.x !== null) liveAng = Math.atan2(mouse.y - p.y, mouse.x - p.x);
-    }
+    const liveAng = getChargeLiveAngle(p);
     if (liveAng !== null) {
       rc.angle = liveAng;
       p.aimAngle = liveAng;
@@ -1131,21 +1137,7 @@ export function updateSimulation(dt) {
     vc.timer -= dt;
     if (vc.phase === "windup") {
       p.anim = "attack";
-      let liveAng = null;
-      if (touchAim.active && (Math.abs(touchAim.x) > 0.1 || Math.abs(touchAim.y) > 0.1)) {
-        liveAng = Math.atan2(touchAim.y, touchAim.x);
-      } else if (touchMove.active && (Math.abs(touchMove.x) > 0.1 || Math.abs(touchMove.y) > 0.1)) {
-        liveAng = Math.atan2(touchMove.y, touchMove.x);
-      } else {
-        let kx = 0;
-        let ky = 0;
-        if (keys.has("w") || keys.has("arrowup")) ky -= 1;
-        if (keys.has("s") || keys.has("arrowdown")) ky += 1;
-        if (keys.has("a") || keys.has("arrowleft")) kx -= 1;
-        if (keys.has("d") || keys.has("arrowright")) kx += 1;
-        if (kx !== 0 || ky !== 0) liveAng = Math.atan2(ky, kx);
-        else if (!isTouchOnlyDevice() && mouse.inside && mouse.x !== null) liveAng = Math.atan2(mouse.y - p.y, mouse.x - p.x);
-      }
+      const liveAng = getChargeLiveAngle(p);
       if (liveAng !== null) {
         vc.dirX = Math.cos(liveAng);
         vc.dirY = Math.sin(liveAng);

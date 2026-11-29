@@ -75,12 +75,46 @@ export function getAimAngle() {
   return p.aimAngle;
 }
 
-/** Find nearest visible enemy in range, or fall back to directional ground point before walls. */
+/** Find nearest visible enemy in range (mobile/touch), or aim directly at the mouse cursor (browser). */
 function findVisibleTargetPos(p, angle, maxRange, fallbackDist = Math.min(3.8, maxRange * 0.72)) {
   const s = runtime.state;
+  const useCursor = !isTouchOnlyDevice() && !touchAim.active && mouse.inside && mouse.x !== null && mouse.y !== null;
+  if (useCursor) {
+    const mdx = mouse.x - p.x;
+    const mdy = mouse.y - p.y;
+    const md = Math.hypot(mdx, mdy);
+    const targetAng = md > 0.01 ? Math.atan2(mdy, mdx) : angle;
+    const cDirX = Math.cos(targetAng);
+    const cDirY = Math.sin(targetAng);
+    const clampedDist = Math.min(maxRange, md);
+    let tx = Math.max(1.5, Math.min(MAP_W - 1.5, p.x + cDirX * clampedDist));
+    let ty = Math.max(1.5, Math.min(MAP_H - 1.5, p.y + cDirY * clampedDist));
+    if (!canOccupy(tx, ty, 0.2)) {
+      let safeDist = 0.6;
+      for (let step = 0.3; step <= clampedDist; step += 0.3) {
+        if (canOccupy(p.x + cDirX * step, p.y + cDirY * step, 0.25)) safeDist = step;
+        else break;
+      }
+      tx = Math.max(1.5, Math.min(MAP_W - 1.5, p.x + cDirX * safeDist));
+      ty = Math.max(1.5, Math.min(MAP_H - 1.5, p.y + cDirY * safeDist));
+    }
+    p.facingLeft = tx < p.x;
+    let hoveredEnemy = null;
+    let bestCurDist = 1.05;
+    for (const e of s.level.enemies) {
+      if (e.isBoss && !s.bossFightStarted) continue;
+      if (!s.level.visible[Math.floor(e.y)]?.[Math.floor(e.x)]) continue;
+      const cd = Math.hypot(e.x - tx, e.y - ty);
+      if (cd < bestCurDist) {
+        bestCurDist = cd;
+        hoveredEnemy = e;
+      }
+    }
+    return { tx, ty, target: hoveredEnemy };
+  }
+
   const dirX = Math.cos(angle);
   const dirY = Math.sin(angle);
-  const useCursor = !touchAim.active && mouse.inside && mouse.x !== null && mouse.y !== null;
   let bestEnemy = null;
   let bestScore = Infinity;
   for (const e of s.level.enemies) {
@@ -91,11 +125,7 @@ function findVisibleTargetPos(p, angle, maxRange, fallbackDist = Math.min(3.8, m
     const d = Math.hypot(dx, dy);
     if (d > maxRange + 0.4) continue;
     let score = d;
-    if (useCursor) {
-      const cursorDist = Math.hypot(e.x - mouse.x, e.y - mouse.y);
-      if (cursorDist <= 2.4) score = cursorDist * 0.5;
-      else score = d + 3.0;
-    } else if (d > 0.1) {
+    if (d > 0.1) {
       const dot = (dx / d) * dirX + (dy / d) * dirY;
       if (dot < 0.2) score = d + 3.5;
     }
