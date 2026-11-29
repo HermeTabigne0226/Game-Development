@@ -344,18 +344,22 @@ export function renderFrame(ts) {
       }
 
       if (tile === TILE.STAIRS) {
-        ctx.fillStyle = "#11151e";
-        ctx.fillRect(dx + 2, dy + 2, TILE_SIZE - 4, TILE_SIZE - 4);
-        ctx.strokeStyle = "#475569";
-        ctx.lineWidth = 2;
-        ctx.strokeRect(dx + 2, dy + 2, TILE_SIZE - 4, TILE_SIZE - 4);
-        for (let st = 0; st < 5; st++) {
-          const sy = dy + 4 + st * 5;
-          const v = 148 - st * 22;
-          ctx.fillStyle = `rgb(${v}, ${v + 4}, ${v + 10})`;
-          ctx.fillRect(dx + 4, sy, TILE_SIZE - 8, 4);
-          ctx.fillStyle = `rgb(${v + 24}, ${v + 28}, ${v + 34})`;
-          ctx.fillRect(dx + 4, sy, TILE_SIZE - 8, 1);
+        if (assets.exit_stairs) {
+          ctx.drawImage(assets.exit_stairs, dx, dy, TILE_SIZE, TILE_SIZE);
+        } else {
+          ctx.fillStyle = "#11151e";
+          ctx.fillRect(dx + 2, dy + 2, TILE_SIZE - 4, TILE_SIZE - 4);
+          ctx.strokeStyle = "#475569";
+          ctx.lineWidth = 2;
+          ctx.strokeRect(dx + 2, dy + 2, TILE_SIZE - 4, TILE_SIZE - 4);
+          for (let st = 0; st < 5; st++) {
+            const sy = dy + 4 + st * 5;
+            const v = 148 - st * 22;
+            ctx.fillStyle = `rgb(${v}, ${v + 4}, ${v + 10})`;
+            ctx.fillRect(dx + 4, sy, TILE_SIZE - 8, 4);
+            ctx.fillStyle = `rgb(${v + 24}, ${v + 28}, ${v + 34})`;
+            ctx.fillRect(dx + 4, sy, TILE_SIZE - 8, 1);
+          }
         }
       }
 

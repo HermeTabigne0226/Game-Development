@@ -250,10 +250,10 @@ class SoundEngine {
     this.playTone(145, 0.18, "triangle", 0.1, 52);
   }
   shieldClang() {
-    this.playTone(155, 0.09, "triangle", 0.13, 68);
-    this.playTone(1180, 0.16, "square", 0.06, 860);
-    this.playTone(1820, 0.22, "sine", 0.085, 1320);
-    setTimeout(() => this.playTone(1420, 0.14, "triangle", 0.055, 980), 32);
+    this.playTone(130, 0.08, "triangle", 0.16, 54);
+    this.playTone(520, 0.12, "square", 0.055, 290);
+    this.playTone(980, 0.19, "triangle", 0.08, 640);
+    setTimeout(() => this.playTone(1340, 0.15, "sine", 0.06, 880), 22);
   }
   bossWarn() {
     this.playTone(110, 0.36, "sawtooth", 0.08, 165);

@@ -755,8 +755,11 @@ export function updateUI() {
       });
       if (item) {
         const rInfo = getRarityInfo(item);
+        const lv = item.upgradeLv || 0;
+        if (lv > 0) box.classList.add(`temper-${Math.min(6, lv)}`);
         box.style.borderColor = rInfo.color;
-        box.innerHTML = `<img src="${item.icon}" class="pixel-icon" alt="${item.name}" /><span class="pd-label" style="color:${rInfo.color}">${cell.label}</span>`;
+        const forgeBadge = lv > 0 ? `<span class="forge-lv-badge forge-lv-${Math.min(6, lv)}">+${lv}</span>` : "";
+        box.innerHTML = `${forgeBadge}<img src="${item.icon}" class="pixel-icon" alt="${item.name}" /><span class="pd-label" style="color:${rInfo.color}">${cell.label}</span>`;
         box.title = `[${rInfo.label}] ${item.name} — ${item.desc}`;
         box.draggable = true;
         box.addEventListener("dragstart", (e) => {
@@ -906,7 +909,9 @@ export function updateUI() {
     const item = p.inventory[i];
     const isUpgrade = item ? isBetterEquipmentItem(item, p) : false;
     const isSelected = batchSelectMode && batchSelected.has(i);
-    btn.className = `inv-slot ${item ? "" : "empty"}${isUpgrade ? " upgrade-ready" : ""}${isSelected ? " batch-selected" : ""}${item && trashMode ? " trash-target" : ""}`;
+    const lv = item?.upgradeLv || 0;
+    const temperCls = lv > 0 ? ` temper-${Math.min(6, lv)}` : "";
+    btn.className = `inv-slot ${item ? "" : "empty"}${temperCls}${isUpgrade ? " upgrade-ready" : ""}${isSelected ? " batch-selected" : ""}${item && trashMode ? " trash-target" : ""}`;
     if (item) {
       const rInfo = getRarityInfo(item);
       if (!isUpgrade && !isSelected && !trashMode) btn.style.borderColor = rInfo.color;
@@ -935,7 +940,8 @@ export function updateUI() {
           document.querySelectorAll(".paperdoll-slot.drag-target").forEach((el) => el.classList.remove("drag-target"));
         });
       }
-      btn.innerHTML = `<span class="inv-rarity-dot" style="background:${rInfo.color}"></span>${isUpgrade ? `<span class="inv-upgrade-badge" title="Better than equipped">▲</span>` : ""}${isSelected ? `<span class="inv-batch-check">✓</span>` : ""}<img src="${item.icon}" alt="${item.name}" />${item.qty > 1 ? `<span class="inv-qty">${item.qty}</span>` : ""}`;
+      const forgeBadge = lv > 0 ? `<span class="forge-lv-badge forge-lv-${Math.min(6, lv)}">+${lv}</span>` : "";
+      btn.innerHTML = `<span class="inv-rarity-dot" style="background:${rInfo.color}"></span>${forgeBadge}${isUpgrade ? `<span class="inv-upgrade-badge" title="Better than equipped">▲</span>` : ""}${isSelected ? `<span class="inv-batch-check">✓</span>` : ""}<img src="${item.icon}" alt="${item.name}" />${item.qty > 1 ? `<span class="inv-qty">${item.qty}</span>` : ""}`;
       btn.addEventListener("click", async () => {
         if (trashMode) {
           const qtyLabel = item.qty > 1 ? ` (x${item.qty})` : "";

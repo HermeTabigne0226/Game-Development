@@ -209,18 +209,29 @@ export function openItemActionDialog(index) {
         { key: "maxMp", label: "Max MP", suffix: "", netKey: "maxMp" },
       ];
 
+      const baseEq = equipped?.id ? ITEMS[equipped.id] : null;
+      const baseNew = item?.id ? ITEMS[item.id] : null;
+
       let rowsHtml = "";
       for (const sd of statDefs) {
         const oldItemVal = equipped?.[sd.key] || 0;
+        const oldBaseVal = equipped?.upgradeLv > 0 && baseEq ? (baseEq[sd.key] || 0) : null;
         const newItemVal = item?.[sd.key] || 0;
+        const newBaseVal = item?.upgradeLv > 0 && baseNew ? (baseNew[sd.key] || 0) : null;
         const netDiff = nextStats[sd.netKey] - curStats[sd.netKey];
         if (oldItemVal === 0 && newItemVal === 0 && netDiff === 0) continue;
         const cls = netDiff > 0 ? "up" : netDiff < 0 ? "down" : "same";
         const deltaText = netDiff > 0 ? `▲ +${netDiff}${sd.suffix}` : netDiff < 0 ? `▼ ${netDiff}${sd.suffix}` : `— 0${sd.suffix}`;
+        const leftText = oldBaseVal !== null
+          ? `<span class="cmp-base-note">Base ${oldBaseVal}${sd.suffix}</span> · <strong>Forged ${oldItemVal}${sd.suffix}</strong>`
+          : `${oldItemVal}${sd.suffix}`;
+        const rightText = newBaseVal !== null
+          ? `<span class="cmp-base-note">Base ${newBaseVal}${sd.suffix}</span> · <strong>Forged ${newItemVal}${sd.suffix}</strong>`
+          : `${newItemVal}${sd.suffix}`;
         rowsHtml += `
           <div class="cmp-row">
             <span class="cmp-stat-name">${sd.label}</span>
-            <span class="cmp-vals">${oldItemVal}${sd.suffix} → ${newItemVal}${sd.suffix}</span>
+            <span class="cmp-vals">${leftText} → ${rightText}</span>
             <span class="cmp-delta ${cls}">${deltaText}</span>
           </div>
         `;
@@ -718,12 +729,15 @@ export function openShopDialog(shop) {
       }
       const rInfo = getRarityInfo(item);
       const sellVal = Math.max(4, Math.floor(getItemPrice(item) * 0.45));
+      const lv = item.upgradeLv || 0;
+      const temperCls = lv > 0 ? ` temper-${Math.min(6, lv)}` : "";
+      const forgeBadge = lv > 0 ? `<span class="forge-lv-badge forge-lv-${Math.min(6, lv)}">+${lv}</span>` : "";
       const isSel = idx === selectedSellIdx;
-      slotBtn.className = `inv-slot shop-slot${isSel ? " selected" : ""}`;
+      slotBtn.className = `inv-slot shop-slot${temperCls}${isSel ? " selected" : ""}`;
       slotBtn.style.borderColor = isSel ? "#facc15" : rInfo.color;
       slotBtn.style.background = rInfo.bg;
       slotBtn.title = `[${rInfo.label}] ${item.name} · Sell +${sellVal}g`;
-      slotBtn.innerHTML = `<span class="inv-rarity-dot" style="background:${rInfo.color}"></span><img src="${item.icon}" alt="${escapeHtml(item.name)}" />${item.qty > 1 ? `<span class="inv-qty">${item.qty}</span>` : ""}<span class="shop-slot-price">+${sellVal}g</span>`;
+      slotBtn.innerHTML = `<span class="inv-rarity-dot" style="background:${rInfo.color}"></span>${forgeBadge}<img src="${item.icon}" alt="${escapeHtml(item.name)}" />${item.qty > 1 ? `<span class="inv-qty">${item.qty}</span>` : ""}<span class="shop-slot-price">+${sellVal}g</span>`;
       slotBtn.addEventListener("click", () => {
         selectedSellIdx = idx;
         activeShopPane = "sell";
@@ -976,11 +990,11 @@ export function openForgeDialog(prop = null) {
     eqList.innerHTML = "";
 
     const FORGE_TIERS = {
-      common: { maxLv: 2, atk: 1, crit: 1, def: 1, hp: 2 },
-      uncommon: { maxLv: 2, atk: 1, crit: 1, def: 1, hp: 3 },
-      rare: { maxLv: 3, atk: 1, crit: 1, def: 1, hp: 4 },
-      unique: { maxLv: 3, atk: 1, crit: 2, def: 1, hp: 5 },
-      legendary: { maxLv: 3, atk: 3, crit: 2, def: 3, hp: 8 },
+      common: { maxLv: 3, baseCost: 25, stepCost: 20, atk: 1, crit: 1, def: 1, hp: 2 },
+      uncommon: { maxLv: 3, baseCost: 35, stepCost: 30, atk: 2, crit: 1, def: 1, hp: 4 },
+      rare: { maxLv: 4, baseCost: 50, stepCost: 45, atk: 2, crit: 2, def: 2, hp: 6 },
+      unique: { maxLv: 5, baseCost: 75, stepCost: 65, atk: 3, crit: 2, def: 2, hp: 9 },
+      legendary: { maxLv: 6, baseCost: 110, stepCost: 90, atk: 4, crit: 3, def: 3, hp: 12 },
     };
 
     const forgeables = [
@@ -1007,12 +1021,14 @@ export function openForgeDialog(prop = null) {
       const item = entry.item;
       const rInfo = getRarityInfo(item);
       const lv = item.upgradeLv || 0;
+      const temperCls = lv > 0 ? ` temper-${Math.min(6, lv)}` : "";
+      const forgeBadge = lv > 0 ? `<span class="forge-lv-badge forge-lv-${Math.min(6, lv)}">+${lv}</span>` : "";
       const isSel = idx === selectedForgeIdx;
-      slotBtn.className = `inv-slot shop-slot${isSel ? " selected" : ""}`;
+      slotBtn.className = `inv-slot shop-slot${temperCls}${isSel ? " selected" : ""}`;
       slotBtn.style.borderColor = isSel ? "#facc15" : rInfo.color;
       slotBtn.style.background = rInfo.bg;
       slotBtn.title = `[${entry.source}] ${item.name}`;
-      slotBtn.innerHTML = `<span class="inv-rarity-dot" style="background:${rInfo.color}"></span><img src="${item.icon}" alt="${escapeHtml(item.name)}" />${lv > 0 ? `<span class="shop-slot-price">+${lv}</span>` : ""}${entry.source === "Equipped" ? `<span class="inv-qty">EQ</span>` : ""}`;
+      slotBtn.innerHTML = `<span class="inv-rarity-dot" style="background:${rInfo.color}"></span>${forgeBadge}<img src="${item.icon}" alt="${escapeHtml(item.name)}" />${entry.source === "Equipped" ? `<span class="inv-qty">EQ</span>` : ""}`;
       slotBtn.addEventListener("click", () => {
         selectedForgeIdx = idx;
         activeForgePane = "temper";
@@ -1032,7 +1048,7 @@ export function openForgeDialog(prop = null) {
         const tierCfg = FORGE_TIERS[rKey] || FORGE_TIERS.common;
         const lv = item.upgradeLv || 0;
         const maxed = lv >= tierCfg.maxLv;
-        const cost = Math.round((35 + lv * 35) * discount);
+        const cost = Math.round((tierCfg.baseCost + lv * tierCfg.stepCost) * discount);
         const rInfo = getRarityInfo(item);
         const isOffense = sel.slot === "weapon" || sel.slot === "ring" || (sel.slot === "subweapon" && item.subType !== "shield");
 
@@ -1101,13 +1117,16 @@ export function openForgeDialog(prop = null) {
       }
       const gearPos = gearIndices.findIndex((g) => g.idx === idx);
       const val = Math.max(8, Math.floor(getItemPrice(it) * 0.55));
+      const lv = it.upgradeLv || 0;
+      const temperCls = lv > 0 ? ` temper-${Math.min(6, lv)}` : "";
+      const forgeBadge = lv > 0 ? `<span class="forge-lv-badge forge-lv-${Math.min(6, lv)}">+${lv}</span>` : "";
       const rInfo = getRarityInfo(it);
       const isSel = gearPos === selectedSalvageIdx;
-      slotBtn.className = `inv-slot shop-slot${isSel ? " selected" : ""}`;
+      slotBtn.className = `inv-slot shop-slot${temperCls}${isSel ? " selected" : ""}`;
       slotBtn.style.borderColor = isSel ? "#facc15" : rInfo.color;
       slotBtn.style.background = rInfo.bg;
       slotBtn.title = `${it.name} · Salvage +${val}g`;
-      slotBtn.innerHTML = `<span class="inv-rarity-dot" style="background:${rInfo.color}"></span><img src="${it.icon}" alt="${escapeHtml(it.name)}" /><span class="shop-slot-price">+${val}g</span>`;
+      slotBtn.innerHTML = `<span class="inv-rarity-dot" style="background:${rInfo.color}"></span>${forgeBadge}<img src="${it.icon}" alt="${escapeHtml(it.name)}" /><span class="shop-slot-price">+${val}g</span>`;
       slotBtn.addEventListener("click", () => {
         selectedSalvageIdx = gearPos;
         activeForgePane = "salvage";

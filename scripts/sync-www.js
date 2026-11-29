@@ -57,6 +57,7 @@ const ITEMS_TO_COPY = [
   "assets/generated/enemies/clockwork_sentinel.png",
   "assets/generated/enemies/void_acolyte.png",
   "assets/generated/anvil_forge.png",
+  "assets/generated/exit_stairs_256x256.png",
   "assets/generated/shards",
 ];
 

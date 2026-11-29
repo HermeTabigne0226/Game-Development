@@ -45,6 +45,43 @@ function setupControls() {
   window.addEventListener("keydown", unlockAudio, { passive: true });
 
   window.addEventListener("keydown", (e) => {
+    if (e.key === "Escape") {
+      const openDlgs = Array.from(document.querySelectorAll("dialog[open]"));
+      if (openDlgs.length > 0) {
+        const topDlg = openDlgs[openDlgs.length - 1];
+        if (topDlg.id === "forge-dialog") {
+          e.preventDefault();
+          document.getElementById("btn-forge-close")?.click();
+          return;
+        }
+        if (topDlg.id === "confirm-dialog") {
+          e.preventDefault();
+          document.getElementById("confirm-cancel-btn")?.click();
+          return;
+        }
+        const closeBtn = topDlg.querySelector('button[value="close"], #btn-pvp-close, #btn-update-close');
+        if (closeBtn && !closeBtn.hidden && !closeBtn.disabled) {
+          e.preventDefault();
+          closeBtn.click();
+          return;
+        }
+      }
+      if (document.getElementById("panel-bag")?.classList.contains("mobile-open")) {
+        e.preventDefault();
+        document.getElementById("btn-close-bag")?.click();
+        return;
+      }
+      if (document.getElementById("panel-stats")?.classList.contains("mobile-open")) {
+        e.preventDefault();
+        document.getElementById("btn-close-stats")?.click();
+        return;
+      }
+      if (document.getElementById("panel-logs")?.classList.contains("mobile-open")) {
+        e.preventDefault();
+        document.getElementById("btn-close-logs")?.click();
+        return;
+      }
+    }
     if (document.querySelector("dialog[open]")) return;
     if (!document.getElementById("main-menu").hidden || !document.getElementById("loading-screen").hidden) return;
     if (!runtime.state || runtime.state.runEnded) return;

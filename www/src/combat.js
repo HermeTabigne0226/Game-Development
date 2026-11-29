@@ -273,7 +273,11 @@ export function damageEnemy(enemy, rawDmg, isCrit = false, sourceLabel = "strike
       spawnRing(enemy.x, enemy.y, 22, "#e2e8f0", 0.2, { lineWidth: 2.5 });
       spawnRing(enemy.x, enemy.y, 14, "#64748b", 0.16, { lineWidth: 2 });
       spawnVfxAnim(enemy.x, enemy.y, "vfx_shield_bubble", 48, 0.28, { alpha: 0.78 });
-      addFloat(enemy.x, enemy.y - 0.55, "STEEL BLOCK!", "#e2e8f0");
+      const now = performance.now();
+      if (now - (enemy._lastShieldFloatAt || 0) >= 3000) {
+        enemy._lastShieldFloatAt = now;
+        addFloat(enemy.x, enemy.y - 0.55, "SHIELDED!", "#e2e8f0");
+      }
     }
   }
 

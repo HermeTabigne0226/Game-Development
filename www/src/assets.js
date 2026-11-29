@@ -153,6 +153,7 @@ export async function loadAllAssets(onProgress = null) {
     shrine_blood: "assets/generated/vfx/shrine_blood.png",
     shrine_depleted: "assets/generated/vfx/shrine_depleted.png",
     anvil_forge: "assets/generated/anvil_forge.png",
+    exit_stairs: "assets/generated/exit_stairs_256x256.png",
     vfx_frozen_crystal: "assets/generated/vfx/vfx_frozen_crystal.png",
     vfx_freeze_encase: "assets/generated/vfx/vfx_freeze_encase.png",
     vfx_arrow_storm_reticle: "assets/generated/vfx/vfx_arrow_storm_reticle.png",

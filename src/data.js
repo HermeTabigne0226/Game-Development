@@ -1,6 +1,6 @@
 // Game data: classes, storyline acts, relics, items, spells, enemies, elites, and meta-upgrades
 
-export const GAME_VERSION = "v.1.3.2.0 Beta";
+export const GAME_VERSION = "v.1.3.2.1 Beta";
 
 export const HERO_PATCH_NOTES = [
   {
@@ -16,6 +16,16 @@ export const HERO_PATCH_NOTES = [
 ];
 
 export const PATCH_NOTES = [
+  {
+    version: "v.1.3.2.1 Beta",
+    title: "Forge Glow Tiers (+1 to +6), Base Stat Compare & Escape Hotkey",
+    notes: [
+      "Forge Upgrade Badges & Animated Glow: Equipped Gear, Bag, Forge, and Shop slots now display +1 to +6 badges with progressively brighter animated item glow per level (Sky Blue +1, Emerald +2, Solar Gold +3, Arcane Violet +4, Mythic Crimson +5, Celestial Prismatic +6).",
+      "Rarity-Scaled Forge Caps, Cost & Stats: Common & Uncommon cap at +3, Rare at +4, Unique at +5, and Legendary at +6, with both gold cost and stat bonuses scaling smoothly by rarity and forge level.",
+      "Base vs. Forged Stat Comparison: Inspecting gear to equip now shows both the unforged Base stats and current Forged stats side-by-side.",
+      "Escape Hotkey & Dungeon Visuals: Pressing Escape closes any open modal/drawer with a Close button; added custom Exit Stairs sprite and tuned Shielded enemy block SFX + 3s float cooldown.",
+    ],
+  },
   {
     version: "v.1.3.2.0 Beta",
     title: "Browser HUD, Bag & Forge Overhaul, PvP VFX Sync & Balance",
