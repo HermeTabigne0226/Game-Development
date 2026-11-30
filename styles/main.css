@@ -4265,17 +4265,21 @@ body.pvp-active .canvas-frame {
   #forge-dialog {
     width: min(960px, 98vw);
     max-width: min(960px, 98vw);
-    max-height: 97dvh;
+    height: 95dvh;
+    max-height: 95dvh;
   }
   .shop-card {
-    max-height: 96dvh;
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    max-height: 95dvh;
     padding: 7px 10px;
-    gap: 4px;
-    overflow-y: auto;
-    -webkit-overflow-scrolling: touch;
+    gap: 5px;
+    overflow: hidden;
   }
   .shop-card .dialog-header {
     margin-bottom: 0;
+    flex-shrink: 0;
   }
   .shop-card .dialog-header .eyebrow {
     font-size: 0.6rem;
@@ -4289,35 +4293,49 @@ body.pvp-active .canvas-frame {
   .shop-status {
     padding: 3px 8px;
     font-size: 0.66rem;
+    flex-shrink: 0;
   }
   .shop-split-grid {
+    flex: 1;
+    min-height: 0;
+    align-items: stretch;
     gap: 8px;
   }
   .shop-pane {
+    height: 100%;
+    min-height: 0;
     padding: 6px;
-    gap: 4px;
+    gap: 5px;
   }
   .shop-pane-head {
     padding-bottom: 3px;
+    flex-shrink: 0;
   }
   .shop-pane-head h4 {
     font-size: 0.68rem;
   }
   .shop-inv-grid {
+    flex: 1;
+    min-height: 0;
+    grid-template-rows: repeat(4, minmax(0, 1fr));
     gap: 4px;
   }
   .shop-slot {
     aspect-ratio: auto;
     min-height: 0;
-    height: clamp(31px, 8.1dvh, 44px);
+    height: 100%;
   }
   .shop-slot img {
-    width: clamp(18px, 4.6dvh, 26px);
-    height: clamp(18px, 4.6dvh, 26px);
+    width: clamp(20px, 5.4dvh, 30px);
+    height: clamp(20px, 5.4dvh, 30px);
+    object-fit: contain;
+    image-rendering: pixelated;
   }
   .shop-inspector {
+    margin-top: auto;
+    flex-shrink: 0;
     padding: 5px 8px;
-    min-height: 44px;
+    min-height: 46px;
     gap: 6px;
   }
   .shop-inspector-info strong {

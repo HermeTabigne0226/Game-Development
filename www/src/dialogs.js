@@ -744,10 +744,13 @@ export function openShopDialog(shop) {
 
     document.getElementById("shop-gold").textContent = p.gold;
     const statusEl = document.getElementById("shop-status-banner");
-    statusEl.className = locked ? "shop-status locked" : "shop-status open";
-    statusEl.textContent = locked
-      ? `Shop Locked — Defeat all enemies on this floor first! (${nonBossLeft} remaining)`
-      : "All floor enemies defeated! Browse wares, swap a skill, or sell excess gear before facing the Boss.";
+    if (statusEl) {
+      statusEl.hidden = !locked;
+      statusEl.className = locked ? "shop-status locked" : "shop-status open";
+      statusEl.textContent = locked
+        ? `Shop Locked — Defeat all enemies on this floor first! (${nonBossLeft} remaining)`
+        : "";
+    }
 
     const maxInv = getMaxInventory(p);
     const sellPageSize = 20;
