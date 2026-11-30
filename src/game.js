@@ -526,9 +526,8 @@ function setupControls() {
   const refreshUpdateBtnVisibility = () => {
     if (!checkUpdateBtn) return;
     const isNative = Boolean(window.Capacitor || window.AndroidApp);
-    const isMobile = isNative || window.innerWidth <= 960 || window.matchMedia?.("(pointer: coarse)")?.matches;
     const isOnline = navigator.onLine && (!window.AndroidApp?.isOnline || window.AndroidApp.isOnline());
-    checkUpdateBtn.hidden = !(isMobile && isOnline);
+    checkUpdateBtn.hidden = !(isNative && isOnline);
   };
   window.addEventListener("online", refreshUpdateBtnVisibility);
   window.addEventListener("offline", refreshUpdateBtnVisibility);
@@ -761,7 +760,10 @@ function setupControls() {
         }
         const hasNew = Boolean(candidate && isNewerVersion(formatDisplayVer(candidate), installedVer));
         checkUpdateBtn.classList.toggle("has-update", hasNew);
-        checkUpdateBtn.textContent = hasNew ? `Check Update (${formatDisplayVer(candidate)}!)` : "Check Update";
+        const labelEl = document.getElementById("menu-check-update-label");
+        const nextText = hasNew ? `Check Update (${formatDisplayVer(candidate)}!)` : "Check Update";
+        if (labelEl) labelEl.textContent = nextText;
+        else checkUpdateBtn.textContent = nextText;
       } catch {}
     };
     window.__checkUpdateHighlight = checkUpdateHighlight;

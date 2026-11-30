@@ -1468,9 +1468,8 @@ export function showMainMenu() {
   const checkUpdBtn = document.getElementById("menu-btn-check-update");
   if (checkUpdBtn) {
     const isNativeApk = Boolean(window.Capacitor || window.AndroidApp);
-    const isMobile = isNativeApk || window.innerWidth <= 960 || window.matchMedia?.("(pointer: coarse)")?.matches;
     const isOnline = navigator.onLine && (!window.AndroidApp?.isOnline || window.AndroidApp.isOnline());
-    checkUpdBtn.hidden = !(isMobile && isOnline);
+    checkUpdBtn.hidden = !(isNativeApk && isOnline);
     if (!checkUpdBtn.hidden && typeof window.__checkUpdateHighlight === "function") {
       window.__checkUpdateHighlight();
     }

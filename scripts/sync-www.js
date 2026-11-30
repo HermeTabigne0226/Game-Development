@@ -14,6 +14,7 @@ const ITEMS_TO_COPY = [
   "assets/knob_wand.svg",
   "assets/knob_arrow.svg",
   "assets/generated/game_logo.png",
+  "assets/jan_gamedev_logo.jpg",
   "assets/generated/act4_mirror_tiles.png",
   "assets/generated/skill_skyfall_judgment.jpg",
   "assets/generated/skill_radiant_cleave.png",
