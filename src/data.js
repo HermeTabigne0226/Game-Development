@@ -1,6 +1,6 @@
 // Game data: classes, storyline acts, relics, items, spells, enemies, elites, and meta-upgrades
 
-export const GAME_VERSION = "v.1.4.0 Beta";
+export const GAME_VERSION = "v.1.4.0.1 Beta";
 
 export const HERO_PATCH_NOTES = [
   {
@@ -62,6 +62,16 @@ export const HERO_PATCH_NOTES = [
 ];
 
 export const PATCH_NOTES = [
+  {
+    version: "v.1.4.0.1 Beta",
+    title: "UI Patches — Mobile PvP Lobby, 3D Hero Picker & Saved Presets",
+    notes: [
+      "PvP Room & Mobile Layout: Added safe-area inset support and smooth vertical scrolling for iPhone/small landscape & portrait screens, plus a compact 2x2 Arena map grid.",
+      "Per-Card Class & Skill Buttons: Moved Change Class and Change Skills (3+1) directly onto your own Host/Challenger VS card to free up room space.",
+      "3D Hero Carousel Modal: Clicking Change Class now opens a full-height 3D offset Hero Carousel (matching Singleplayer) with animated sprites, stat chips, and skill previews.",
+      "Create Lobby Hero Presets: Replaced the Create Lobby map grid with your Saved Hero Preset card and persisted your hero & per-class skill loadouts in localStorage so they never reset between PvP sessions.",
+    ],
+  },
   {
     version: "v.1.4.0 Beta",
     title: "Crimson Reaver — 4th Playable Hero Class, 3D Hero Picker & Item Sets",

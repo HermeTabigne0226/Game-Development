@@ -1,9 +1,9 @@
 /* PvP Lobby, VS Matchup Screen, Winner Overlay & Street Fighter Arena HUD */
 #pvp-dialog {
-  width: calc(100vw - 12px);
-  max-width: min(1140px, calc(100vw - 12px));
-  height: calc(100dvh - 12px);
-  max-height: calc(100dvh - 12px);
+  width: calc(100vw - 12px - env(safe-area-inset-left, 0px) - env(safe-area-inset-right, 0px));
+  max-width: min(1140px, calc(100vw - 12px - env(safe-area-inset-left, 0px) - env(safe-area-inset-right, 0px)));
+  height: calc(100dvh - 12px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px));
+  max-height: calc(100dvh - 12px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px));
 }
 
 #pvp-dialog:modal {
@@ -314,7 +314,9 @@
   min-height: 0;
   display: flex;
   flex-direction: column;
-  overflow: hidden;
+  overflow-y: auto;
+  overflow-x: hidden;
+  -webkit-overflow-scrolling: touch;
   padding: clamp(6px, 1.4vh, 12px) clamp(10px, 1.8vw, 16px);
 }
 
@@ -481,10 +483,26 @@
 }
 
 .pvp-create-settings,
-.pvp-create-maps {
+.pvp-create-maps,
+.pvp-create-preset {
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: 10px;
+}
+
+.pvp-create-preset-card {
+  padding: 12px 14px;
+  border-radius: 10px;
+  background: rgba(13, 18, 30, 0.94);
+  border: 1.5px solid rgba(56, 189, 248, 0.45);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.pvp-create-preset-card .pvp-vs-sprite {
+  width: 52px;
+  height: 52px;
 }
 
 .pvp-create-settings h2 {
@@ -868,6 +886,55 @@
   color: #86efac;
 }
 
+.pvp-vs-card-actions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+  padding-top: 4px;
+  border-top: 1px solid rgba(51, 65, 85, 0.55);
+}
+
+.pvp-card-action-btn {
+  padding: 5px 8px;
+  font-size: 0.7rem;
+  font-weight: 800;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+#pvp-hero-dialog {
+  width: min(980px, calc(100vw - 12px - env(safe-area-inset-left, 0px) - env(safe-area-inset-right, 0px)));
+  max-width: min(980px, calc(100vw - 12px - env(safe-area-inset-left, 0px) - env(safe-area-inset-right, 0px)));
+  height: calc(100dvh - 12px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px));
+  max-height: calc(100dvh - 12px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px));
+}
+
+.pvp-hero-modal-card {
+  width: 100%;
+  height: 100%;
+  max-height: 100%;
+  display: flex;
+  flex-direction: column;
+  padding: 0 !important;
+  gap: 0 !important;
+  overflow: hidden !important;
+}
+
+.pvp-hero-modal-card .pvp-loadout-header {
+  padding: 7px 14px;
+}
+
+.pvp-hero-modal-card .hero-carousel-stage {
+  padding: 8px 12px 10px;
+  height: auto;
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+  -webkit-overflow-scrolling: touch;
+}
+
 .pvp-char-setup-panel {
   display: flex;
   flex-wrap: wrap;
@@ -882,7 +949,7 @@
 
 .pvp-hero-select-grid {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 6px;
   flex: 1 1 380px;
 }
@@ -1103,53 +1170,59 @@
   margin-left: auto;
 }
 
-@media (max-width: 640px) {
-  .pvp-create-layout,
-  .pvp-map-grid,
-  .pvp-hero-select-grid {
-    grid-template-columns: 1fr;
-  }
-  .pvp-vs-row {
-    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
-    gap: 5px;
-  }
-  .pvp-lan-controls {
-    justify-content: flex-start;
-  }
-}
-
-@media (max-height: 540px), (max-width: 960px) and (pointer: coarse) {
+@media (max-height: 540px), (max-width: 960px) {
   .pvp-card {
     padding: 0 !important;
     gap: 0 !important;
-    max-height: calc(100dvh - 8px);
+    max-height: 100%;
   }
   .pvp-window-header {
-    padding: 6px 10px;
+    padding: 5px 10px;
   }
   .pvp-card .dialog-header h1 {
-    font-size: clamp(0.88rem, 2.2vw, 1.02rem);
+    font-size: clamp(0.84rem, 2.2vw, 1rem);
   }
   .pvp-connection-shell {
-    padding: 5px 10px;
+    padding: 4px 10px;
     gap: 4px;
   }
   .pvp-window-body {
-    padding: 6px 10px;
+    padding: 5px 8px;
+  }
+  .pvp-create-layout {
+    gap: 12px;
+  }
+  .pvp-create-settings,
+  .pvp-create-preset {
+    gap: 6px;
+  }
+  .pvp-create-form {
+    gap: 6px;
+  }
+  .pvp-create-preset-card {
+    padding: 8px 10px;
+    gap: 6px;
+  }
+  .pvp-create-preset-card .pvp-vs-sprite {
+    width: 40px;
+    height: 40px;
+  }
+  .pvp-room-view {
+    gap: 5px;
   }
   .pvp-window-footer {
-    padding: 6px 10px;
+    padding: 5px 10px;
   }
   .pvp-vs-card {
-    padding: 6px 8px;
+    padding: 5px 8px;
     gap: 4px;
   }
   .pvp-vs-sprite {
-    width: 34px;
-    height: 34px;
+    width: 32px;
+    height: 32px;
   }
   .pvp-vs-fighter-meta strong {
-    font-size: 0.78rem;
+    font-size: 0.76rem;
   }
   .pvp-hero-role {
     font-size: 0.62rem;
@@ -1163,67 +1236,69 @@
     height: 13px;
   }
   .pvp-room-map-details {
-    font-size: 0.64rem;
+    font-size: 0.62rem;
     padding: 3px 6px;
+    line-height: 1.25;
   }
   .pvp-room-banner {
-    padding: 6px 10px;
+    padding: 5px 8px;
     gap: 8px;
   }
   .pvp-room-banner h3 {
-    font-size: 0.88rem;
+    font-size: 0.85rem;
   }
   #pvp-room-meta {
-    font-size: 0.7rem;
+    font-size: 0.66rem;
     line-height: 1.2;
   }
   .pvp-vs-row {
-    margin: 4px 0;
-    gap: 8px;
-  }
-  .pvp-vs-card {
-    padding: 6px 8px;
-    gap: 2px;
+    margin: 2px 0;
+    gap: 6px;
   }
   .pvp-vs-card strong {
-    font-size: 0.86rem;
-  }
-  .pvp-hero-role {
-    font-size: 0.68rem;
+    font-size: 0.82rem;
   }
   .pvp-ready-pill {
     margin-top: 2px;
-    padding: 1px 8px;
-    font-size: 0.65rem;
+    padding: 1px 7px;
+    font-size: 0.62rem;
   }
   .pvp-lobby-countdown {
-    padding: 5px 10px;
-    font-size: 0.74rem;
+    padding: 4px 10px;
+    font-size: 0.72rem;
     margin: 2px 0;
   }
   .pvp-char-setup-panel {
-    padding: 7px 9px;
-    gap: 5px;
+    padding: 6px 8px;
+    gap: 6px;
   }
   .pvp-char-setup-title .hint-text {
     display: none;
   }
   .pvp-hero-select-grid {
-    gap: 6px;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 5px;
+    flex: 1 1 320px;
   }
   .pvp-hero-card-btn {
     padding: 4px 6px;
     gap: 6px;
   }
   .pvp-hero-card-btn canvas {
-    width: 34px;
-    height: 34px;
+    width: 30px;
+    height: 30px;
   }
   .pvp-hero-card-meta strong {
-    font-size: 0.74rem;
+    font-size: 0.72rem;
   }
   .pvp-hero-card-meta span {
-    font-size: 0.64rem;
+    font-size: 0.58rem;
+    line-height: 1.18;
+  }
+  .pvp-fighter-tools .btn-sm {
+    padding: 5px 9px;
+    font-size: 0.72rem;
+    white-space: nowrap;
   }
   .pvp-room-skills-bar {
     gap: 6px;
@@ -1239,19 +1314,88 @@
     padding: 6px 12px;
     font-size: 0.78rem;
   }
+  .pvp-room-config {
+    gap: 5px;
+  }
   .pvp-room-map-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 5px;
+  }
+  .pvp-vs-card-actions {
     gap: 4px;
+    padding-top: 3px;
+  }
+  .pvp-card-action-btn {
+    padding: 4px 6px;
+    font-size: 0.64rem;
+  }
+  .pvp-hero-modal-body {
+    padding: 8px 10px;
+  }
+  .pvp-hero-modal-body .pvp-hero-select-grid {
+    gap: 6px;
+  }
+  .pvp-hero-modal-body .pvp-hero-card-btn {
+    padding: 6px 8px;
+    gap: 7px;
+  }
+  .pvp-hero-modal-body .pvp-hero-card-btn canvas {
+    width: 34px;
+    height: 34px;
   }
   .pvp-room-map-card {
-    padding: 3px 4px;
-    gap: 2px;
+    padding: 3px 5px;
+    gap: 4px;
+  }
+  .pvp-room-map-card .pvp-map-splash-img,
+  .pvp-room-map-card .pvp-map-thumb {
+    width: 34px;
+    max-width: 34px;
   }
   .pvp-room-map-name {
-    font-size: 0.62rem;
+    font-size: 0.6rem;
   }
   .pvp-map-thumb,
   .pvp-map-splash-img {
     max-width: 78px;
+  }
+}
+
+@media (max-width: 640px) {
+  .pvp-create-layout,
+  .pvp-map-grid,
+  .pvp-hero-select-grid {
+    grid-template-columns: 1fr;
+  }
+  .pvp-fighter-tools {
+    width: 100%;
+    justify-content: flex-end;
+  }
+  .pvp-vs-row {
+    grid-template-columns: 1fr;
+    gap: 6px;
+  }
+  .pvp-vs-divider {
+    flex-direction: row;
+    gap: 10px;
+  }
+  .pvp-host-map-bar {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 4px;
+  }
+  .pvp-room-map-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .pvp-lan-controls {
+    justify-content: flex-start;
+  }
+  .pvp-header-right {
+    gap: 5px;
+  }
+  .pvp-header-right .btn-sm {
+    padding: 4px 8px;
+    font-size: 0.7rem;
   }
 }
 

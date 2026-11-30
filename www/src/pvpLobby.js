@@ -96,10 +96,54 @@ export function openPvpDialog() {
   const leaveBtn = document.getElementById("btn-pvp-leave");
   const loadoutBtn = document.getElementById("btn-pvp-loadout");
 
-  if (!openPvpDialog._prefs) {
-    openPvpDialog._prefs = {
+  const PVP_PRESET_KEY = "shattered_crown_pvp_preset_v1";
+  const VALID_HEROES = ["mage", "gilded", "ranger", "reaver"];
+  const normalizeClassLoadout = (heroId, rawLoadout) => {
+    const def = CLASS_DEFAULT_LOADOUTS[heroId] || DEFAULT_LOADOUT;
+    if (!Array.isArray(rawLoadout) || rawLoadout.length < 4) return [...def];
+    return [1, 2, 3, 4].map((slotNum, idx) => {
+      const sp = SPELLS.find((s) => !s.legacy && s.heroClass === heroId && s.slot === slotNum && s.id === rawLoadout[idx]);
+      return sp ? sp.id : def[idx];
+    });
+  };
+  const loadSavedPvpPreset = () => {
+    const fallback = {
       heroClass: "mage",
-      loadout: [...(CLASS_DEFAULT_LOADOUTS.mage || DEFAULT_LOADOUT)],
+      loadouts: {
+        mage: [...(CLASS_DEFAULT_LOADOUTS.mage || DEFAULT_LOADOUT)],
+        gilded: [...(CLASS_DEFAULT_LOADOUTS.gilded || DEFAULT_LOADOUT)],
+        ranger: [...(CLASS_DEFAULT_LOADOUTS.ranger || DEFAULT_LOADOUT)],
+        reaver: [...(CLASS_DEFAULT_LOADOUTS.reaver || DEFAULT_LOADOUT)],
+      },
+    };
+    try {
+      const raw = JSON.parse(localStorage.getItem(PVP_PRESET_KEY) || "null");
+      if (!raw || typeof raw !== "object") return fallback;
+      const heroClass = VALID_HEROES.includes(raw.heroClass) ? raw.heroClass : "mage";
+      const loadouts = {};
+      for (const h of VALID_HEROES) {
+        loadouts[h] = normalizeClassLoadout(h, raw.loadouts?.[h]);
+      }
+      return { heroClass, loadouts };
+    } catch {
+      return fallback;
+    }
+  };
+  const savePvpPreset = () => {
+    try {
+      localStorage.setItem(PVP_PRESET_KEY, JSON.stringify({
+        heroClass: prefs.heroClass,
+        loadouts: prefs.loadouts,
+      }));
+    } catch {}
+  };
+
+  if (!openPvpDialog._prefs) {
+    const saved = loadSavedPvpPreset();
+    openPvpDialog._prefs = {
+      heroClass: saved.heroClass,
+      loadouts: saved.loadouts,
+      loadout: [...saved.loadouts[saved.heroClass]],
     };
   }
   const prefs = openPvpDialog._prefs;
@@ -108,7 +152,7 @@ export function openPvpDialog() {
   let pvpLoadout = [...prefs.loadout];
   let readyState = false;
   let activeMode = getPvpMode();
-  let activeView = "join";
+  let activeView = openPvpDialog._activeView || "join";
   let lanRole = "join";
   let activeLanHostIp = "";
   let previewAnimFrame = 0;
@@ -245,6 +289,25 @@ export function openPvpDialog() {
 
   syncHeroNameHighlight();
 
+  function renderCreateHeroPreset() {
+    const nameEl = document.getElementById("pvp-preset-hero-name");
+    const roleEl = document.getElementById("pvp-preset-hero-role");
+    const skillsEl = document.getElementById("pvp-preset-skills");
+    const cls = HERO_CLASSES[pvpHeroClass] || HERO_CLASSES.mage;
+    if (nameEl) nameEl.textContent = cls.name;
+    if (roleEl) roleEl.textContent = cls.role || "PvP Fighter";
+    if (skillsEl) {
+      skillsEl.innerHTML = pvpLoadout
+        .map((id) => SPELLS.find((sp) => sp.id === id))
+        .filter(Boolean)
+        .map(
+          (sp) =>
+            `<div class="pvp-vs-skill-chip${sp.isUltimate ? " ult" : ""}" title="${escapeHtml(sp.name)}: ${escapeHtml(sp.desc)}"><img src="${sp.icon}" alt="" /><span>${escapeHtml(sp.name)}</span></div>`
+        )
+        .join("");
+    }
+  }
+
   function renderLobbyCharacterSetup() {
     for (const hBtn of document.querySelectorAll(".pvp-hero-card-btn")) {
       hBtn.classList.toggle("active", (hBtn.dataset.pvpHero || "mage") === pvpHeroClass);
@@ -259,6 +322,7 @@ export function openPvpDialog() {
         )
         .join("");
     }
+    renderCreateHeroPreset();
   }
 
   function tickHeroPreviews(now) {
@@ -266,23 +330,11 @@ export function openPvpDialog() {
       previewRafId = 0;
       return;
     }
+    if (now - previewLastTick >= 120) {
+      previewLastTick = now;
+      previewAnimFrame = (previewAnimFrame + 1) % 24;
+    }
     if (pvpNet.room) {
-      if (now - previewLastTick >= 120) {
-        previewLastTick = now;
-        previewAnimFrame = (previewAnimFrame + 1) % 24;
-      }
-      for (const prefix of ["mage", "gilded", "ranger", "reaver"]) {
-        const cvs = document.getElementById(`pvp-hero-preview-${prefix}`);
-        const ctx = cvs?.getContext("2d");
-        if (!ctx) continue;
-        ctx.clearRect(0, 0, cvs.width, cvs.height);
-        ctx.imageSmoothingEnabled = false;
-        const isSel = pvpHeroClass === prefix;
-        const sheet = isSel
-          ? (runtime.assets[`${prefix}_walk`] || runtime.assets[`${prefix}_idle`])
-          : runtime.assets[`${prefix}_idle`];
-        if (sheet) drawSheetFrame(ctx, sheet, previewAnimFrame, 2, 2, cvs.width - 4, cvs.height - 4);
-      }
       for (let slot = 0; slot < 2; slot++) {
         const cvs = document.getElementById(`pvp-vs-sprite-${slot}`);
         const ctx = cvs?.getContext("2d");
@@ -300,6 +352,15 @@ export function openPvpDialog() {
           drawSheetFrame(ctx, sheet, previewAnimFrame, 2, 2, cvs.width - 4, cvs.height - 4);
           ctx.restore();
         }
+      }
+    } else if (activeView === "create") {
+      const cvs = document.getElementById("pvp-preset-sprite");
+      const ctx = cvs?.getContext("2d");
+      if (ctx) {
+        ctx.clearRect(0, 0, cvs.width, cvs.height);
+        ctx.imageSmoothingEnabled = false;
+        const sheet = runtime.assets[`${pvpHeroClass}_walk`] || runtime.assets[`${pvpHeroClass}_idle`];
+        if (sheet) drawSheetFrame(ctx, sheet, previewAnimFrame, 2, 2, cvs.width - 4, cvs.height - 4);
       }
     }
     previewRafId = requestAnimationFrame(tickHeroPreviews);
@@ -515,10 +576,10 @@ export function openPvpDialog() {
     if (viewCreateSec) viewCreateSec.hidden = !isCreateView;
 
     if (!inRoom && windowFooterEl) {
-      const m = PVP_MAPS.find((x) => x.id === selectedMapId) || PVP_MAPS[0];
       if (isCreateView) {
+        const clsName = HERO_CLASSES[pvpHeroClass]?.name || "Hero";
         if (footerHintEl) {
-          footerHintEl.textContent = `Ready to host on ${m.name} (${activeMode === "lan" ? "LAN" : "Online"})`;
+          footerHintEl.textContent = `Ready to host as ${clsName} (${activeMode === "lan" ? "LAN" : "Online"})`;
         }
         if (footerCtaBtn) {
           footerCtaBtn.textContent = "Create Lobby & Wait for Opponent";
@@ -727,7 +788,16 @@ export function openPvpDialog() {
                 </div>
               </div>
               <div class="pvp-vs-skills">${skillsHtml}</div>
+              ${isMe ? `
+              <div class="pvp-vs-card-actions">
+                <button type="button" class="btn btn-secondary btn-sm pvp-card-action-btn" data-pvp-action="hero"${pl.ready ? " disabled" : ""}>Change Class</button>
+                <button type="button" class="btn btn-secondary btn-sm pvp-card-action-btn" data-pvp-action="skills"${pl.ready ? " disabled" : ""}>Change Skills (3+1)</button>
+              </div>` : ""}
             `;
+            if (isMe) {
+              box.querySelector('[data-pvp-action="hero"]')?.addEventListener("click", openHeroPickerFromLobby);
+              box.querySelector('[data-pvp-action="skills"]')?.addEventListener("click", openSkillPickerFromLobby);
+            }
           } else {
             box.innerHTML = `
               <span class="pvp-slot-tag">CHALLENGER</span>
@@ -877,6 +947,7 @@ export function openPvpDialog() {
     viewJoinBtn.onclick = () => {
       if (activeView === "join") return;
       activeView = "join";
+      openPvpDialog._activeView = activeView;
       renderPvpUI();
     };
   }
@@ -884,6 +955,7 @@ export function openPvpDialog() {
     viewCreateBtn.onclick = () => {
       if (activeView === "create") return;
       activeView = "create";
+      openPvpDialog._activeView = activeView;
       renderPvpUI();
     };
   }
@@ -1065,29 +1137,68 @@ export function openPvpDialog() {
   if (leaveBtn) leaveBtn.onclick = () => pvpNet.send({ type: "leave_lobby" });
 
   let keepRoomOnClose = false;
-  loadoutBtn.onclick = () => {
+  function openHeroPickerFromLobby() {
     keepRoomOnClose = true;
+    openPvpDialog._activeView = activeView;
+    dlg.close("pick");
+    const reopen = () => openPvpDialog();
+    openPvpHeroDialog(
+      (chosenHero) => {
+        pvpHeroClass = chosenHero;
+        pvpLoadout = normalizeClassLoadout(chosenHero, prefs.loadouts?.[chosenHero]);
+        prefs.heroClass = pvpHeroClass;
+        prefs.loadout = [...pvpLoadout];
+        if (prefs.loadouts) prefs.loadouts[chosenHero] = [...pvpLoadout];
+        savePvpPreset();
+        if (pvpNet.room) {
+          pvpNet.send({
+            type: "update_player",
+            heroName: getFighterName(),
+            heroClass: pvpHeroClass,
+            appVersion: GAME_VERSION,
+            loadout: pvpLoadout,
+            ready: false,
+          });
+        }
+        reopen();
+      },
+      reopen,
+      pvpHeroClass
+    );
+  }
+  function openSkillPickerFromLobby() {
+    keepRoomOnClose = true;
+    openPvpDialog._activeView = activeView;
     dlg.close("pick");
     const reopen = () => openPvpDialog();
     openPvpLoadoutDialog(
       (chosenLoadout) => {
-        pvpLoadout = [...chosenLoadout];
+        pvpLoadout = normalizeClassLoadout(pvpHeroClass, chosenLoadout);
         prefs.loadout = [...pvpLoadout];
-        pvpNet.send({
-          type: "update_player",
-          heroName: getFighterName(),
-          heroClass: pvpHeroClass,
-          appVersion: GAME_VERSION,
-          loadout: pvpLoadout,
-          ready: false,
-        });
+        if (prefs.loadouts) prefs.loadouts[pvpHeroClass] = [...pvpLoadout];
+        savePvpPreset();
+        if (pvpNet.room) {
+          pvpNet.send({
+            type: "update_player",
+            heroName: getFighterName(),
+            heroClass: pvpHeroClass,
+            appVersion: GAME_VERSION,
+            loadout: pvpLoadout,
+            ready: false,
+          });
+        }
         reopen();
       },
       reopen,
       pvpLoadout,
       pvpHeroClass
     );
-  };
+  }
+  const presetHeroBtn = document.getElementById("btn-pvp-preset-hero");
+  const presetSkillsBtn = document.getElementById("btn-pvp-preset-skills");
+  if (presetHeroBtn) presetHeroBtn.onclick = openHeroPickerFromLobby;
+  if (presetSkillsBtn) presetSkillsBtn.onclick = openSkillPickerFromLobby;
+  if (loadoutBtn) loadoutBtn.onclick = openSkillPickerFromLobby;
 
   pvpHooks.onLobbyStateChange = renderPvpUI;
   syncModeAndLanHostUI();
@@ -1124,6 +1235,151 @@ export function openPvpDialog() {
 }
 
 
+export function openPvpHeroDialog(onSelect, onBack, currentHeroClass = "mage") {
+  const dlg = document.getElementById("pvp-hero-dialog");
+  if (!dlg) return;
+
+  const cancelBtn = document.getElementById("btn-pvp-hero-cancel");
+  const confirmBtn = document.getElementById("btn-pvp-hero-confirm");
+  const prevBtn = document.getElementById("btn-pvp-hero-prev");
+  const nextBtn = document.getElementById("btn-pvp-hero-next");
+  const cards = Array.from(dlg.querySelectorAll(".hero-class-card"));
+  const heroOrder = ["mage", "gilded", "ranger", "reaver"];
+
+  let selectedHero = heroOrder.includes(currentHeroClass) ? currentHeroClass : "mage";
+  const attackFlash = { mage: 0, gilded: 0, ranger: 0, reaver: 0 };
+  let frame = 0;
+  let lastTick = performance.now();
+  let rafId = 0;
+  let handled = false;
+
+  const stopAnim = () => {
+    if (rafId) {
+      cancelAnimationFrame(rafId);
+      rafId = 0;
+    }
+  };
+
+  const playHeroSfx = (heroId) => {
+    if (heroId === "mage") sfx.magicOrb();
+    else if (heroId === "ranger") sfx.arrow();
+    else sfx.slash();
+  };
+
+  const confirmHero = (heroId) => {
+    handled = true;
+    stopAnim();
+    playHeroSfx(heroId);
+    dlg.close("select");
+    onSelect(heroId);
+  };
+
+  const updateSelection = () => {
+    const centerIdx = Math.max(0, heroOrder.indexOf(selectedHero));
+    cards.forEach((btn) => {
+      const id = btn.dataset.pvpHero || "mage";
+      const idx = heroOrder.indexOf(id);
+      btn.dataset.offset = String(idx - centerIdx);
+      btn.classList.toggle("selected", selectedHero === id);
+    });
+  };
+
+  const focusHero = (id) => {
+    selectedHero = id;
+    attackFlash[id] = 5;
+    frame = 0;
+    playHeroSfx(id);
+    updateSelection();
+  };
+
+  cards.forEach((btn) => {
+    const heroId = btn.dataset.pvpHero || "mage";
+    btn.onclick = () => {
+      if (selectedHero === heroId) {
+        confirmHero(heroId);
+      } else {
+        focusHero(heroId);
+      }
+    };
+  });
+
+  if (prevBtn) {
+    prevBtn.onclick = () => {
+      const idx = heroOrder.indexOf(selectedHero);
+      focusHero(heroOrder[(idx - 1 + heroOrder.length) % heroOrder.length]);
+    };
+  }
+  if (nextBtn) {
+    nextBtn.onclick = () => {
+      const idx = heroOrder.indexOf(selectedHero);
+      focusHero(heroOrder[(idx + 1) % heroOrder.length]);
+    };
+  }
+  if (confirmBtn) confirmBtn.onclick = () => confirmHero(selectedHero);
+
+  const tickModalPreviews = (now) => {
+    if (!dlg.open) {
+      rafId = 0;
+      return;
+    }
+    if (now - lastTick >= 110) {
+      lastTick = now;
+      frame = (frame + 1) % 24;
+      for (const key of heroOrder) {
+        if (attackFlash[key] > 0) attackFlash[key] -= 1;
+      }
+    }
+    for (const prefix of heroOrder) {
+      const cvs = document.getElementById(`pvp-hero-preview-${prefix}`);
+      const ctx = cvs?.getContext("2d");
+      if (!ctx) continue;
+      const isSel = selectedHero === prefix;
+      ctx.clearRect(0, 0, cvs.width, cvs.height);
+      ctx.imageSmoothingEnabled = false;
+      if (isSel) {
+        ctx.save();
+        ctx.strokeStyle = `rgba(250, 204, 21, ${0.55 + Math.sin(now * 0.008) * 0.25})`;
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.arc(36, 40, 28, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.restore();
+      }
+      let sheet = runtime.assets[`${prefix}_idle`];
+      if (attackFlash[prefix] > 0) sheet = runtime.assets[`${prefix}_attack`] || sheet;
+      else if (isSel) sheet = runtime.assets[`${prefix}_walk`] || sheet;
+      if (sheet) drawSheetFrame(ctx, sheet, frame, 4, 4, 64, 64);
+    }
+    rafId = requestAnimationFrame(tickModalPreviews);
+  };
+
+  if (cancelBtn) {
+    cancelBtn.onclick = () => {
+      handled = true;
+      stopAnim();
+      dlg.close("cancel");
+      if (onBack) onBack();
+    };
+  }
+
+  dlg.oncancel = (e) => {
+    e.preventDefault();
+    handled = true;
+    stopAnim();
+    dlg.close("cancel");
+    if (onBack) onBack();
+  };
+
+  dlg.onclose = () => {
+    stopAnim();
+    if (!handled && onBack) onBack();
+  };
+
+  updateSelection();
+  if (!dlg.open) dlg.showModal();
+  rafId = requestAnimationFrame(tickModalPreviews);
+}
+
 export function openPvpLoadoutDialog(onConfirm, onBack, initialLoadout = null, heroClass = "mage") {
   const dlg = document.getElementById("pvp-loadout-dialog");
   if (!dlg) return;
@@ -1151,6 +1407,8 @@ export function openPvpLoadoutDialog(onConfirm, onBack, initialLoadout = null, h
     return (fromDef || pool[0])?.id || null;
   });
 
+  let handled = false;
+
   const formatPvpSpellDesc = (raw) =>
     String(raw || "")
       .replace(/^ULTIMATE\s*\[[^\]]+\]\s*(?:\([^)]*\))?:\s*/i, "")
@@ -1163,6 +1421,7 @@ export function openPvpLoadoutDialog(onConfirm, onBack, initialLoadout = null, h
   function renderColumns() {
     if (!colsEl) return;
     colsEl.innerHTML = "";
+    colsEl.className = "pvp-loadout-columns";
     const readyCount = selectedSlots.filter(Boolean).length;
     if (confirmBtn) {
       confirmBtn.disabled = readyCount !== 4;
@@ -1217,16 +1476,27 @@ export function openPvpLoadoutDialog(onConfirm, onBack, initialLoadout = null, h
   if (confirmBtn) {
     confirmBtn.onclick = () => {
       if (selectedSlots.some((id) => !id)) return;
+      handled = true;
       dlg.close("confirm");
       onConfirm([...selectedSlots]);
     };
   }
   if (cancelBtn) {
     cancelBtn.onclick = () => {
+      handled = true;
       dlg.close("cancel");
       if (onBack) onBack();
     };
   }
+  dlg.oncancel = (e) => {
+    e.preventDefault();
+    handled = true;
+    dlg.close("cancel");
+    if (onBack) onBack();
+  };
+  dlg.onclose = () => {
+    if (!handled && onBack) onBack();
+  };
 
   renderColumns();
   if (!dlg.open) dlg.showModal();
