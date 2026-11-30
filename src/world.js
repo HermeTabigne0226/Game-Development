@@ -2103,6 +2103,7 @@ export function updateSimulation(dt) {
       spawnVfxAnim(p.x, p.y, "vfx_storm_field", sf.radius * TILE_SIZE * 1.9, 0.62, { followTarget: p, anchorX: 0.5, anchorY: 0.54 });
       spawnRing(p.x, p.y, sf.radius * TILE_SIZE, "rgba(56, 189, 248, 0.72)", 0.35);
       if (!s.electricMarks) s.electricMarks = [];
+      if (s.electricMarks.length >= 16) s.electricMarks.splice(0, s.electricMarks.length - 14);
       for (let m = 0; m < 2; m++) {
         const ang = Math.random() * Math.PI * 2;
         const distOff = Math.random() * sf.radius * 0.65;

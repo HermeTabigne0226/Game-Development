@@ -244,15 +244,21 @@ export async function loadAllAssets(onProgress = null) {
   let loaded = 0;
   const total = list.length;
   if (onProgress) onProgress(0, total);
-  const entries = await Promise.all(
-    list.map(async ([key, src]) => {
+  const results = new Array(total);
+  let cursor = 0;
+  const CONCURRENCY = 10;
+  const worker = async () => {
+    while (cursor < total) {
+      const idx = cursor++;
+      const [key, src] = list[idx];
       const img = await loadImage(src);
       loaded += 1;
       if (onProgress) onProgress(loaded, total);
-      return [key, img];
-    })
-  );
-  return Object.fromEntries(entries);
+      results[idx] = [key, img];
+    }
+  };
+  await Promise.all(Array.from({ length: Math.min(CONCURRENCY, total) }, worker));
+  return Object.fromEntries(results);
 }
 
 export function drawSheetFrame(ctx, img, frameIdx, dx, dy, dw, dh, flipX = false, fwOverride = null) {

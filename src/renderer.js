@@ -150,6 +150,10 @@ function drawGridVfxFrame(targetCtx, sheet, meta, frameIdx, dx, dy, dw, dh) {
 
 export function render(ts) {
   requestAnimationFrame(render);
+  if (document.hidden) {
+    runtime.lastFrameTime = 0;
+    return;
+  }
   if (!runtime.state || !runtime.state.level || !runtime.state.player) return;
   try {
     renderFrame(ts);
@@ -160,6 +164,8 @@ export function render(ts) {
 
 let perfFrames = 0;
 let perfAccum = 0;
+let lastCooldownUiTs = 0;
+let lastMenuBgRenderTs = 0;
 
 export function renderFrame(ts) {
   const s = runtime.state;
@@ -193,8 +199,17 @@ export function renderFrame(ts) {
       runtime.animTimer -= 0.095;
     }
     updateSimulation(dt);
-    if (renderHooks.updateCooldownUI) renderHooks.updateCooldownUI();
+    if (renderHooks.updateCooldownUI && (runtime.uiDirty || ts - lastCooldownUiTs >= 75)) {
+      lastCooldownUiTs = ts;
+      renderHooks.updateCooldownUI();
+    }
     if (runtime.uiDirty && renderHooks.updateUI) renderHooks.updateUI();
+  }
+
+  // Skip heavy 60fps canvas redraws while Main Menu or Loading Screen covers the viewport
+  if (menuOpen && !s.isPvp) {
+    if (ts - lastMenuBgRenderTs < 500) return;
+    lastMenuBgRenderTs = ts;
   }
 
   if (isMobileLayout()) {
@@ -1231,8 +1246,10 @@ export function renderFrame(ts) {
   const pSheet = assets[`${heroPrefix}_${p.anim}`] || assets[`${heroPrefix}_idle`] || assets.gilded_idle;
   ctx.save();
   if (p.iFrames > 0 && !p.leap && Math.floor(ts / 60) % 2 === 0) ctx.globalAlpha = 0.55;
-  ctx.shadowColor = "rgba(0, 0, 0, 0.85)";
-  ctx.shadowBlur = 6;
+  if (!isMobileLayout()) {
+    ctx.shadowColor = "rgba(0, 0, 0, 0.85)";
+    ctx.shadowBlur = 6;
+  }
   drawSheetFrame(
     ctx,
     pSheet,
@@ -1362,8 +1379,10 @@ export function renderFrame(ts) {
         ctx.fillStyle = pulse > 0.45 ? "#fde047" : "#38bdf8";
         ctx.strokeStyle = "#090d16";
         ctx.lineWidth = 2.4;
-        ctx.shadowColor = "rgba(250, 204, 21, 0.85)";
-        ctx.shadowBlur = 8;
+        if (!isMobileLayout()) {
+          ctx.shadowColor = "rgba(250, 204, 21, 0.85)";
+          ctx.shadowBlur = 8;
+        }
         ctx.beginPath();
         ctx.moveTo(12, 0);
         ctx.lineTo(-6, -8);
