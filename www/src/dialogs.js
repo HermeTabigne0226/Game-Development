@@ -2273,15 +2273,10 @@ export function openHeroDialog(onSelectHero, onBack = null) {
 
   function updateSelection() {
     const centerIdx = Math.max(0, heroOrder.indexOf(selectedHero));
-    const n = heroOrder.length;
     heroOrder.forEach((id, idx) => {
       const btn = heroBtns[id];
       if (!btn) return;
-      let diff = idx - centerIdx;
-      if (diff > n / 2) diff -= n;
-      if (diff < -n / 2) diff += n;
-      // Break 4-card tie (+2/-2) cleanly so both left and right wings stay balanced
-      if (diff === 2 && centerIdx >= 2) diff = -2;
+      const diff = idx - centerIdx; // Linear order: nothing left of first, nothing right of last
       btn.dataset.offset = String(diff);
       btn.classList.toggle("selected", selectedHero === id);
     });

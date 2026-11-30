@@ -2838,17 +2838,18 @@ body.pvp-active .canvas-frame {
 
 /* Hero Class Selection Modal */
 .hero-dialog-card {
-  max-width: 960px;
+  max-width: min(96vw, 1080px);
+  overflow-x: hidden;
 }
 
 .hero-carousel-stage {
   position: relative;
   width: 100%;
-  height: 360px;
-  perspective: 1150px;
+  height: clamp(340px, 56vh, 445px);
+  perspective: 950px;
   overflow: hidden;
   margin-top: 6px;
-  background: radial-gradient(ellipse at center, rgba(30, 41, 59, 0.45) 0%, rgba(10, 12, 18, 0.1) 70%);
+  background: radial-gradient(ellipse at center, rgba(30, 41, 59, 0.48) 0%, rgba(10, 12, 18, 0.1) 72%);
   border-radius: 12px;
 }
 
@@ -2856,6 +2857,7 @@ body.pvp-active .canvas-frame {
   position: relative;
   width: 100%;
   height: 100%;
+  overflow: hidden;
   transform-style: preserve-3d;
 }
 
@@ -2888,11 +2890,12 @@ body.pvp-active .canvas-frame {
   position: absolute;
   left: 50%;
   top: 50%;
-  width: 276px;
+  width: clamp(202px, 21vw, 246px);
+  min-height: clamp(270px, 43vh, 348px);
   display: flex;
   flex-direction: column;
   align-items: stretch;
-  justify-content: flex-start;
+  justify-content: space-between;
   gap: 7px;
   padding: 12px;
   border-radius: 11px;
@@ -2902,51 +2905,65 @@ body.pvp-active .canvas-frame {
   color: var(--text);
   cursor: pointer;
   transform: translate(-50%, -50%) scale(0.75);
-  transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.28s ease, border-color 0.2s ease, box-shadow 0.2s ease, filter 0.25s ease;
+  transition: transform 0.32s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.28s ease, border-color 0.2s ease, box-shadow 0.2s ease, filter 0.25s ease;
 }
 
 .hero-class-card[data-offset="0"] {
-  transform: translate(-50%, -50%) scale(1.04);
+  transform: translate(-50%, -50%) translateZ(24px) scale(1.02);
   z-index: 12;
   opacity: 1;
-  filter: brightness(1.05);
+  filter: brightness(1.06);
 }
 
 .hero-class-card[data-offset="-1"] {
-  transform: translate(calc(-50% - 230px), -50%) scale(0.84) rotateY(16deg);
-  z-index: 7;
-  opacity: 0.78;
-  filter: brightness(0.75);
+  transform: translate(calc(-50% - clamp(188px, 24vw, 255px)), -50%) translateZ(-28px) scale(0.86) rotateY(18deg);
+  z-index: 8;
+  opacity: 0.82;
+  filter: brightness(0.78);
 }
 
 .hero-class-card[data-offset="1"] {
-  transform: translate(calc(-50% + 230px), -50%) scale(0.84) rotateY(-16deg);
-  z-index: 7;
-  opacity: 0.78;
-  filter: brightness(0.75);
+  transform: translate(calc(-50% + clamp(188px, 24vw, 255px)), -50%) translateZ(-28px) scale(0.86) rotateY(-18deg);
+  z-index: 8;
+  opacity: 0.82;
+  filter: brightness(0.78);
 }
 
 .hero-class-card[data-offset="-2"] {
-  transform: translate(calc(-50% - 395px), -50%) scale(0.68) rotateY(26deg);
+  transform: translate(calc(-50% - clamp(325px, 41vw, 445px)), -50%) translateZ(-96px) scale(0.68) rotateY(30deg);
   z-index: 4;
-  opacity: 0.42;
+  opacity: 0.5;
   filter: brightness(0.55);
 }
 
 .hero-class-card[data-offset="2"] {
-  transform: translate(calc(-50% + 395px), -50%) scale(0.68) rotateY(-26deg);
+  transform: translate(calc(-50% + clamp(325px, 41vw, 445px)), -50%) translateZ(-96px) scale(0.68) rotateY(-30deg);
   z-index: 4;
-  opacity: 0.42;
+  opacity: 0.5;
   filter: brightness(0.55);
+}
+
+.hero-class-card[data-offset="-3"] {
+  transform: translate(calc(-50% - clamp(425px, 52vw, 580px)), -50%) translateZ(-160px) scale(0.54) rotateY(36deg);
+  z-index: 2;
+  opacity: 0.26;
+  filter: brightness(0.42);
+}
+
+.hero-class-card[data-offset="3"] {
+  transform: translate(calc(-50% + clamp(425px, 52vw, 580px)), -50%) translateZ(-160px) scale(0.54) rotateY(-36deg);
+  z-index: 2;
+  opacity: 0.26;
+  filter: brightness(0.42);
 }
 
 .hero-card-skills {
   display: grid;
   grid-template-columns: repeat(4, 1fr);
   gap: 5px;
-  margin-top: 2px;
-  padding-top: 6px;
-  border-top: 1px solid rgba(148, 163, 184, 0.2);
+  margin-top: auto;
+  padding-top: 7px;
+  border-top: 1px solid rgba(148, 163, 184, 0.22);
 }
 
 .hero-card-skills img {
@@ -2958,24 +2975,30 @@ body.pvp-active .canvas-frame {
   background: rgba(8, 10, 16, 0.9);
 }
 
-@media (max-width: 720px) {
+@media (max-width: 720px), (max-height: 540px) {
   .hero-carousel-stage {
-    height: 332px;
+    height: clamp(255px, 56vh, 330px);
+    perspective: 780px;
   }
   .hero-class-card {
-    width: 248px;
-    padding: 10px;
+    width: clamp(204px, 34vw, 240px);
+    min-height: clamp(232px, 48vh, 298px);
+    padding: 9px;
+    gap: 5px;
   }
   .hero-class-card[data-offset="-1"] {
-    transform: translate(calc(-50% - 175px), -50%) scale(0.8) rotateY(14deg);
+    transform: translate(calc(-50% - clamp(148px, 27vw, 195px)), -50%) translateZ(-24px) scale(0.8) rotateY(18deg);
   }
   .hero-class-card[data-offset="1"] {
-    transform: translate(calc(-50% + 175px), -50%) scale(0.8) rotateY(-14deg);
+    transform: translate(calc(-50% + clamp(148px, 27vw, 195px)), -50%) translateZ(-24px) scale(0.8) rotateY(-18deg);
   }
-  .hero-class-card[data-offset="-2"],
+  .hero-class-card[data-offset="-2"] {
+    transform: translate(calc(-50% - clamp(245px, 44vw, 330px)), -50%) translateZ(-80px) scale(0.62) rotateY(30deg);
+    opacity: 0.35;
+  }
   .hero-class-card[data-offset="2"] {
-    opacity: 0;
-    pointer-events: none;
+    transform: translate(calc(-50% + clamp(245px, 44vw, 330px)), -50%) translateZ(-80px) scale(0.62) rotateY(-30deg);
+    opacity: 0.35;
   }
 }
 
@@ -5255,20 +5278,9 @@ dialog.pixel-dialog {
     font-size: 0.62rem;
   }
   .sanctum-pane .meta-grid {
-    grid-template-columns: 1fr;
-  }
-  .hero-class-grid {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
     gap: 6px;
-    flex: 1;
-    min-height: 0;
-    overflow-y: auto;
-  }
-  .hero-class-card {
-    flex-direction: column;
-    text-align: left;
-    padding: 6px;
-    gap: 5px;
   }
   .hero-class-card canvas {
     width: 40px;
