@@ -638,7 +638,17 @@ export function performMeleeAttack() {
   const s = runtime.state;
   if (!s || s.runEnded || s.dyingTimer > 0 || (s.pvpIntroTimer || 0) > 0) return;
   const p = s.player;
-  if ((p.stunTimer || 0) > 0 || (p.frozenTimer || 0) > 0 || p.attackCd > 0) return;
+  if (
+    (p.stunTimer || 0) > 0 ||
+    (p.frozenTimer || 0) > 0 ||
+    p.attackCd > 0 ||
+    p.pyroBeam ||
+    p.ultCharge ||
+    p.valiantCharge ||
+    p.radiantCharge ||
+    p.rapidSlash ||
+    p.leap
+  ) return;
 
   const angle = getAimAngle();
   p.aimAngle = angle;
