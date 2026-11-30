@@ -469,7 +469,7 @@ function handleClientMessage(client, msg) {
           id: client.id,
           client,
           heroName: safeHeroName,
-          heroClass: ["mage", "gilded", "ranger"].includes(msg.heroClass) ? msg.heroClass : "gilded",
+          heroClass: ["mage", "gilded", "ranger", "reaver"].includes(msg.heroClass) ? msg.heroClass : "gilded",
           appVersion: sanitizeText(msg.appVersion, "unknown", 20),
           loadout: sanitizeLoadout(msg.loadout),
           ready: false,
@@ -502,7 +502,7 @@ function handleClientMessage(client, msg) {
       id: client.id,
       client,
       heroName: sanitizeText(msg.heroName, "Challenger", 20),
-      heroClass: ["mage", "gilded", "ranger"].includes(msg.heroClass) ? msg.heroClass : "gilded",
+      heroClass: ["mage", "gilded", "ranger", "reaver"].includes(msg.heroClass) ? msg.heroClass : "gilded",
       appVersion: sanitizeText(msg.appVersion, "unknown", 20),
       loadout: sanitizeLoadout(msg.loadout),
       ready: false,
@@ -528,7 +528,7 @@ function handleClientMessage(client, msg) {
   if (msg.type === "update_player") {
     const pl = room.players[pIdx];
     if (typeof msg.heroName === "string") pl.heroName = sanitizeText(msg.heroName, pl.heroName, 20);
-    if (["mage", "gilded", "ranger"].includes(msg.heroClass)) pl.heroClass = msg.heroClass;
+    if (["mage", "gilded", "ranger", "reaver"].includes(msg.heroClass)) pl.heroClass = msg.heroClass;
     if (typeof msg.appVersion === "string" && msg.appVersion.trim()) pl.appVersion = sanitizeText(msg.appVersion, pl.appVersion, 20);
     if (Array.isArray(msg.loadout)) pl.loadout = sanitizeLoadout(msg.loadout) || pl.loadout;
     if (typeof msg.ready === "boolean") pl.ready = msg.ready;

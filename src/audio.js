@@ -338,6 +338,27 @@ class SoundEngine {
     setTimeout(() => this.playTone(196, 0.32, "triangle", 0.06), 220);
   }
   stairs() { this.playTone(220, 0.24, "sine", 0.08, 440); }
+  playClip(src, volume = 0.55) {
+    if (this.muted || typeof Audio === "undefined") return;
+    try {
+      if (!this._clipCache) this._clipCache = new Map();
+      let pool = this._clipCache.get(src);
+      if (!pool) {
+        pool = [];
+        this._clipCache.set(src, pool);
+      }
+      let audio = pool.find((a) => a.paused || a.ended);
+      if (!audio && pool.length < 4) {
+        audio = new Audio(src);
+        pool.push(audio);
+      } else if (!audio) {
+        audio = pool[0];
+      }
+      audio.currentTime = 0;
+      audio.volume = Math.max(0, Math.min(1, volume * this.volumeScale));
+      audio.play().catch(() => {});
+    } catch {}
+  }
 }
 
 export const sfx = new SoundEngine();

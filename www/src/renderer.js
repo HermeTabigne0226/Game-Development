@@ -89,6 +89,26 @@ const VFX_SHEET_META = {
   ambient_crystal_glow: { fw: 32, fh: 40, cols: 8, frames: 24 },
   ambient_rising_embers: { fw: 64, fh: 96, cols: 8, frames: 30 },
   ambient_dust_motes: { fw: 96, fh: 96, cols: 8, frames: 32 },
+  vfx_reaver_sanguine_reap: { fw: 128, fh: 128, cols: 4, frames: 4 },
+  vfx_reaver_blood_lance: { fw: 128, fh: 128, cols: 4, frames: 4 },
+  vfx_reaver_crimson_vortex: { fw: 128, fh: 128, cols: 4, frames: 4 },
+  vfx_reaver_sanguine_chains: { fw: 128, fh: 128, cols: 4, frames: 4 },
+  vfx_reaver_pact_chalice: { fw: 128, fh: 128, cols: 4, frames: 4 },
+  vfx_reaver_hematic_shroud: { fw: 128, fh: 128, cols: 4, frames: 4 },
+  vfx_reaver_crimson_eclipse: { fw: 128, fh: 128, cols: 4, frames: 4 },
+  vfx_reaver_feast_warlock: { fw: 128, fh: 128, cols: 4, frames: 4 },
+  vfx_dark_1: { fw: 40, fh: 32, cols: 10, frames: 20 },
+  vfx_dark_2: { fw: 48, fh: 64, cols: 16, frames: 16 },
+  vfx_reaver_slash_1: { fw: 128, fh: 128, cols: 5, frames: 9 },
+  vfx_reaver_slash_2: { fw: 128, fh: 128, cols: 5, frames: 7 },
+  vfx_reaver_slash_3: { fw: 128, fh: 128, cols: 5, frames: 9 },
+  vfx_reaver_blood_vfx1: { fw: 128, fh: 128, cols: 5, frames: 10 },
+  vfx_reaver_blood_vfx2: { fw: 128, fh: 128, cols: 12, frames: 12 },
+  vfx_reaver_blood_vfx3: { fw: 128, fh: 128, cols: 4, frames: 4 },
+  vfx_reaver_blood_vfx4: { fw: 128, fh: 128, cols: 5, frames: 10 },
+  vfx_reaver_blood_loop: { fw: 128, fh: 128, cols: 5, frames: 5 },
+  vfx_reaver_new_vfx1_start: { fw: 128, fh: 128, cols: 8, frames: 8 },
+  vfx_reaver_new_vfx1_end: { fw: 128, fh: 128, cols: 6, frames: 6 },
 };
 
 const PROJ_SHEET_MAP = {
@@ -942,6 +962,7 @@ export function renderFrame(ts) {
       if (vx < viewMinX - 120 || vx > viewMaxX + 120 || vy < viewMinY - 120 || vy > viewMaxY + 120) continue;
       ctx.save();
       ctx.globalAlpha = Math.max(0, Math.min(1, (va.alpha ?? 1) * fade));
+      if (va.filter) ctx.filter = va.filter;
       ctx.translate(vx, vy);
       if (liveAng) ctx.rotate(liveAng);
       if (va.flipX) ctx.scale(-1, 1);
@@ -1205,12 +1226,14 @@ export function renderFrame(ts) {
       ? "mage"
       : p.heroClass === "ranger" || p.heroClass === "soldier"
         ? "ranger"
-        : "gilded";
+        : p.heroClass === "reaver"
+          ? "reaver"
+          : "gilded";
   const heroDrawSize = 40;
 
   for (const aft of s.afterimages) {
     const aftPrefix = aft.heroClass
-      ? (aft.heroClass === "mage" ? "mage" : aft.heroClass === "ranger" || aft.heroClass === "soldier" ? "ranger" : "gilded")
+      ? (aft.heroClass === "mage" ? "mage" : aft.heroClass === "ranger" || aft.heroClass === "soldier" ? "ranger" : aft.heroClass === "reaver" ? "reaver" : "gilded")
       : heroPrefix;
     ctx.save();
     ctx.globalAlpha = (aft.life / aft.maxLife) * 0.45;
@@ -1350,7 +1373,7 @@ export function renderFrame(ts) {
     ctx.save();
     ctx.translate(ax, ay);
     ctx.rotate(ang);
-    ctx.fillStyle = heroPrefix === "mage" ? "#c084fc" : heroPrefix === "ranger" ? "#4ade80" : "#38bdf8";
+    ctx.fillStyle = heroPrefix === "mage" ? "#c084fc" : heroPrefix === "ranger" ? "#4ade80" : heroPrefix === "reaver" ? "#ef4444" : "#38bdf8";
     ctx.strokeStyle = "#0c0e14";
     ctx.lineWidth = 2;
     ctx.beginPath();
@@ -1863,7 +1886,7 @@ export function renderFrame(ts) {
     const p1HudCvs = document.getElementById("pvp-hud-p1-portrait");
     const p2HudCvs = document.getElementById("pvp-hud-p2-portrait");
     const opp = s.pvpOpponent;
-    const oppPrefix = opp?.heroClass === "mage" ? "mage" : opp?.heroClass === "ranger" ? "ranger" : "gilded";
+    const oppPrefix = opp?.heroClass === "mage" ? "mage" : opp?.heroClass === "ranger" ? "ranger" : opp?.heroClass === "reaver" ? "reaver" : "gilded";
     const oppSheet = opp ? (assets[`${oppPrefix}_${opp.anim || "idle"}`] || assets[`${oppPrefix}_idle`] || assets.gilded_idle) : null;
     const leftSheet = s.pvpMySlot === 1 ? oppSheet : pAnimSheet;
     const rightSheet = s.pvpMySlot === 1 ? pAnimSheet : oppSheet;

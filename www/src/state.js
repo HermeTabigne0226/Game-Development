@@ -560,7 +560,7 @@ export function spawnVfxAnim(
   sheetKey,
   sizePx = 64,
   duration = 0.55,
-  { angle = 0, flipX = false, scaleStart = 1, scaleEnd = 1, anchorX = 0.5, anchorY = 0.5, alpha = 1, loops = 1, followTarget = null, followAim = false, offsetX = 0, offsetY = 0 } = {}
+  { angle = 0, flipX = false, scaleStart = 1, scaleEnd = 1, anchorX = 0.5, anchorY = 0.5, alpha = 1, loops = 1, followTarget = null, followAim = false, offsetX = 0, offsetY = 0, filter = null } = {}
 ) {
   const s = runtime.state;
   if (!s) return;
@@ -587,6 +587,7 @@ export function spawnVfxAnim(
     followAim: Boolean(followAim),
     offsetX,
     offsetY,
+    filter,
   });
 }
 
@@ -614,10 +615,12 @@ export function getRequiredClassForItem(item) {
   if (item.slot === "ring" || item.slot === "necklace") return null;
   if (item.heroClass) return item.heroClass;
   if (item.weaponType === "wand" || item.weaponType === "staff" || item.subType === "book") return "mage";
-  if (item.weaponType === "melee" || item.subType === "shield") return "gilded";
+  if (item.subType === "chalice" || item.setId === "reaver" || item.setId === "bloodmoon" || item.setId === "warlock") return "reaver";
+  if (item.subType === "shield") return "gilded";
+  if (item.weaponType === "melee") return ["gilded", "reaver"];
   if (item.weaponType === "bow" || item.subType === "arrows") return "ranger";
   if (item.setId === "astral" || item.setId === "sunfire") return "mage";
-  if (item.setId === "vanguard" || item.setId === "voidbreaker") return "gilded";
+  if (item.setId === "vanguard" || item.setId === "voidbreaker") return ["gilded", "reaver"];
   if (item.setId === "ranger") return "ranger";
   return null;
 }
@@ -626,7 +629,7 @@ export function isItemAllowedForClass(item, heroClass = runtime.state?.player?.h
   const req = getRequiredClassForItem(item);
   if (!req) return true;
   const resolved = heroClass === "paladin" ? "gilded" : (heroClass || "gilded");
-  return req === resolved;
+  return Array.isArray(req) ? req.includes(resolved) : req === resolved;
 }
 
 const RARITY_POWER_RANK = { common: 1, uncommon: 2, rare: 3, unique: 4, legendary: 5 };

@@ -271,7 +271,7 @@ export function openPvpDialog() {
         previewLastTick = now;
         previewAnimFrame = (previewAnimFrame + 1) % 24;
       }
-      for (const prefix of ["mage", "gilded", "ranger"]) {
+      for (const prefix of ["mage", "gilded", "ranger", "reaver"]) {
         const cvs = document.getElementById(`pvp-hero-preview-${prefix}`);
         const ctx = cvs?.getContext("2d");
         if (!ctx) continue;
@@ -636,7 +636,7 @@ export function openPvpDialog() {
       const m = PVP_MAPS[rm.mapId] || PVP_MAPS[0];
       const myPl = rm.players[pvpNet.mySlot];
       if (myPl) {
-        if (["mage", "gilded", "ranger"].includes(myPl.heroClass)) {
+        if (["mage", "gilded", "ranger", "reaver"].includes(myPl.heroClass)) {
           pvpHeroClass = myPl.heroClass;
           prefs.heroClass = pvpHeroClass;
         }
@@ -699,7 +699,7 @@ export function openPvpDialog() {
           const box = document.createElement("div");
           box.className = `pvp-vs-card ${pl ? (pl.ready ? "ready" : "") : "waiting"}${isMe ? " is-me" : ""}`;
           if (pl) {
-            const safeHeroId = ["mage", "gilded", "ranger"].includes(pl.heroClass) ? pl.heroClass : "gilded";
+            const safeHeroId = ["mage", "gilded", "ranger", "reaver"].includes(pl.heroClass) ? pl.heroClass : "gilded";
             const cls = HERO_CLASSES[safeHeroId] || HERO_CLASSES.gilded;
             const youTag = isMe ? " (You)" : "";
             const verTag = pl.appVersion && pl.appVersion !== "unknown" ? ` · ${escapeHtml(pl.appVersion)}` : "";

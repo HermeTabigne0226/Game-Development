@@ -424,6 +424,18 @@ export function buildBalancedPvpPlayer(heroName, heroClassId, loadoutIds) {
     baseAtk = 5;
     baseDef = 4;
     baseCrit = 10;
+  } else if (cls.id === "reaver") {
+    equipment = {
+      weapon: clone(ITEMS.reaver_scythe_rare || ITEMS.vanguard_blade),
+      subweapon: clone(ITEMS.reaver_chalice_rare || ITEMS.oak_shield),
+      armor: clone(ITEMS.plate_armor),
+      helmet: clone(ITEMS.steel_helm),
+      boots: clone(ITEMS.swift_boots),
+      ring: clone(ITEMS.ember_ring),
+    };
+    baseAtk = 5;
+    baseDef = 4;
+    baseCrit = 12;
   } else {
     equipment = {
       weapon: clone(ITEMS.vanguard_blade),

@@ -714,9 +714,13 @@ export function updateUI() {
   }
   const passiveCard = document.getElementById("hero-passive-card");
   if (passiveCard) {
-    const clsKey = cls.id === "gilded" ? "gilded" : cls.id === "ranger" ? "ranger" : "mage";
-    const passiveIcon = `assets/generated/hero_icons/passive_${clsKey}.png`;
-    const dashIcon = `assets/generated/hero_icons/dash_${clsKey}.png`;
+    const clsKey = cls.id === "gilded" ? "gilded" : cls.id === "ranger" ? "ranger" : cls.id === "reaver" ? "reaver" : "mage";
+    const passiveIcon = clsKey === "reaver"
+      ? "assets/generated/reaver/reaver-skill-icons/128x128/reaver_1a_sanguine_reap.png"
+      : `assets/generated/hero_icons/passive_${clsKey}.png`;
+    const dashIcon = clsKey === "reaver"
+      ? "assets/generated/reaver/reaver-skill-icons/128x128/reaver_2b_sanguine_chains.png"
+      : `assets/generated/hero_icons/dash_${clsKey}.png`;
     passiveCard.innerHTML = `
       <div class="hero-passive-block">
         <div class="hero-passive-head">
@@ -824,14 +828,19 @@ export function updateUI() {
     eqEl.innerHTML = "";
     const eqIsRanger = p.heroClass === "ranger";
     const eqIsMage = p.heroClass === "mage";
+    const eqIsReaver = p.heroClass === "reaver";
     const eqSilMap = {
-      helmet: "helmet",
-      necklace: "necklace",
-      armor: "armor",
-      ring: "ring",
-      boots: "boots",
-      weapon: eqIsRanger ? "bow" : eqIsMage ? "staff" : "sword",
-      subweapon: eqIsRanger ? "quiver" : eqIsMage ? "tome" : "shield",
+      helmet: "assets/generated/slot_silhouettes/helmet.png",
+      necklace: "assets/generated/slot_silhouettes/necklace.png",
+      armor: "assets/generated/slot_silhouettes/armor.png",
+      ring: "assets/generated/slot_silhouettes/ring.png",
+      boots: "assets/generated/slot_silhouettes/boots.png",
+      weapon: eqIsReaver
+        ? "assets/generated/icons_white/weapon_reaver_scythe.png"
+        : `assets/generated/slot_silhouettes/${eqIsRanger ? "bow" : eqIsMage ? "staff" : "sword"}.png`,
+      subweapon: eqIsReaver
+        ? "assets/generated/icons_white/sub_reaver_chalice.png"
+        : `assets/generated/slot_silhouettes/${eqIsRanger ? "quiver" : eqIsMage ? "tome" : "shield"}.png`,
     };
     const slotOrder = ["helmet", "necklace", "weapon", "armor", "subweapon", "ring", "boots"];
     for (const slot of slotOrder) {
@@ -850,7 +859,7 @@ export function updateUI() {
           if (uiHooks.openEquippedActionDialog) uiHooks.openEquippedActionDialog(slot);
         });
       } else {
-        row.innerHTML += `<span class="equip-empty-text">Empty</span><img src="assets/generated/slot_silhouettes/${eqSilMap[slot]}.png" class="equip-slot-sil" alt="" />`;
+        row.innerHTML += `<span class="equip-empty-text">Empty</span><img src="${eqSilMap[slot]}" class="equip-slot-sil" alt="" />`;
       }
       eqEl.appendChild(row);
     }
@@ -895,17 +904,22 @@ export function updateUI() {
     paperdollEl.innerHTML = "";
     const isRanger = p.heroClass === "ranger";
     const isMage = p.heroClass === "mage";
-    const weaponType = isRanger ? "bow" : isMage ? "staff" : "sword";
-    const subType = isRanger ? "quiver" : isMage ? "tome" : "shield";
+    const isReaver = p.heroClass === "reaver";
+    const weaponSil = isReaver
+      ? "assets/generated/icons_white/weapon_reaver_scythe.png"
+      : `assets/generated/slot_silhouettes/${isRanger ? "bow" : isMage ? "staff" : "sword"}.png`;
+    const subSil = isReaver
+      ? "assets/generated/icons_white/sub_reaver_chalice.png"
+      : `assets/generated/slot_silhouettes/${isRanger ? "quiver" : isMage ? "tome" : "shield"}.png`;
     const layout = [
       { slot: null },
-      { slot: "helmet", label: "Head", sil: "helmet" },
-      { slot: "necklace", label: "Necklace", sil: "necklace" },
-      { slot: "weapon", label: "Weapon", sil: weaponType },
-      { slot: "armor", label: "Armor", sil: "armor" },
-      { slot: "subweapon", label: "Sub", sil: subType },
-      { slot: "ring", label: "Ring", sil: "ring" },
-      { slot: "boots", label: "Boots", sil: "boots" },
+      { slot: "helmet", label: "Head", sil: "assets/generated/slot_silhouettes/helmet.png" },
+      { slot: "necklace", label: "Necklace", sil: "assets/generated/slot_silhouettes/necklace.png" },
+      { slot: "weapon", label: "Weapon", sil: weaponSil },
+      { slot: "armor", label: "Armor", sil: "assets/generated/slot_silhouettes/armor.png" },
+      { slot: "subweapon", label: "Sub", sil: subSil },
+      { slot: "ring", label: "Ring", sil: "assets/generated/slot_silhouettes/ring.png" },
+      { slot: "boots", label: "Boots", sil: "assets/generated/slot_silhouettes/boots.png" },
       { slot: null },
     ];
     for (const cell of layout) {
@@ -941,7 +955,7 @@ export function updateUI() {
           if (uiHooks.openEquippedActionDialog) uiHooks.openEquippedActionDialog(cell.slot);
         });
       } else {
-        box.innerHTML = `<img src="assets/generated/slot_silhouettes/${cell.sil}.png" class="pd-img-silhouette" alt="" /><span class="pd-empty">${cell.label}</span>`;
+        box.innerHTML = `<img src="${cell.sil}" class="pd-img-silhouette" alt="" /><span class="pd-empty">${cell.label}</span>`;
         box.title = `${cell.label} (Empty)`;
       }
       paperdollEl.appendChild(box);

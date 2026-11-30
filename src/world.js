@@ -1429,6 +1429,15 @@ export function updateSimulation(dt) {
           damageEnemy(e, dmg, false, "Golden Afterimage", p.dashDirX * 2.5, p.dashDirY * 2.5, { pierce: true });
         }
       }
+    } else if (p.heroClass === "reaver" && p.reaverDashHitIds) {
+      const dmg = Math.max(2, Math.round(stats.atk * 0.9));
+      for (const e of [...s.level.enemies]) {
+        if (!p.reaverDashHitIds.has(e.uid) && Math.hypot(e.x - p.x, e.y - p.y) <= 1.3) {
+          p.reaverDashHitIds.add(e.uid);
+          damageEnemy(e, dmg, false, "Bloodstep", p.dashDirX * 2.8, p.dashDirY * 2.8, { pierce: true });
+          healPlayer(3, "Bloodstep");
+        }
+      }
     }
   } else if ((p.stunTimer || 0) > 0 || (p.frozenTimer || 0) > 0) {
     p.vx = 0;
@@ -2142,17 +2151,30 @@ export function updateSimulation(dt) {
       iz.radius = iz.baseRadius + (iz.maxRadius - iz.baseRadius) * progress;
       if (iz.tickTimer <= 0) {
         iz.tickTimer = iz.tickInterval;
-        spawnRing(iz.x, iz.y, iz.radius * TILE_SIZE, "rgba(251, 146, 60, 0.72)", 0.3);
+        const ringColor = iz.isBloodVortex ? "rgba(239, 68, 68, 0.78)" : "rgba(251, 146, 60, 0.72)";
+        const burstColor = iz.isBloodVortex ? "#ef4444" : "#f97316";
+        if (iz.isBloodVortex) {
+          spawnVfxAnim(iz.x, iz.y, "vfx_reaver_crimson_vortex", iz.radius * TILE_SIZE * 1.8, 0.48);
+        }
+        spawnRing(iz.x, iz.y, iz.radius * TILE_SIZE, ringColor, 0.3);
         for (const e of [...s.level.enemies]) {
           if (Math.hypot(e.x - iz.x, e.y - iz.y) <= iz.radius + 0.35) {
             e.chilled = Math.max(e.chilled || 0, 0.6);
+            if (iz.isBloodVortex && !e.isPvpPlayer && !e.isBoss) {
+              const dx = iz.x - e.x;
+              const dy = iz.y - e.y;
+              const d = Math.hypot(dx, dy) || 1;
+              if (d > 0.3) moveWithSlide(e, (dx / d) * 0.32, (dy / d) * 0.32, e.radius || 0.35);
+            }
             damageEnemy(e, iz.tickDmg, false, iz.spell.name, 0, 0, { isSkill: true, isAoe: true, chillDur: 0.6 });
-            if (e.hp > 0) {
+            if (iz.isBloodVortex) {
+              healPlayer(2, iz.spell.name);
+            } else if (e.hp > 0) {
               e.infernoBurnTimer = Math.max(e.infernoBurnTimer || 0, 2.5);
               e.infernoBurnTick = e.infernoBurnTick || 0.5;
               e.infernoBurnCap = iz.burnCap || Math.max(2, Math.round(iz.tickDmg * 0.55));
             }
-            spawnBurst(e.x, e.y, "#f97316", 5, 0.7);
+            spawnBurst(e.x, e.y, burstColor, 5, 0.7);
           }
         }
       }
@@ -2177,6 +2199,31 @@ export function updateSimulation(dt) {
       }
     }
     if (lt.timer <= 0) p.leafTempest = null;
+  }
+
+  if ((p.chaliceLifestealTimer || 0) > 0) {
+    p.chaliceLifestealTimer = Math.max(0, p.chaliceLifestealTimer - dt);
+  }
+
+  if (p.feastWarlock) {
+    const fw = p.feastWarlock;
+    fw.timer -= dt;
+    fw.tickTimer -= dt;
+    if (fw.tickTimer <= 0) {
+      fw.tickTimer = fw.tickInterval;
+      sfx.slash();
+      spawnVfxAnim(p.x, p.y, "vfx_reaver_feast_warlock", fw.radius * TILE_SIZE * 1.75, 0.42);
+      spawnRing(p.x, p.y, fw.radius * TILE_SIZE, "rgba(244, 63, 94, 0.78)", 0.25);
+      spawnBurst(p.x, p.y, "#ef4444", 10, 1.05);
+      if (s.isPvp) broadcastPvpAction({ kind: "ring", x: p.x, y: p.y, radPx: fw.radius * TILE_SIZE, color: "#f43f5e", dur: 0.25 });
+      for (const e of [...s.level.enemies]) {
+        if (Math.hypot(e.x - p.x, e.y - p.y) <= fw.radius + 0.35) {
+          damageEnemy(e, fw.dmg, false, fw.spell.name, 0, 0, { isSkill: true, isAoe: true });
+          healPlayer(4, fw.spell.name);
+        }
+      }
+    }
+    if (fw.timer <= 0) p.feastWarlock = null;
   }
 
   if (s.gravityWells?.length) {

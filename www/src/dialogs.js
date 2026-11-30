@@ -2213,15 +2213,22 @@ export function openHeroDialog(onSelectHero, onBack = null) {
   const mageBtn = document.getElementById("btn-hero-mage");
   const gildedBtn = document.getElementById("btn-hero-gilded");
   const rangerBtn = document.getElementById("btn-hero-ranger");
+  const reaverBtn = document.getElementById("btn-hero-reaver");
+  const prevCardBtn = document.getElementById("btn-hero-prev");
+  const nextCardBtn = document.getElementById("btn-hero-next-card");
+  const randomBtn = document.getElementById("btn-hero-random");
   const nextBtn = document.getElementById("btn-hero-next");
   const backBtn = document.getElementById("btn-hero-back");
 
   const mageCtx = document.getElementById("hero-preview-mage")?.getContext("2d");
   const gildedCtx = document.getElementById("hero-preview-gilded")?.getContext("2d");
   const rangerCtx = document.getElementById("hero-preview-ranger")?.getContext("2d");
+  const reaverCtx = document.getElementById("hero-preview-reaver")?.getContext("2d");
 
-  let selectedHero = null;
-  const attackFlash = { mage: 0, gilded: 0, ranger: 0 };
+  const heroOrder = ["mage", "gilded", "ranger", "reaver"];
+  const heroBtns = { mage: mageBtn, gilded: gildedBtn, ranger: rangerBtn, reaver: reaverBtn };
+  let selectedHero = "reaver"; // Spotlight the NEW v1.4.0 hero in center on open
+  const attackFlash = { mage: 0, gilded: 0, ranger: 0, reaver: 0 };
   let frame = 0;
   let lastTick = performance.now();
   let rafId = 0;
@@ -2255,37 +2262,86 @@ export function openHeroDialog(onSelectHero, onBack = null) {
       if (attackFlash.mage > 0) attackFlash.mage -= 1;
       if (attackFlash.gilded > 0) attackFlash.gilded -= 1;
       if (attackFlash.ranger > 0) attackFlash.ranger -= 1;
+      if (attackFlash.reaver > 0) attackFlash.reaver -= 1;
     }
     drawPreview(mageCtx, "mage", selectedHero === "mage", now);
     drawPreview(gildedCtx, "gilded", selectedHero === "gilded", now);
     drawPreview(rangerCtx, "ranger", selectedHero === "ranger", now);
+    drawPreview(reaverCtx, "reaver", selectedHero === "reaver", now);
     rafId = requestAnimationFrame(tickPreview);
   }
 
   function updateSelection() {
-    mageBtn?.classList.toggle("selected", selectedHero === "mage");
-    gildedBtn.classList.toggle("selected", selectedHero === "gilded");
-    rangerBtn?.classList.toggle("selected", selectedHero === "ranger");
+    const centerIdx = Math.max(0, heroOrder.indexOf(selectedHero));
+    const n = heroOrder.length;
+    heroOrder.forEach((id, idx) => {
+      const btn = heroBtns[id];
+      if (!btn) return;
+      let diff = idx - centerIdx;
+      if (diff > n / 2) diff -= n;
+      if (diff < -n / 2) diff += n;
+      // Break 4-card tie (+2/-2) cleanly so both left and right wings stay balanced
+      if (diff === 2 && centerIdx >= 2) diff = -2;
+      btn.dataset.offset = String(diff);
+      btn.classList.toggle("selected", selectedHero === id);
+    });
     nextBtn.disabled = !selectedHero;
   }
 
-  if (mageBtn) mageBtn.onclick = () => { selectedHero = "mage"; attackFlash.mage = 5; frame = 0; sfx.magicOrb(); updateSelection(); };
-  gildedBtn.onclick = () => { selectedHero = "gilded"; attackFlash.gilded = 5; frame = 0; sfx.slash(); updateSelection(); };
-  if (rangerBtn) rangerBtn.onclick = () => { selectedHero = "ranger"; attackFlash.ranger = 5; frame = 0; sfx.arrow(); updateSelection(); };
+  function focusHero(id) {
+    selectedHero = id;
+    attackFlash[id] = 5;
+    frame = 0;
+    if (id === "mage") sfx.magicOrb();
+    else if (id === "ranger") sfx.arrow();
+    else sfx.slash();
+    updateSelection();
+  }
+
+  function stepCarousel(dir) {
+    const cur = Math.max(0, heroOrder.indexOf(selectedHero));
+    const next = (cur + dir + heroOrder.length) % heroOrder.length;
+    focusHero(heroOrder[next]);
+  }
+
+  if (mageBtn) mageBtn.onclick = () => focusHero("mage");
+  gildedBtn.onclick = () => focusHero("gilded");
+  if (rangerBtn) rangerBtn.onclick = () => focusHero("ranger");
+  if (reaverBtn) reaverBtn.onclick = () => focusHero("reaver");
+  if (prevCardBtn) prevCardBtn.onclick = () => stepCarousel(-1);
+  if (nextCardBtn) nextCardBtn.onclick = () => stepCarousel(1);
+  if (randomBtn) {
+    randomBtn.onclick = () => {
+      const pool = heroOrder.filter((h) => h !== selectedHero);
+      focusHero(pool[Math.floor(Math.random() * pool.length)] || "reaver");
+    };
+  }
+
+  const onKeyNav = (ev) => {
+    if (!dlg.open) return;
+    if (ev.key === "ArrowLeft") { ev.preventDefault(); stepCarousel(-1); }
+    else if (ev.key === "ArrowRight") { ev.preventDefault(); stepCarousel(1); }
+  };
+  document.addEventListener("keydown", onKeyNav);
 
   nextBtn.onclick = () => {
     if (!selectedHero) return;
+    document.removeEventListener("keydown", onKeyNav);
     cancelAnimationFrame(rafId);
     dlg.close("next");
     onSelectHero(selectedHero);
   };
   backBtn.onclick = () => {
+    document.removeEventListener("keydown", onKeyNav);
     cancelAnimationFrame(rafId);
     dlg.close("back");
     if (onBack) onBack();
     else document.getElementById("title-dialog").showModal();
   };
-  dlg.addEventListener("close", () => { if (rafId) cancelAnimationFrame(rafId); }, { once: true });
+  dlg.addEventListener("close", () => {
+    document.removeEventListener("keydown", onKeyNav);
+    if (rafId) cancelAnimationFrame(rafId);
+  }, { once: true });
 
   updateSelection();
   dlg.showModal();

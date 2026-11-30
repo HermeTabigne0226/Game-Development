@@ -26,6 +26,10 @@ function initMirrorBoss(e, p) {
     e.sprite = "gilded_idle";
     e.walkSprite = "gilded_walk";
     e.attackSprite = "gilded_attack";
+  } else if (cls === "reaver") {
+    e.sprite = "reaver_idle";
+    e.walkSprite = "reaver_walk";
+    e.attackSprite = "reaver_attack";
   } else {
     e.sprite = "mage_idle";
     e.walkSprite = "mage_walk";
@@ -39,7 +43,7 @@ function initMirrorBoss(e, p) {
   const copiedNames = e.mirrorLoadout
     .map((id) => SPELLS.find((sp) => sp.id === id)?.name || id)
     .join(", ");
-  e.bossSkillDesc = `${e.maxHp} HP · Mirrors your ${cls === "gilded" ? "Knight" : cls === "ranger" ? "Ranger" : "Mage"} & skills (${copiedNames}) with fast combos!`;
+  e.bossSkillDesc = `${e.maxHp} HP · Mirrors your ${cls === "gilded" ? "Knight" : cls === "ranger" ? "Ranger" : cls === "reaver" ? "Reaver" : "Mage"} & skills (${copiedNames}) with fast combos!`;
 }
 
 function pickSmartMirrorSkill(loadout, dist, e) {

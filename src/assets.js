@@ -52,6 +52,11 @@ export async function loadAllAssets(onProgress = null) {
     mage_cast: "assets/generated/mage_hero/mage_cast.png",
     mage_dash: "assets/generated/mage_hero/mage_dash.png",
 
+    reaver_idle: "assets/generated/reaver/reaver-sprites/4-frame/reaver_idle.png",
+    reaver_walk: "assets/generated/reaver/reaver-sprites/4-frame/reaver_walk.png",
+    reaver_attack: "assets/generated/reaver/reaver-sprites/4-frame/reaver_attack.png",
+    reaver_dash: "assets/generated/reaver/reaver-sprites/4-frame/reaver_dash.png",
+
     arrow_proj: "assets/generated/tiny-rpg/Arrow01(32x32).png",
 
     orc_idle: "assets/generated/tiny-rpg/Orc-Idle.png",
@@ -238,6 +243,26 @@ export async function loadAllAssets(onProgress = null) {
     ambient_rising_embers: "assets/generated/vfx_skills/ambient_rising_embers.png",
     ambient_dust_motes: "assets/generated/vfx_skills/ambient_dust_motes.png",
     vfx_thunderclap: "assets/effects/lightning/thunderclap/lit/grid/sprite-sheet.png",
+    vfx_reaver_sanguine_reap: "assets/generated/reaver-vfx/4-frame/vfx_1a_sanguine_reap.png",
+    vfx_reaver_blood_lance: "assets/generated/reaver-vfx/4-frame/vfx_1b_blood_lance.png",
+    vfx_reaver_crimson_vortex: "assets/generated/reaver-vfx/4-frame/vfx_2a_crimson_vortex.png",
+    vfx_reaver_sanguine_chains: "assets/generated/reaver-vfx/4-frame/vfx_2b_sanguine_chains.png",
+    vfx_reaver_pact_chalice: "assets/generated/reaver-vfx/4-frame/vfx_3a_pact_of_the_chalice.png",
+    vfx_reaver_hematic_shroud: "assets/generated/reaver-vfx/4-frame/vfx_3b_hematic_shroud.png",
+    vfx_reaver_crimson_eclipse: "assets/generated/reaver-vfx/4-frame/vfx_ult_a_crimson_eclipse.png",
+    vfx_reaver_feast_warlock: "assets/generated/reaver-vfx/4-frame/vfx_ult_b_feast_of_the_warlock.png",
+    vfx_dark_1: "assets/generated/Dark VFX 1/Dark VFX 1 (40x32).png",
+    vfx_dark_2: "assets/generated/Dark VFX 2/Dark VFX 2 (48x64).png",
+    vfx_reaver_slash_1: "assets/generated/slahes/128x128/Slash 1/color1/sprite-sheet.png",
+    vfx_reaver_slash_2: "assets/generated/slahes/128x128/Slash 2/color1/sprite-sheet.png",
+    vfx_reaver_slash_3: "assets/generated/slahes/128x128/Slash 3/color1/sprite-sheet.png",
+    vfx_reaver_blood_vfx1: "assets/reaver/VFX1/sprite-sheet/sprite-sheet.png",
+    vfx_reaver_blood_vfx2: "assets/reaver/VFX2/sprite-sheet.png",
+    vfx_reaver_blood_vfx3: "assets/reaver/New folder/VFX3/sprite-sheet.png",
+    vfx_reaver_blood_vfx4: "assets/reaver/VFX4/sprite-sheet/sprite-sheet.png",
+    vfx_reaver_blood_loop: "assets/reaver/VFX1/part2(loop)/sprite-sheet.png",
+    vfx_reaver_new_vfx1_start: "assets/reaver/New folder/VFX1/part1(start)/sprite-sheet.png",
+    vfx_reaver_new_vfx1_end: "assets/reaver/New folder/VFX1/part3(end)/sprite-sheet.png",
   };
 
   const list = Object.entries(manifest);
