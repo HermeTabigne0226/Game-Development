@@ -1429,7 +1429,7 @@ body[data-btn-size="big"] {
     grid-template-rows: repeat(4, minmax(0, 1fr));
     gap: clamp(4px, 0.7vh, 7px);
     min-height: 0;
-    height: clamp(160px, 48vh, 260px);
+    height: 100%;
   }
   #panel-bag.mobile-open .inv-slot,
   #panel-bag.mobile-open .inventory-slot {
@@ -1482,8 +1482,8 @@ body[data-btn-size="big"] {
     gap: clamp(4px, 0.8vw, 8px);
   }
   .inv-trash-btn {
-    width: clamp(36px, 6.5vh, 46px);
-    height: clamp(28px, 6vh, 40px);
+    width: clamp(38px, 7vh, 48px);
+    height: clamp(32px, 6.8vh, 42px);
     padding: 0;
     display: inline-flex;
     align-items: center;
@@ -1517,7 +1517,7 @@ body[data-btn-size="big"] {
   #panel-bag.mobile-open .shortcut-slot {
     max-width: none;
     aspect-ratio: auto;
-    height: clamp(28px, 6vh, 40px);
+    height: clamp(32px, 6.8vh, 42px);
   }
   #panel-bag.mobile-open .shortcut-slot img {
     width: clamp(16px, 3.6vh, 24px);
@@ -1527,20 +1527,23 @@ body[data-btn-size="big"] {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: 6px;
+    gap: 8px;
     flex-wrap: wrap;
   }
   .inv-pager,
   .inv-batch-actions {
     display: flex;
     align-items: center;
-    gap: 5px;
+    gap: 6px;
   }
   .inv-page-btn,
   .inv-batch-btn {
-    padding: clamp(2px, 0.45vh, 4px) clamp(7px, 1vw, 10px);
-    font-size: clamp(0.6rem, 1.45vh, 0.74rem);
+    min-height: clamp(28px, 6.2vh, 36px);
+    padding: clamp(4px, 0.85vh, 7px) clamp(10px, 1.5vw, 14px);
+    font-size: clamp(0.66rem, 1.55vh, 0.78rem);
+    font-weight: 700;
     line-height: 1.1;
+    border-radius: 6px;
   }
   .inv-page-label {
     font-size: clamp(0.6rem, 1.45vh, 0.74rem);
