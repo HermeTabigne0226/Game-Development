@@ -1,6 +1,6 @@
 // Game data: classes, storyline acts, relics, items, spells, enemies, elites, and meta-upgrades
 
-export const GAME_VERSION = "v.1.4.1 Beta";
+export const GAME_VERSION = "v.1.4.1.1 Beta";
 
 export const HERO_PATCH_NOTES = [
   {
@@ -75,6 +75,14 @@ export const HERO_PATCH_NOTES = [
 ];
 
 export const PATCH_NOTES = [
+  {
+    version: "v.1.4.1.1 Beta",
+    title: "UI HUD Update — Skill Buff & Charging Icon Indicators",
+    notes: [
+      "Top-Left Active Skill HUD: Moved all active skill durations, buffs, and charging indicators below the Bag button so the center combat area stays completely clear.",
+      "Rectangular Border-Progress Icons: Each active or charging skill now displays its skill icon inside a compact 34×34 rounded-rectangle tile with a glowing perimeter border progress ring and a small remaining-seconds countdown underneath.",
+    ],
+  },
   {
     version: "v.1.4.1 Beta",
     title: "Crimson Reaver VFX Overhaul, Class Relics, Charge Bar & EXP Balance",
