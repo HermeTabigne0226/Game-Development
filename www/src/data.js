@@ -28,6 +28,11 @@ export const PATCH_NOTES = [
   {
     version: "v.1.3.2.7 Beta",
     title: "Mobile Touch Drag-to-Equip, Right-Click Protection & Lighter APK",
+    icons: [
+      { src: "assets/generated/slot_silhouettes/sword.png", label: "Touch Drag-to-Equip" },
+      { src: "assets/generated/slot_silhouettes/shield.png", label: "Right-Click Guard" },
+      { src: "assets/generated/game_logo.png", label: "Lighter OGG APK" },
+    ],
     notes: [
       "Smooth Mobile Drag & Drop: Rebuilt inventory, equipment, and shortcut dragging for touchscreens with a floating item preview, glowing drop targets, and forgiving edge snapping so holding and dragging to equip or assign shortcuts works reliably.",
       "Browser Context Menu Guard: Disabled right-click and long-press image-save menus on the game canvas and UI.",
