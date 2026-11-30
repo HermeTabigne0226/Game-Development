@@ -3389,6 +3389,17 @@ body.pvp-active .canvas-frame {
   pointer-events: auto;
 }
 
+.menu-outer-bottom-left {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.menu-mobile-app {
+  margin-left: auto;
+}
+
 .menu-card {
   width: min(490px, calc(100vw - 28px));
   max-height: calc(100dvh - 116px);
@@ -3398,6 +3409,8 @@ body.pvp-active .canvas-frame {
   border-radius: 16px;
   overflow-x: hidden;
   overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  touch-action: pan-y;
   box-shadow:
     0 28px 70px rgba(0, 0, 0, 0.9),
     0 0 40px rgba(234, 179, 8, 0.14),
@@ -3804,47 +3817,58 @@ body.pvp-active .canvas-frame {
 }
 
 @media (max-height: 520px) {
+  #main-menu {
+    padding: max(48px, calc(env(safe-area-inset-top) + 42px)) 14px max(54px, calc(env(safe-area-inset-bottom) + 46px));
+  }
   .menu-card {
-    width: min(860px, calc(100vw - 24px));
+    width: min(420px, calc(100vw - 28px));
+    max-height: calc(100dvh - 102px);
   }
   .menu-card .medieval-banner {
-    height: 64px;
+    height: 92px;
   }
   .menu-card .bastion-img {
-    height: 64px;
+    height: 92px;
   }
   .menu-card .medieval-overlay {
-    flex-direction: row;
-    gap: 10px;
-    padding: 8px 16px;
+    padding: 6px 14px;
+    gap: 1px;
   }
   .menu-crest-logo {
-    width: 32px;
-    height: 32px;
-    margin-bottom: 0;
+    width: 30px;
+    height: 30px;
+    margin-bottom: 1px;
   }
   .menu-card .medieval-overlay .eyebrow {
-    display: none;
+    font-size: 0.56rem;
   }
   .menu-card .medieval-overlay h1 {
-    font-size: 1.04rem;
-    margin: 0;
+    font-size: 0.9rem;
+    margin: 1px 0 2px;
+  }
+  .menu-records-strip {
+    font-size: 0.6rem;
+    padding: 1px 7px;
+  }
+  .menu-version-badge {
+    font-size: 0.6rem;
+    padding: 2px 7px;
   }
   .menu-body {
-    padding: 10px 14px 12px;
-    gap: 12px;
+    padding: 8px 12px 10px;
+    gap: 8px;
   }
   .menu-col-primary,
   .menu-col-info {
     gap: 6px;
   }
   .menu-card .story-lead {
-    font-size: 0.74rem;
-    line-height: 1.28;
+    font-size: 0.7rem;
+    line-height: 1.25;
   }
   .medieval-btn {
     padding: 6px 10px;
-    font-size: 0.75rem;
+    font-size: 0.72rem;
   }
   .menu-feature-box {
     padding: 7px 9px;
@@ -3858,11 +3882,17 @@ body.pvp-active .canvas-frame {
     gap: 2px 6px;
   }
   .menu-footer-credit {
-    padding: 6px 9px;
+    padding: 5px 8px;
   }
   .menu-studio-logo {
-    width: 30px;
-    height: 30px;
+    width: 26px;
+    height: 26px;
+  }
+  .menu-credit-text strong {
+    font-size: 0.66rem;
+  }
+  .menu-credit-text span {
+    font-size: 0.58rem;
   }
 }
 
@@ -4862,12 +4892,6 @@ dialog.pixel-dialog {
 @media (max-width: 720px), (max-height: 540px) {
   .menu-card {
     overflow-y: auto !important;
-  }
-  .menu-card .medieval-banner {
-    height: 54px;
-  }
-  .menu-card .bastion-img {
-    height: 54px;
   }
   .menu-body {
     padding: 8px 12px !important;
