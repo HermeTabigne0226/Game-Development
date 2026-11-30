@@ -4,6 +4,13 @@ export const GAME_VERSION = "v.1.3.2.7 Beta";
 
 export const HERO_PATCH_NOTES = [
   {
+    version: "v.1.3.2.7 Beta",
+    title: "Archmage — Inferno Vortex Rework",
+    notes: [
+      "Inferno Vortex (Archmage Skill 2): Removed initial cast/impact burst damage. Now slows enemies inside the vortex, lasts longer (3.2s), deals balanced sustained vortex DPS + Inferno Burn DoT, and caps its visual/zone growth at a fixed max size.",
+    ],
+  },
+  {
     version: "v.1.3.2.3 Beta",
     title: "Archmage — Tempest Field & Inferno Vortex Reworks",
     notes: [
@@ -1250,7 +1257,7 @@ export const SPELLS = [
     range: 5.5,
     type: "inferno_pillar",
     icon: "assets/generated/skill_inferno_pillar.png",
-    desc: "[Mage · Skill 2] Erupt a spiraling Flame Vortex at your target, searing nearby foes for 135%–200% ATK (Lv 1, 3, 5, 7).",
+    desc: "[Mage · Skill 2] Conjure a fixed-size Flame Vortex (3.2s) that slows foes and sears them with sustained DPS + Inferno Burn DoT for 135%–200% ATK scaling (Lv 1, 3, 5, 7).",
     color: "#ef4444",
   },
   {

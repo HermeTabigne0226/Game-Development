@@ -1093,42 +1093,41 @@ export function castSpell(spellId) {
     p.anim = p.heroClass === "mage" ? "cast" : "attack";
     p.animTimer = 0.34;
     const { tx, ty } = findVisibleTargetPos(p, angle, spell.range || 5.5, 3.8);
-    const rad = spell.radius || 2.3;
+    const maxRad = Math.min(2.3, spell.radius || 2.3);
+    const zoneDur = 3.2;
     const dmg = Math.round(stats.atk * spell.mults[rIdx]) + (spell.flats?.[rIdx] || 0);
-    const vfxW = Math.round(rad * TILE_SIZE * 1.45);
-    spawnVfxAnim(tx, ty + 0.25, "vfx_inferno_pillar", vfxW, 2.0, { anchorX: 0.5, anchorY: 0.88, loops: 2, scaleStart: 0.45, scaleEnd: 1.32 });
-    spawnRing(tx, ty, rad * 0.55 * TILE_SIZE, "#ef4444", 0.35);
-    spawnBurst(tx, ty, "#fb923c", 18, 1.3);
-    s.shake = Math.max(s.shake, 5.5);
+    const vfxW = Math.round(maxRad * TILE_SIZE * 1.35);
+    spawnVfxAnim(tx, ty + 0.25, "vfx_inferno_pillar", vfxW, zoneDur, { anchorX: 0.5, anchorY: 0.88, loops: 3, scaleStart: 0.78, scaleEnd: 1.0 });
+    spawnRing(tx, ty, maxRad * 0.72 * TILE_SIZE, "#ef4444", 0.35);
+    spawnBurst(tx, ty, "#fb923c", 14, 1.1);
+    s.shake = Math.max(s.shake, 4.0);
     if (!s.infernoZones) s.infernoZones = [];
     s.infernoZones.push({
       x: tx,
       y: ty,
-      timer: 2.0,
-      duration: 2.0,
-      baseRadius: rad * 0.55,
-      maxRadius: rad * 1.25,
-      radius: rad * 0.55,
-      tickTimer: 0.5,
-      tickInterval: 0.5,
-      tickDmg: Math.max(2, Math.round(dmg * 0.28)),
+      timer: zoneDur,
+      duration: zoneDur,
+      baseRadius: maxRad * 0.72,
+      maxRadius: maxRad,
+      radius: maxRad * 0.72,
+      tickTimer: 0.2,
+      tickInterval: 0.4,
+      tickDmg: Math.max(2, Math.round(dmg * 0.22)),
+      burnCap: Math.max(2, Math.round(dmg * 0.12)),
       spell,
     });
     if (s.isPvp) {
-      broadcastPvpAction({ kind: "vfx", x: tx, y: ty + 0.25, sheetKey: "vfx_inferno_pillar", sizePx: vfxW, duration: 2.0, anchorX: 0.5, anchorY: 0.88, loops: 2 });
-      broadcastPvpAction({ kind: "ring", x: tx, y: ty, radPx: rad * TILE_SIZE, color: "#ef4444", dur: 0.42 });
+      broadcastPvpAction({ kind: "vfx", x: tx, y: ty + 0.25, sheetKey: "vfx_inferno_pillar", sizePx: vfxW, duration: zoneDur, anchorX: 0.5, anchorY: 0.88, loops: 3, scaleStart: 0.78, scaleEnd: 1.0 });
+      broadcastPvpAction({ kind: "ring", x: tx, y: ty, radPx: maxRad * TILE_SIZE, color: "#ef4444", dur: 0.42 });
     }
     for (const e of [...s.level.enemies]) {
       const d = Math.hypot(e.x - tx, e.y - ty);
-      if (d <= rad * 0.65 + 0.4) {
-        const ang = Math.atan2(e.y - ty, e.x - tx);
-        damageEnemy(e, dmg, false, spell.name, Math.cos(ang) * 3.2, Math.sin(ang) * 3.2, { isSkill: true, isAoe: true, canInterrupt: true });
-        spawnBurst(e.x, e.y, "#f97316", 10, 0.9);
-        if (e.hp > 0) {
-          e.infernoBurnTimer = 3.0;
-          e.infernoBurnTick = 0.5;
-          e.infernoBurnCap = Math.max(2, Math.round(dmg * 0.12));
-        }
+      if (d <= maxRad * 0.8 + 0.35) {
+        e.chilled = Math.max(e.chilled || 0, 0.8);
+        e.infernoBurnTimer = Math.max(e.infernoBurnTimer || 0, 2.5);
+        e.infernoBurnTick = e.infernoBurnTick || 0.5;
+        e.infernoBurnCap = Math.max(2, Math.round(dmg * 0.12));
+        spawnBurst(e.x, e.y, "#f97316", 6, 0.7);
       }
     }
     return;

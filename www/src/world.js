@@ -2127,7 +2127,13 @@ export function updateSimulation(dt) {
         spawnRing(iz.x, iz.y, iz.radius * TILE_SIZE, "rgba(251, 146, 60, 0.72)", 0.3);
         for (const e of [...s.level.enemies]) {
           if (Math.hypot(e.x - iz.x, e.y - iz.y) <= iz.radius + 0.35) {
-            damageEnemy(e, iz.tickDmg, false, iz.spell.name, 0, 0, { isSkill: true, isAoe: true });
+            e.chilled = Math.max(e.chilled || 0, 0.6);
+            damageEnemy(e, iz.tickDmg, false, iz.spell.name, 0, 0, { isSkill: true, isAoe: true, chillDur: 0.6 });
+            if (e.hp > 0) {
+              e.infernoBurnTimer = Math.max(e.infernoBurnTimer || 0, 2.5);
+              e.infernoBurnTick = e.infernoBurnTick || 0.5;
+              e.infernoBurnCap = iz.burnCap || Math.max(2, Math.round(iz.tickDmg * 0.55));
+            }
             spawnBurst(e.x, e.y, "#f97316", 5, 0.7);
           }
         }
