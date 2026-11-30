@@ -965,19 +965,34 @@ export function openShopDialog(shop) {
         const buyBtn = document.createElement("button");
         buyBtn.type = "button";
         buyBtn.id = "shop-btn-active-buy";
-        buyBtn.className = "btn btn-primary";
+        const invFull = p.inventory.length >= getMaxInventory(p) && !(entry.item.type === "consumable" && p.inventory.some((i) => i.id === entry.item.id));
+        buyBtn.className = invFull && !soldOut && !locked ? "btn btn-inv-full" : "btn btn-primary";
         if (soldOut) { buyBtn.textContent = maxBuys > 1 ? "Sold Out" : "Sold"; buyBtn.disabled = true; }
         else if (locked) { buyBtn.textContent = `${entry.price}g (Locked)`; buyBtn.disabled = true; }
-        else {
+        else if (invFull) {
+          buyBtn.textContent = "Inventory Full";
+          buyBtn.title = "Your satchel is full — sell an item first.";
+        } else {
           buyBtn.textContent = activeShopPane === "buy" ? `Buy (${entry.price}g) [Space]` : `Buy (${entry.price}g)`;
           buyBtn.disabled = p.gold < entry.price;
         }
         buyBtn.addEventListener("click", () => {
-          if (locked || soldOut || p.gold < entry.price) return;
-          if (!addItemToInventory(entry.item, 1, { silentFull: true })) {
-            addFloat(p.x, p.y - 0.35, "Inventory is full!", "#f87171");
+          if (locked || soldOut) return;
+          if (invFull || !addItemToInventory(entry.item, 1, { silentFull: true })) {
+            sfx.hit();
+            buyBtn.classList.remove("shake-warn");
+            void buyBtn.offsetWidth;
+            buyBtn.classList.add("shake-warn");
+            const statusEl = document.getElementById("shop-status-banner");
+            if (statusEl) {
+              statusEl.hidden = false;
+              statusEl.className = "shop-status locked";
+              statusEl.textContent = "Inventory is full! Sell an item from your satchel first.";
+            }
+            addLog("Inventory is full! Sell an item before buying.", "info");
             return;
           }
+          if (p.gold < entry.price) return;
           p.gold -= entry.price;
           entry.maxBuys = maxBuys;
           entry.buys = buys + 1;

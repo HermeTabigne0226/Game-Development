@@ -4396,6 +4396,29 @@ body.pvp-active .canvas-frame {
 .shop-gold-pill {
   padding: 5px 10px;
   border-radius: 999px;
+}
+
+.btn-inv-full {
+  background: linear-gradient(180deg, rgba(185, 28, 28, 0.92), rgba(127, 29, 29, 0.96));
+  border: 1.5px solid #f87171;
+  color: #fee2e2;
+  font-weight: 800;
+  box-shadow: 0 0 12px rgba(239, 68, 68, 0.35);
+}
+
+.btn-inv-full:hover {
+  background: linear-gradient(180deg, rgba(220, 38, 38, 0.95), rgba(153, 27, 27, 0.98));
+}
+
+.btn-inv-full.shake-warn {
+  animation: btnShakeWarn 0.32s ease;
+}
+
+@keyframes btnShakeWarn {
+  0%, 100% { transform: translateX(0); }
+  25% { transform: translateX(-4px); }
+  75% { transform: translateX(4px); }
+}
   background: rgba(250, 204, 21, 0.14);
   border: 1px solid rgba(250, 204, 21, 0.45);
   color: #fde047;
