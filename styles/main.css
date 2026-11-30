@@ -370,6 +370,12 @@ body[data-btn-size="big"] {
     margin: 0;
     user-select: none;
     -webkit-user-select: none;
+    -webkit-touch-callout: none;
+  }
+  img,
+  canvas {
+    -webkit-user-drag: none;
+    -webkit-touch-callout: none;
   }
   input,
   textarea,
@@ -1234,6 +1240,45 @@ body[data-btn-size="big"] {
     border-color: #facc15 !important;
     box-shadow: 0 0 12px rgba(250, 204, 21, 0.7);
     transform: scale(1.05);
+  }
+  .inv-slot:not(.empty):not(.locked),
+  .paperdoll-slot,
+  #drawer-shortcuts .shortcut-slot {
+    touch-action: none;
+    -webkit-user-select: none;
+    user-select: none;
+    -webkit-touch-callout: none;
+  }
+  .inv-slot.inv-drag-source,
+  .paperdoll-slot.inv-drag-source,
+  .shortcut-slot.inv-drag-source {
+    opacity: 0.42;
+    transform: scale(0.94);
+  }
+  .inv-drag-ghost {
+    position: fixed;
+    left: 0;
+    top: 0;
+    width: 46px;
+    height: 46px;
+    border-radius: 10px;
+    border: 2px solid #facc15;
+    background: rgba(15, 23, 42, 0.94);
+    box-shadow: 0 10px 26px rgba(0, 0, 0, 0.65), 0 0 14px rgba(250, 204, 21, 0.45);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    pointer-events: none;
+    z-index: 99999;
+    transform: translate(-50%, -50%) scale(1.14);
+    will-change: left, top;
+  }
+  .inv-drag-ghost img {
+    width: 34px;
+    height: 34px;
+    object-fit: contain;
+    image-rendering: pixelated;
+    pointer-events: none;
   }
   #panel-bag.mobile-open .bag-paperdoll-section h3 {
     width: 100%;

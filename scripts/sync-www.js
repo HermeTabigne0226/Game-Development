@@ -62,7 +62,10 @@ const ITEMS_TO_COPY = [
   "assets/generated/exit_stairs_256x256.png",
   "assets/generated/shards",
   "assets/audio/Shield Block Free Sound Effect.mp3",
-  "assets/audio/new audio",
+  "assets/audio/new audio/snes_shattered_crown_menu.ogg",
+  "assets/audio/new audio/snes-no-enemy.ogg",
+  "assets/audio/new audio/snes_shattered_crown_combat.ogg",
+  "assets/audio/new audio/snes_shattered_crown_boss.ogg",
 ];
 
 function copyRecursive(src, dest) {
@@ -80,6 +83,12 @@ function copyRecursive(src, dest) {
 }
 
 fs.mkdirSync(WWW, { recursive: true });
+const wwwNewAudio = path.join(WWW, "assets/audio/new audio");
+if (fs.existsSync(wwwNewAudio)) {
+  for (const entry of fs.readdirSync(wwwNewAudio)) {
+    if (entry.endsWith(".wav")) fs.unlinkSync(path.join(wwwNewAudio, entry));
+  }
+}
 for (const rel of ITEMS_TO_COPY) {
   const srcPath = path.join(ROOT, rel);
   const destPath = path.join(WWW, rel);

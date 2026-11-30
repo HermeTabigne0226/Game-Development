@@ -39,6 +39,269 @@ let trashMode = false;
 let bagInfoTab = "sets";
 const batchSelected = new Set();
 let invToolbarWired = false;
+let suppressBagClickUntil = 0;
+let bagDrag = null;
+let bagDragListenersWired = false;
+
+function getBagDragGhostPos(clientX, clientY, pointerType) {
+  return { x: clientX, y: clientY + (pointerType === "touch" ? -24 : 0) };
+}
+
+function setBagTargetHighlights(payload, on) {
+  if (!payload) return;
+  if (payload.kind === "equip" && payload.slot) {
+    document.querySelectorAll(`.paperdoll-slot.slot-${payload.slot}`).forEach((el) => el.classList.toggle("drag-target", on));
+  } else if (payload.kind === "inv") {
+    document.querySelectorAll("#drawer-shortcuts .shortcut-slot").forEach((el) => el.classList.toggle("drag-target", on));
+  } else if (payload.kind === "shortcut") {
+    document.querySelectorAll("#drawer-shortcuts .shortcut-slot").forEach((el) => {
+      if (Number(el.dataset.shortcutIdx) !== payload.fromSlot) el.classList.toggle("drag-target", on);
+    });
+    document.getElementById("inventory-grid")?.classList.toggle("drag-target", on);
+  } else if (payload.kind === "unequip") {
+    document.getElementById("inventory-grid")?.classList.toggle("drag-target", on);
+  }
+}
+
+function findNearestSlot(x, y, selector, maxDist = 14) {
+  let best = null;
+  let bestDist = maxDist;
+  for (const el of document.querySelectorAll(selector)) {
+    const r = el.getBoundingClientRect();
+    if (r.width <= 0 || r.height <= 0) continue;
+    const dx = Math.max(r.left - x, 0, x - r.right);
+    const dy = Math.max(r.top - y, 0, y - r.bottom);
+    const dist = Math.hypot(dx, dy);
+    if (dist <= bestDist) {
+      bestDist = dist;
+      best = el;
+    }
+  }
+  return best;
+}
+
+function findBagDropTarget(payload, clientX, clientY, ghostX, ghostY) {
+  const points = [
+    [ghostX, ghostY],
+    [clientX, clientY],
+  ];
+  const matchFromPoint = (selector) => {
+    for (const [px, py] of points) {
+      const hit = document.elementFromPoint(px, py)?.closest?.(selector);
+      if (hit) return hit;
+    }
+    return null;
+  };
+  if (payload.kind === "equip") {
+    return (
+      matchFromPoint(".paperdoll-slot") ||
+      findNearestSlot(ghostX, ghostY, `.paperdoll-slot.slot-${payload.slot}`, 14) ||
+      findNearestSlot(clientX, clientY, `.paperdoll-slot.slot-${payload.slot}`, 14)
+    );
+  }
+  if (payload.kind === "inv") {
+    return (
+      matchFromPoint("#drawer-shortcuts .shortcut-slot") ||
+      findNearestSlot(ghostX, ghostY, "#drawer-shortcuts .shortcut-slot", 14) ||
+      findNearestSlot(clientX, clientY, "#drawer-shortcuts .shortcut-slot", 14)
+    );
+  }
+  if (payload.kind === "shortcut") {
+    return (
+      matchFromPoint("#drawer-shortcuts .shortcut-slot") ||
+      findNearestSlot(ghostX, ghostY, "#drawer-shortcuts .shortcut-slot", 14) ||
+      findNearestSlot(clientX, clientY, "#drawer-shortcuts .shortcut-slot", 14) ||
+      matchFromPoint("#inventory-grid")
+    );
+  }
+  if (payload.kind === "unequip") {
+    return matchFromPoint("#inventory-grid");
+  }
+  return null;
+}
+
+function executeBagDrop(payload, targetEl) {
+  const p = runtime.state?.player;
+  if (!p || !payload || !targetEl) return;
+
+  if (payload.kind === "equip" && targetEl.classList.contains("paperdoll-slot")) {
+    const targetSlot = targetEl.dataset.slot;
+    const invItem = p.inventory[payload.invIndex];
+    if (!invItem || invItem.slot !== targetSlot) {
+      sfx.hit();
+      addLog(`That item belongs in the ${invItem?.slot || "other"} slot.`, "info");
+      return;
+    }
+    if (uiHooks.useInventoryItem) {
+      uiHooks.useInventoryItem(payload.invIndex);
+      saveRun();
+      updateUI();
+    }
+    return;
+  }
+
+  if (targetEl.id === "inventory-grid") {
+    if (payload.kind === "unequip" && payload.slot) {
+      const eqItem = p.equipment?.[payload.slot];
+      if (!eqItem) return;
+      if (p.inventory.length >= getMaxInventory(p)) {
+        sfx.hit();
+        addLog("Inventory is full! Free a slot before unequipping.", "info");
+        return;
+      }
+      p.equipment[payload.slot] = null;
+      p.inventory.push(eqItem);
+      sfx.step();
+      addLog(`Unequipped ${eqItem.name} to inventory.`, "info");
+      saveRun();
+      runtime.uiDirty = true;
+      updateUI();
+    } else if (payload.kind === "shortcut" && typeof payload.fromSlot === "number") {
+      if (Array.isArray(p.shortcuts) && payload.fromSlot >= 0 && payload.fromSlot < p.shortcuts.length) {
+        p.shortcuts[payload.fromSlot] = null;
+        sfx.step();
+        addLog(`Cleared Shortcut ${payload.fromSlot + 1}.`, "info");
+        saveRun();
+        runtime.uiDirty = true;
+        updateUI();
+      }
+    }
+    return;
+  }
+
+  if (targetEl.classList.contains("shortcut-slot") && targetEl.closest("#drawer-shortcuts")) {
+    const idx = Number(targetEl.dataset.shortcutIdx);
+    if (!Number.isInteger(idx) || idx < 0 || idx >= 5) return;
+    const dropId = payload.itemId;
+    if (!dropId) return;
+    const invItem = p.inventory.find((it) => it && it.id === dropId && (it.qty || 1) > 0);
+    if (!invItem || invItem.type !== "consumable") return;
+    if (payload.kind === "shortcut" && typeof payload.fromSlot === "number") {
+      const fromSlot = payload.fromSlot;
+      if (fromSlot === idx) return;
+      const targetPrev = p.shortcuts[idx] || null;
+      p.shortcuts[idx] = dropId;
+      p.shortcuts[fromSlot] = targetPrev;
+      addLog(`Moved ${invItem.name} to Shortcut ${idx + 1}.`, "info");
+    } else {
+      const prevSlot = p.shortcuts.findIndex((id, sIdx) => sIdx !== idx && id === dropId);
+      if (prevSlot >= 0) p.shortcuts[prevSlot] = null;
+      p.shortcuts[idx] = dropId;
+      addLog(
+        prevSlot >= 0
+          ? `Moved ${invItem.name} from Shortcut ${prevSlot + 1} to Shortcut ${idx + 1}.`
+          : `Assigned ${invItem.name} to Shortcut ${idx + 1}.`,
+        "info"
+      );
+    }
+    sfx.loot();
+    saveRun();
+    runtime.uiDirty = true;
+    updateUI();
+  }
+}
+
+function cleanupBagDrag() {
+  if (!bagDrag) return;
+  if (bagDrag.holdTimer) clearTimeout(bagDrag.holdTimer);
+  if (bagDrag.ghostEl) bagDrag.ghostEl.remove();
+  if (bagDrag.sourceEl) bagDrag.sourceEl.classList.remove("inv-drag-source");
+  if (bagDrag.hoveredEl) bagDrag.hoveredEl.classList.remove("drag-over");
+  setBagTargetHighlights(bagDrag.payload, false);
+  bagDrag = null;
+}
+
+function activateBagDrag() {
+  if (!bagDrag || bagDrag.active) return;
+  bagDrag.active = true;
+  if (bagDrag.holdTimer) {
+    clearTimeout(bagDrag.holdTimer);
+    bagDrag.holdTimer = null;
+  }
+  const ghost = document.createElement("div");
+  ghost.className = "inv-drag-ghost";
+  if (bagDrag.payload.color) ghost.style.borderColor = bagDrag.payload.color;
+  const img = document.createElement("img");
+  img.src = bagDrag.payload.icon;
+  img.alt = "";
+  ghost.appendChild(img);
+  const pos = getBagDragGhostPos(bagDrag.lastX, bagDrag.lastY, bagDrag.pointerType);
+  ghost.style.left = `${pos.x}px`;
+  ghost.style.top = `${pos.y}px`;
+  document.body.appendChild(ghost);
+  bagDrag.ghostEl = ghost;
+  bagDrag.sourceEl?.classList.add("inv-drag-source");
+  setBagTargetHighlights(bagDrag.payload, true);
+}
+
+function ensureBagDragListeners() {
+  if (bagDragListenersWired) return;
+  bagDragListenersWired = true;
+  document.addEventListener("pointermove", (e) => {
+    if (!bagDrag || e.pointerId !== bagDrag.pointerId) return;
+    bagDrag.lastX = e.clientX;
+    bagDrag.lastY = e.clientY;
+    if (!bagDrag.active) {
+      if (Math.hypot(e.clientX - bagDrag.startX, e.clientY - bagDrag.startY) < 8) return;
+      activateBagDrag();
+    }
+    const pos = getBagDragGhostPos(e.clientX, e.clientY, bagDrag.pointerType);
+    if (bagDrag.ghostEl) {
+      bagDrag.ghostEl.style.left = `${pos.x}px`;
+      bagDrag.ghostEl.style.top = `${pos.y}px`;
+    }
+    const nextHover = findBagDropTarget(bagDrag.payload, e.clientX, e.clientY, pos.x, pos.y);
+    if (bagDrag.hoveredEl && bagDrag.hoveredEl !== nextHover) {
+      bagDrag.hoveredEl.classList.remove("drag-over");
+    }
+    if (nextHover) nextHover.classList.add("drag-over");
+    bagDrag.hoveredEl = nextHover;
+  });
+  const finishDrag = (e, cancelled) => {
+    if (!bagDrag || e.pointerId !== bagDrag.pointerId) return;
+    const wasActive = bagDrag.active;
+    const payload = bagDrag.payload;
+    const pos = getBagDragGhostPos(e.clientX, e.clientY, bagDrag.pointerType);
+    const targetEl = !cancelled && wasActive ? findBagDropTarget(payload, e.clientX, e.clientY, pos.x, pos.y) : null;
+    cleanupBagDrag();
+    if (wasActive) {
+      suppressBagClickUntil = performance.now() + 350;
+      if (targetEl) executeBagDrop(payload, targetEl);
+    }
+  };
+  document.addEventListener("pointerup", (e) => finishDrag(e, false));
+  document.addEventListener("pointercancel", (e) => finishDrag(e, true));
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape" && bagDrag) {
+      suppressBagClickUntil = performance.now() + 200;
+      cleanupBagDrag();
+    }
+  });
+}
+
+function attachBagDragSource(el, payload) {
+  ensureBagDragListeners();
+  el.addEventListener("pointerdown", (e) => {
+    if (bagDrag) return;
+    if (e.pointerType === "mouse" && e.button !== 0) return;
+    bagDrag = {
+      pointerId: e.pointerId,
+      pointerType: e.pointerType,
+      startX: e.clientX,
+      startY: e.clientY,
+      lastX: e.clientX,
+      lastY: e.clientY,
+      payload,
+      sourceEl: el,
+      active: false,
+      ghostEl: null,
+      hoveredEl: null,
+      holdTimer: setTimeout(() => {
+        if (bagDrag && bagDrag.pointerId === e.pointerId && !bagDrag.active) activateBagDrag();
+      }, 180),
+    };
+  });
+}
 
 function ensureInvToolbarWired() {
   if (invToolbarWired) return;
@@ -74,49 +337,6 @@ function ensureInvToolbarWired() {
   document.getElementById("bag-tab-relics")?.addEventListener("click", () => {
     bagInfoTab = "relics";
     updateUI();
-  });
-  const invGridEl = document.getElementById("inventory-grid");
-  invGridEl?.addEventListener("dragover", (e) => {
-    e.preventDefault();
-    invGridEl.classList.add("drag-over");
-  });
-  invGridEl?.addEventListener("dragleave", (e) => {
-    if (!invGridEl.contains(e.relatedTarget)) invGridEl.classList.remove("drag-over");
-  });
-  invGridEl?.addEventListener("drop", (e) => {
-    e.preventDefault();
-    invGridEl.classList.remove("drag-over");
-    const p = runtime.state?.player;
-    if (!p) return;
-    const raw = e.dataTransfer?.getData("text/plain");
-    if (!raw) return;
-    let payload = null;
-    try { payload = JSON.parse(raw); } catch { return; }
-    if (payload?.kind === "unequip" && payload.slot) {
-      const eqItem = p.equipment?.[payload.slot];
-      if (!eqItem) return;
-      if (p.inventory.length >= getMaxInventory(p)) {
-        sfx.hit();
-        addLog("Inventory is full! Free a slot before unequipping.", "info");
-        return;
-      }
-      p.equipment[payload.slot] = null;
-      p.inventory.push(eqItem);
-      sfx.step();
-      addLog(`Unequipped ${eqItem.name} to inventory.`, "info");
-      saveRun();
-      runtime.uiDirty = true;
-      updateUI();
-    } else if (payload?.kind === "shortcut" && typeof payload.fromSlot === "number") {
-      if (Array.isArray(p.shortcuts) && payload.fromSlot >= 0 && payload.fromSlot < p.shortcuts.length) {
-        p.shortcuts[payload.fromSlot] = null;
-        sfx.step();
-        addLog(`Cleared Shortcut ${payload.fromSlot + 1}.`, "info");
-        saveRun();
-        runtime.uiDirty = true;
-        updateUI();
-      }
-    }
   });
   document.getElementById("inv-batch-toggle")?.addEventListener("click", () => {
     trashMode = false;
@@ -444,55 +664,20 @@ export function renderShortcuts() {
         btn.innerHTML = `${badgeHtml}<span class="shortcut-empty-num">${idx + 1}</span>`;
       }
       if (containerId === "drawer-shortcuts") {
+        btn.dataset.shortcutIdx = String(idx);
         if (item) {
-          btn.draggable = true;
-          btn.addEventListener("dragstart", (e) => {
-            e.dataTransfer?.setData("text/plain", JSON.stringify({ kind: "shortcut", fromSlot: idx, itemId: item.id }));
+          attachBagDragSource(btn, {
+            kind: "shortcut",
+            fromSlot: idx,
+            itemId: item.id,
+            icon: item.icon,
+            name: item.name,
+            color: "#facc15",
           });
         }
-        btn.addEventListener("dragover", (e) => {
-          e.preventDefault();
-          btn.classList.add("drag-over");
-        });
-        btn.addEventListener("dragleave", () => {
-          btn.classList.remove("drag-over");
-        });
-        btn.addEventListener("drop", (e) => {
-          e.preventDefault();
-          btn.classList.remove("drag-over");
-          const raw = e.dataTransfer?.getData("text/plain");
-          if (!raw) return;
-          let payload = null;
-          try { payload = JSON.parse(raw); } catch { payload = { kind: "inv", itemId: raw }; }
-          const dropId = payload?.itemId;
-          if (!dropId) return;
-          const invItem = p.inventory.find((it) => it && it.id === dropId && (it.qty || 1) > 0);
-          if (!invItem || invItem.type !== "consumable") return;
-          if (payload.kind === "shortcut" && typeof payload.fromSlot === "number") {
-            const fromSlot = payload.fromSlot;
-            if (fromSlot === idx) return;
-            const targetPrev = p.shortcuts[idx] || null;
-            p.shortcuts[idx] = dropId;
-            p.shortcuts[fromSlot] = targetPrev;
-            addLog(`Moved ${invItem.name} to Shortcut ${idx + 1}.`, "info");
-          } else {
-            const prevSlot = p.shortcuts.findIndex((id, sIdx) => sIdx !== idx && id === dropId);
-            if (prevSlot >= 0) p.shortcuts[prevSlot] = null;
-            p.shortcuts[idx] = dropId;
-            addLog(
-              prevSlot >= 0
-                ? `Moved ${invItem.name} from Shortcut ${prevSlot + 1} to Shortcut ${idx + 1}.`
-                : `Assigned ${invItem.name} to Shortcut ${idx + 1}.`,
-              "info"
-            );
-          }
-          sfx.loot();
-          saveRun();
-          runtime.uiDirty = true;
-          updateUI();
-        });
       }
       btn.addEventListener("click", () => {
+        if (performance.now() < suppressBagClickUntil) return;
         if (containerId === "drawer-shortcuts") {
           if (item && uiHooks.openItemActionDialog) {
             const invIdx = p.inventory.indexOf(item);
@@ -729,33 +914,7 @@ export function updateUI() {
       const box = document.createElement("button");
       box.type = "button";
       box.className = `paperdoll-slot slot-${cell.slot}`;
-      box.addEventListener("dragover", (e) => {
-        e.preventDefault();
-        box.classList.add("drag-over");
-      });
-      box.addEventListener("dragleave", () => {
-        box.classList.remove("drag-over");
-      });
-      box.addEventListener("drop", (e) => {
-        e.preventDefault();
-        box.classList.remove("drag-over");
-        const raw = e.dataTransfer?.getData("text/plain");
-        if (!raw) return;
-        let payload = null;
-        try { payload = JSON.parse(raw); } catch { return; }
-        if (payload?.kind !== "equip" || typeof payload.invIndex !== "number") return;
-        const invItem = p.inventory[payload.invIndex];
-        if (!invItem || invItem.slot !== cell.slot) {
-          sfx.hit();
-          addLog(`That item belongs in the ${invItem?.slot || "other"} slot, not ${cell.label}.`, "info");
-          return;
-        }
-        if (uiHooks.useInventoryItem) {
-          uiHooks.useInventoryItem(payload.invIndex);
-          saveRun();
-          updateUI();
-        }
-      });
+      box.dataset.slot = cell.slot;
       if (item) {
         const rInfo = getRarityInfo(item);
         const lv = item.upgradeLv || 0;
@@ -765,11 +924,15 @@ export function updateUI() {
         box.innerHTML = `${forgeBadge}<img src="${item.icon}" class="pixel-icon" alt="${item.name}" /><span class="pd-label" style="color:${rInfo.color}">${cell.label}</span>`;
         const rEff = getItemRarityEffect(item, p.heroClass);
         box.title = `[${rInfo.label}] ${item.name} — ${item.desc}${rEff ? ` · ✦ ${rEff.label}` : ""}`;
-        box.draggable = true;
-        box.addEventListener("dragstart", (e) => {
-          e.dataTransfer?.setData("text/plain", JSON.stringify({ kind: "unequip", slot: cell.slot }));
+        attachBagDragSource(box, {
+          kind: "unequip",
+          slot: cell.slot,
+          icon: item.icon,
+          name: item.name,
+          color: rInfo.color,
         });
         box.addEventListener("click", () => {
+          if (performance.now() < suppressBagClickUntil) return;
           if (uiHooks.openEquippedActionDialog) uiHooks.openEquippedActionDialog(cell.slot);
         });
       } else {
@@ -928,27 +1091,27 @@ export function updateUI() {
           ? `Select ${item.name} for batch delete`
           : `[${rInfo.label}] ${item.name} — ${item.desc}${rEff ? ` · ✦ ${rEff.label}` : ""}${isUpgrade ? " [BETTER GEAR AVAILABLE!]" : ""}`;
       if (item.type === "consumable" && !trashMode && !batchSelectMode) {
-        btn.draggable = true;
-        btn.addEventListener("dragstart", (e) => {
-          e.dataTransfer?.setData("text/plain", JSON.stringify({ kind: "inv", itemId: item.id }));
-          document.querySelectorAll("#drawer-shortcuts .shortcut-slot").forEach((el) => el.classList.add("drag-target"));
-        });
-        btn.addEventListener("dragend", () => {
-          document.querySelectorAll("#drawer-shortcuts .shortcut-slot").forEach((el) => el.classList.remove("drag-target"));
+        attachBagDragSource(btn, {
+          kind: "inv",
+          itemId: item.id,
+          icon: item.icon,
+          name: item.name,
+          color: rInfo.color,
         });
       } else if (item.slot && !trashMode && !batchSelectMode) {
-        btn.draggable = true;
-        btn.addEventListener("dragstart", (e) => {
-          e.dataTransfer?.setData("text/plain", JSON.stringify({ kind: "equip", invIndex: i, slot: item.slot }));
-          document.querySelectorAll(`.paperdoll-slot.slot-${item.slot}`).forEach((el) => el.classList.add("drag-target"));
-        });
-        btn.addEventListener("dragend", () => {
-          document.querySelectorAll(".paperdoll-slot.drag-target").forEach((el) => el.classList.remove("drag-target"));
+        attachBagDragSource(btn, {
+          kind: "equip",
+          invIndex: i,
+          slot: item.slot,
+          icon: item.icon,
+          name: item.name,
+          color: rInfo.color,
         });
       }
       const forgeBadge = lv > 0 ? `<span class="forge-lv-badge forge-lv-${Math.min(6, lv)}">+${lv}</span>` : "";
       btn.innerHTML = `<span class="inv-rarity-dot" style="background:${rInfo.color}"></span>${forgeBadge}${isUpgrade ? `<span class="inv-upgrade-badge" title="Better than equipped">▲</span>` : ""}${isSelected ? `<span class="inv-batch-check">✓</span>` : ""}<img src="${item.icon}" alt="${item.name}" />${item.qty > 1 ? `<span class="inv-qty">${item.qty}</span>` : ""}`;
       btn.addEventListener("click", async () => {
+        if (performance.now() < suppressBagClickUntil) return;
         if (trashMode) {
           const qtyLabel = item.qty > 1 ? ` (x${item.qty})` : "";
           const choice = uiHooks.openConfirmDialog

@@ -1,6 +1,6 @@
 // Game data: classes, storyline acts, relics, items, spells, enemies, elites, and meta-upgrades
 
-export const GAME_VERSION = "v.1.3.2.6 Beta";
+export const GAME_VERSION = "v.1.3.2.7 Beta";
 
 export const HERO_PATCH_NOTES = [
   {
@@ -25,6 +25,15 @@ export const HERO_PATCH_NOTES = [
 ];
 
 export const PATCH_NOTES = [
+  {
+    version: "v.1.3.2.7 Beta",
+    title: "Mobile Touch Drag-to-Equip, Right-Click Protection & Lighter APK",
+    notes: [
+      "Smooth Mobile Drag & Drop: Rebuilt inventory, equipment, and shortcut dragging for touchscreens with a floating item preview, glowing drop targets, and forgiving edge snapping so holding and dragging to equip or assign shortcuts works reliably.",
+      "Browser Context Menu Guard: Disabled right-click and long-press image-save menus on the game canvas and UI.",
+      "Lighter Mobile Download: Converted background music tracks to OGG audio, cutting mobile app size in half.",
+    ],
+  },
   {
     version: "v.1.3.2.6 Beta",
     title: "Shop & Forge Bag Pages & HUD Alignment",

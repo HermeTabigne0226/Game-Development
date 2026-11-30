@@ -45,6 +45,10 @@ function setupControls() {
   const unlockAudio = () => bgm.unlock();
   window.addEventListener("pointerdown", unlockAudio, { passive: true });
   window.addEventListener("keydown", unlockAudio, { passive: true });
+  window.addEventListener("contextmenu", (e) => {
+    if (e.target?.closest?.("input, textarea, [contenteditable]")) return;
+    e.preventDefault();
+  });
 
   window.addEventListener("keydown", (e) => {
     if (e.key === "Escape") {

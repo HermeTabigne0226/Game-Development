@@ -326,10 +326,10 @@ class SoundEngine {
 export const sfx = new SoundEngine();
 
 const BGM_TRACKS = {
-  town: "assets/audio/new audio/snes_shattered_crown_menu.wav",
-  explore: "assets/audio/new audio/snes-no-enemy.wav",
-  battle: "assets/audio/new audio/snes_shattered_crown_combat.wav",
-  boss: "assets/audio/new audio/snes_shattered_crown_boss.wav",
+  town: "assets/audio/new audio/snes_shattered_crown_menu.ogg",
+  explore: "assets/audio/new audio/snes-no-enemy.ogg",
+  battle: "assets/audio/new audio/snes_shattered_crown_combat.ogg",
+  boss: "assets/audio/new audio/snes_shattered_crown_boss.ogg",
 };
 
 class MusicPlayer {

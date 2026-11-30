@@ -1,4 +1,4 @@
-const CACHE_NAME = "shattered-crown-v201";
+const CACHE_NAME = "shattered-crown-v202";
 
 const PRECACHE_URLS = [
   "./",
@@ -122,10 +122,10 @@ const PRECACHE_URLS = [
   "./assets/wand_icon.svg",
   "./assets/crossbow_icon.svg",
   "./assets/spellbook_icon.svg",
-  "./assets/audio/new audio/snes_shattered_crown_menu.wav",
-  "./assets/audio/new audio/snes_shattered_crown_no_enemy.wav",
-  "./assets/audio/new audio/snes_shattered_crown_combat.wav",
-  "./assets/audio/new audio/snes_shattered_crown_boss.wav",
+  "./assets/audio/new audio/snes_shattered_crown_menu.ogg",
+  "./assets/audio/new audio/snes-no-enemy.ogg",
+  "./assets/audio/new audio/snes_shattered_crown_combat.ogg",
+  "./assets/audio/new audio/snes_shattered_crown_boss.ogg",
   "./assets/generated/game_logo.png",
   "./assets/generated/skill_holy_smite.jpg",
   "./assets/generated/skill_skyfall_judgment.jpg",
