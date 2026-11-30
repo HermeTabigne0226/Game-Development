@@ -36,6 +36,7 @@ const ITEMS_TO_COPY = [
   "assets/generated/skill_glacial_blizzard.png",
   "assets/generated/vfx",
   "assets/generated/vfx_skills",
+  "assets/effects/lightning/thunderclap/lit/grid/sprite-sheet.png",
   "assets/generated/boss",
   "assets/generated/boss_act2",
   "assets/generated/enemies",

@@ -237,6 +237,7 @@ export async function loadAllAssets(onProgress = null) {
     ambient_crystal_glow: "assets/generated/vfx_skills/ambient_crystal_glow.png",
     ambient_rising_embers: "assets/generated/vfx_skills/ambient_rising_embers.png",
     ambient_dust_motes: "assets/generated/vfx_skills/ambient_dust_motes.png",
+    vfx_thunderclap: "assets/effects/lightning/thunderclap/lit/grid/sprite-sheet.png",
   };
 
   const list = Object.entries(manifest);

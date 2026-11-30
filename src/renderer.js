@@ -45,6 +45,7 @@ const VFX_SHEET_META = {
   vfx_fire_explosion: { fw: 64, fh: 64, cols: 4, frames: 16 },
   vfx_void_rift: { fw: 64, fh: 94, cols: 8, frames: 24 },
   vfx_storm_field: { fw: 124, fh: 129, cols: 8, frames: 24 },
+  vfx_thunderclap: { fw: 128, fh: 112, cols: 8, frames: 11 },
   vfx_gravity_well: { fw: 112, fh: 100, cols: 8, frames: 24 },
   vfx_thorn_shot: { fw: 64, fh: 28, cols: 8, frames: 8 },
   vfx_vine_snare: { fw: 56, fh: 56, cols: 8, frames: 19 },
@@ -870,28 +871,30 @@ export function renderFrame(ts) {
     ctx.restore();
   }
 
-  // Tempest Field lingering electric ground marks
+  // Tempest Field lingering electric ground marks (thunderclap VFX)
   if (s.electricMarks?.length) {
+    const tcSheet = assets.vfx_thunderclap;
+    const tcMeta = VFX_SHEET_META.vfx_thunderclap;
     for (const em of s.electricMarks) {
-      const alpha = Math.max(0, Math.min(1, em.life / (em.maxLife || 2.4)));
+      const maxL = em.maxLife || 2.4;
+      const alpha = Math.max(0, Math.min(1, em.life / maxL));
       const ex = em.x * TILE_SIZE;
       const ey = em.y * TILE_SIZE;
       const rPx = (em.radius || 0.45) * TILE_SIZE;
       ctx.save();
-      ctx.globalAlpha = alpha * 0.72;
-      ctx.strokeStyle = "#38bdf8";
-      ctx.lineWidth = 1.6;
-      ctx.beginPath();
-      ctx.arc(ex, ey, rPx, 0, Math.PI * 2);
-      ctx.stroke();
-      ctx.strokeStyle = "#e0f2fe";
-      ctx.lineWidth = 1.2;
-      for (let b = 0; b < 3; b++) {
-        const a = em.seed + b * 2.1 + Math.floor(ts / 90) * 0.45;
+      if (tcSheet && tcMeta) {
+        const age = Math.max(0, maxL - em.life);
+        const frameIdx = Math.floor((age * 14 + (em.seed || 0) * 3) % tcMeta.frames);
+        const dw = Math.max(52, rPx * 3.1);
+        const dh = dw * (tcMeta.fh / tcMeta.fw);
+        ctx.globalAlpha = Math.min(1, alpha * 1.15);
+        drawGridVfxFrame(ctx, tcSheet, tcMeta, frameIdx, ex - dw * 0.5, ey - dh * (72 / 112), dw, dh);
+      } else {
+        ctx.globalAlpha = alpha * 0.72;
+        ctx.strokeStyle = "#38bdf8";
+        ctx.lineWidth = 1.6;
         ctx.beginPath();
-        ctx.moveTo(ex, ey);
-        ctx.lineTo(ex + Math.cos(a) * rPx * 0.55 + Math.sin(a * 3) * 3, ey + Math.sin(a) * rPx * 0.55);
-        ctx.lineTo(ex + Math.cos(a + 0.25) * rPx * 1.1, ey + Math.sin(a + 0.25) * rPx * 1.1);
+        ctx.arc(ex, ey, rPx, 0, Math.PI * 2);
         ctx.stroke();
       }
       ctx.restore();

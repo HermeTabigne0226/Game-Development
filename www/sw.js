@@ -1,4 +1,4 @@
-const CACHE_NAME = "shattered-crown-v202";
+const CACHE_NAME = "shattered-crown-v203";
 
 const PRECACHE_URLS = [
   "./",
@@ -58,6 +58,7 @@ const PRECACHE_URLS = [
   "./assets/generated/vfx/melee_slash_gold.png",
   "./assets/generated/vfx/melee_slash_frame3.png",
   "./assets/generated/vfx/melee_slash_steel_cyan.png",
+  "./assets/effects/lightning/thunderclap/lit/grid/sprite-sheet.png",
   "./assets/generated/ranger/ranger_idle.png",
   "./assets/generated/ranger/ranger_walk.png",
   "./assets/generated/ranger/ranger_attack.png",
