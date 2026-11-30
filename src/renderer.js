@@ -109,6 +109,13 @@ const VFX_SHEET_META = {
   vfx_reaver_blood_loop: { fw: 128, fh: 128, cols: 5, frames: 5 },
   vfx_reaver_new_vfx1_start: { fw: 128, fh: 128, cols: 8, frames: 8 },
   vfx_reaver_new_vfx1_end: { fw: 128, fh: 128, cols: 6, frames: 6 },
+  vfx_reaver_hw_1: { fw: 128, fh: 128, cols: 5, frames: 7 },
+  vfx_reaver_hw_2: { fw: 256, fh: 128, cols: 6, frames: 27 },
+  vfx_reaver_hw_3: { fw: 256, fh: 128, cols: 4, frames: 8 },
+  vfx_reaver_hw_4: { fw: 256, fh: 128, cols: 5, frames: 5 },
+  vfx_reaver_hw_5: { fw: 256, fh: 128, cols: 5, frames: 5 },
+  vfx_reaver_hw_6: { fw: 256, fh: 128, cols: 4, frames: 9 },
+  vfx_reaver_hw_7: { fw: 128, fh: 128, cols: 6, frames: 6 },
 };
 
 const PROJ_SHEET_MAP = {
@@ -125,6 +132,8 @@ const PROJ_SHEET_MAP = {
   thorn_shot: { key: "vfx_poison_dart", dw: 46, dh: 19 },
   arrow_volley: { key: "vfx_arrow_flight", dw: 36, dh: 12 },
   piercing_shot: { key: "vfx_piercing_lance", dw: 54, dh: 21 },
+  blood_wave: { key: "vfx_reaver_slash_3", dw: 58, dh: 58 },
+  blood_wraith: { key: "vfx_reaver_hw_1", dw: 42, dh: 42 },
 };
 
 let cachedTorchGlow = null;

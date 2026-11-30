@@ -2154,7 +2154,8 @@ export function updateSimulation(dt) {
         const ringColor = iz.isBloodVortex ? "rgba(239, 68, 68, 0.78)" : "rgba(251, 146, 60, 0.72)";
         const burstColor = iz.isBloodVortex ? "#ef4444" : "#f97316";
         if (iz.isBloodVortex) {
-          spawnVfxAnim(iz.x, iz.y, "vfx_reaver_crimson_vortex", iz.radius * TILE_SIZE * 1.8, 0.48);
+          spawnVfxAnim(iz.x, iz.y, "vfx_reaver_blood_loop", iz.radius * TILE_SIZE * 1.5, 0.52, { alpha: 0.85 });
+          spawnVfxAnim(iz.x, iz.y, "vfx_reaver_hw_6", iz.radius * TILE_SIZE * 1.6, 0.52, { filter: "sepia(1) saturate(6) hue-rotate(-38deg) brightness(1.0) contrast(1.12)", alpha: 0.82 });
         }
         spawnRing(iz.x, iz.y, iz.radius * TILE_SIZE, ringColor, 0.3);
         for (const e of [...s.level.enemies]) {
@@ -2212,14 +2213,37 @@ export function updateSimulation(dt) {
     if (fw.tickTimer <= 0) {
       fw.tickTimer = fw.tickInterval;
       sfx.slash();
-      spawnVfxAnim(p.x, p.y, "vfx_reaver_feast_warlock", fw.radius * TILE_SIZE * 1.75, 0.42);
+      spawnVfxAnim(p.x, p.y, "vfx_reaver_hw_7", fw.radius * TILE_SIZE * 1.5, 0.45, { filter: "sepia(1) saturate(6) hue-rotate(-38deg) brightness(1.0) contrast(1.12)", alpha: 0.85 });
       spawnRing(p.x, p.y, fw.radius * TILE_SIZE, "rgba(244, 63, 94, 0.78)", 0.25);
       spawnBurst(p.x, p.y, "#ef4444", 10, 1.05);
+      // Launch 2 crimson blood-wraith projectiles toward nearby enemies (or outward)
+      const targets = s.level.enemies.filter((e) => Math.hypot(e.x - p.x, e.y - p.y) <= fw.radius + 3.0);
+      for (let b = 0; b < 2; b++) {
+        const tgt = targets[b % Math.max(1, targets.length)];
+        const ang = tgt ? Math.atan2(tgt.y - p.y, tgt.x - p.x) : Math.random() * Math.PI * 2;
+        const speed = 11.5;
+        s.projectiles.push({
+          x: p.x + Math.cos(ang) * 0.4,
+          y: p.y + Math.sin(ang) * 0.4,
+          vx: Math.cos(ang) * speed,
+          vy: Math.sin(ang) * speed,
+          radius: 0.34,
+          color: "#f43f5e",
+          dmg: fw.dmg,
+          isEnemy: false,
+          isArrow: true,
+          projKind: "blood_wraith",
+          isSkill: true,
+          life: 0.75,
+          label: fw.spell.name,
+        });
+      }
       if (s.isPvp) broadcastPvpAction({ kind: "ring", x: p.x, y: p.y, radPx: fw.radius * TILE_SIZE, color: "#f43f5e", dur: 0.25 });
       for (const e of [...s.level.enemies]) {
         if (Math.hypot(e.x - p.x, e.y - p.y) <= fw.radius + 0.35) {
-          damageEnemy(e, fw.dmg, false, fw.spell.name, 0, 0, { isSkill: true, isAoe: true });
+          damageEnemy(e, Math.round(fw.dmg * 0.65), false, fw.spell.name, 0, 0, { isSkill: true, isAoe: true });
           healPlayer(4, fw.spell.name);
+          p.mp = Math.min(getPlayerStats().maxMp, p.mp + 2);
         }
       }
     }

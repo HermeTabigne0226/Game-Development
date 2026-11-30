@@ -817,6 +817,35 @@ export function performMeleeAttack() {
     spawnRing(p.x, p.y, 38, "#ef4444", 0.25);
   }
 
+  if (isSanguineCleave) {
+    const waveDmg = Math.max(3, Math.round(stats.atk * 0.85));
+    const waveSpeed = 13.5;
+    const wx = p.x + Math.cos(angle) * 0.55;
+    const wy = p.y + Math.sin(angle) * 0.55;
+    s.projectiles.push({
+      x: wx,
+      y: wy,
+      vx: Math.cos(angle) * waveSpeed,
+      vy: Math.sin(angle) * waveSpeed,
+      radius: 0.45,
+      color: "#ef4444",
+      dmg: waveDmg,
+      isCrit: Math.random() * 100 < stats.crit,
+      isEnemy: false,
+      isArrow: true,
+      projKind: "blood_wave",
+      pierce: true,
+      hitIds: new Set(),
+      bleed: 2.0,
+      life: 0.42,
+      label: "Sanguine Wave",
+    });
+    spawnVfxAnim(wx, wy, "vfx_reaver_slash_3", 68, 0.3, { angle });
+    if (s.isPvp) {
+      broadcastPvpAction({ kind: "projectile", x: wx, y: wy, vx: Math.cos(angle) * waveSpeed, vy: Math.sin(angle) * waveSpeed, radius: 0.45, color: "#ef4444", isArrow: true, projKind: "blood_wave", pierce: true, life: 0.42 });
+    }
+  }
+
   for (const pr of s.level.props) {
     if (!pr.solid || !["crate", "barrel", "urn"].includes(pr.kind)) continue;
     const dx = pr.x + 0.5 - p.x;
@@ -2061,8 +2090,8 @@ export function castSpell(spellId) {
       spell,
     });
     spawnVfxAnim(tx, ty, "vfx_reaver_crimson_vortex", rad * TILE_SIZE * 1.9, 0.75);
+    spawnVfxAnim(tx, ty, "vfx_reaver_hw_2", rad * TILE_SIZE * 1.9, 1.35, { filter: "sepia(1) saturate(6) hue-rotate(-38deg) brightness(1.0) contrast(1.15)", alpha: 0.9 });
     spawnVfxAnim(tx, ty, "vfx_reaver_blood_loop", rad * TILE_SIZE * 1.5, 0.85, { loops: 2, alpha: 0.88 });
-    spawnVfxAnim(tx, ty, "vfx_dark_1", rad * TILE_SIZE * 1.35, 0.65, { filter: "sepia(1) saturate(6) hue-rotate(-38deg) brightness(0.95) contrast(1.15)", alpha: 0.88 });
     spawnRing(tx, ty, rad * TILE_SIZE, "#ef4444", 0.4);
     if (s.isPvp) {
       broadcastPvpAction({ kind: "vfx_anim", x: tx, y: ty, sheetKey: "vfx_reaver_crimson_vortex", sizePx: rad * TILE_SIZE * 1.9, duration: 0.75 });
@@ -2175,22 +2204,21 @@ export function castSpell(spellId) {
   }
 
   if (spell.type === "feast_of_the_warlock") {
-    const dur = spell.duration || 2.0;
-    const rad = spell.radii?.[rIdx] || 3.4;
+    const dur = spell.duration || 2.4;
+    const rad = spell.radii?.[rIdx] || 3.6;
     const dmg = Math.round(stats.atk * spell.mults[rIdx]) + (spell.flats?.[rIdx] || 0);
     sfx.playClip("assets/generated/reaver-sfx/sfx_ult_b_feast_of_the_warlock.wav", 0.72);
     p.hasteTimer = Math.max(p.hasteTimer || 0, dur);
     p.hasteBonus = Math.max(p.hasteBonus || 0.7, 1.15);
-    p.feastWarlock = { timer: dur, tickInterval: 0.4, tickTimer: 0, radius: rad, dmg, spell };
-    spawnVfxAnim(p.x, p.y, "vfx_reaver_feast_warlock", rad * TILE_SIZE * 1.8, 0.55);
-    spawnVfxAnim(p.x, p.y, "vfx_reaver_blood_vfx4", rad * TILE_SIZE * 1.5, 0.6, { alpha: 0.9 });
-    spawnVfxAnim(p.x, p.y, "vfx_dark_1", rad * TILE_SIZE * 1.25, 0.55, { filter: "sepia(1) saturate(6) hue-rotate(-38deg) brightness(0.98) contrast(1.12)", alpha: 0.85 });
+    p.feastWarlock = { timer: dur, tickInterval: 0.35, tickTimer: 0, radius: rad, dmg, spell };
+    spawnVfxAnim(p.x, p.y, "vfx_reaver_feast_warlock", rad * TILE_SIZE * 1.8, 0.6);
+    spawnVfxAnim(p.x, p.y, "vfx_reaver_hw_3", rad * TILE_SIZE * 1.7, 0.75, { filter: "sepia(1) saturate(6) hue-rotate(-38deg) brightness(1.0) contrast(1.15)", alpha: 0.92 });
     spawnRing(p.x, p.y, rad * TILE_SIZE, "#f43f5e", 0.4);
     if (s.isPvp) {
-      broadcastPvpAction({ kind: "vfx_anim", x: p.x, y: p.y, sheetKey: "vfx_reaver_feast_warlock", sizePx: rad * TILE_SIZE * 1.8, duration: 0.55 });
+      broadcastPvpAction({ kind: "vfx_anim", x: p.x, y: p.y, sheetKey: "vfx_reaver_feast_warlock", sizePx: rad * TILE_SIZE * 1.8, duration: 0.6 });
       broadcastPvpAction({ kind: "ring", x: p.x, y: p.y, radPx: rad * TILE_SIZE, color: "#f43f5e", dur: 0.4 });
     }
-    addLog(`${spell.name}: Unleashed a crimson soul feast!`, "story");
+    addLog(`${spell.name}: Unleashed a crimson blood-wraith swarm!`, "story");
   }
 }
 

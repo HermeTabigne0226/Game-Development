@@ -263,6 +263,13 @@ export async function loadAllAssets(onProgress = null) {
     vfx_reaver_blood_loop: "assets/reaver/VFX1/part2(loop)/sprite-sheet.png",
     vfx_reaver_new_vfx1_start: "assets/reaver/New folder/VFX1/part1(start)/sprite-sheet.png",
     vfx_reaver_new_vfx1_end: "assets/reaver/New folder/VFX1/part3(end)/sprite-sheet.png",
+    vfx_reaver_hw_1: "assets/reaver/New folder (2)/VFX 1/sprite-sheet.png",
+    vfx_reaver_hw_2: "assets/reaver/New folder (2)/VFX 2/sprite-sheet.png",
+    vfx_reaver_hw_3: "assets/reaver/New folder (2)/VFX 3/sprite-sheet.png",
+    vfx_reaver_hw_4: "assets/reaver/New folder (2)/VFX 4/sprite-sheet.png",
+    vfx_reaver_hw_5: "assets/reaver/New folder (2)/VFX 5/sprite-sheet.png",
+    vfx_reaver_hw_6: "assets/reaver/New folder (2)/VFX 6/sprite-sheet.png",
+    vfx_reaver_hw_7: "assets/reaver/New folder (2)/VFX 7/sprite-sheet.png",
   };
 
   const list = Object.entries(manifest);
