@@ -4260,6 +4260,63 @@ body.pvp-active .canvas-frame {
   }
 }
 
+@media (max-height: 540px), (max-width: 960px) and (pointer: coarse) {
+  #shop-dialog,
+  #forge-dialog {
+    max-height: 96dvh;
+  }
+  .shop-card {
+    max-height: 95dvh;
+    padding: 8px 10px;
+    gap: 5px;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+  .shop-card .dialog-head h2 {
+    font-size: 0.92rem;
+  }
+  .shop-status {
+    padding: 4px 8px;
+    font-size: 0.68rem;
+  }
+  .shop-split-grid {
+    gap: 8px;
+  }
+  .shop-pane {
+    padding: 6px;
+    gap: 5px;
+  }
+  .shop-pane-head {
+    padding-bottom: 3px;
+  }
+  .shop-pane-head h4 {
+    font-size: 0.68rem;
+  }
+  .shop-inv-grid {
+    gap: 4px;
+  }
+  .shop-slot {
+    aspect-ratio: auto;
+    min-height: 0;
+    height: clamp(32px, 8.6dvh, 46px);
+  }
+  .shop-slot img {
+    width: clamp(18px, 4.6dvh, 26px);
+    height: clamp(18px, 4.6dvh, 26px);
+  }
+  .shop-inspector {
+    padding: 5px 8px;
+    min-height: 44px;
+    gap: 6px;
+  }
+  .shop-inspector-info strong {
+    font-size: 0.72rem;
+  }
+  .shop-inspector-info span {
+    font-size: 0.64rem;
+  }
+}
+
 .shop-gold-pill {
   padding: 5px 10px;
   border-radius: 999px;
