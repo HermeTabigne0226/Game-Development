@@ -712,9 +712,9 @@ function setupControls() {
           }
         } else {
           if (statusEl) statusEl.textContent = `You already have the latest version (${installedVer})!`;
-          if (dlBtn && !isNative) {
+          if (dlBtn) {
             dlBtn.hidden = false;
-            dlBtn.textContent = "Download APK";
+            dlBtn.textContent = isNative ? "Redownload APK" : "Download APK";
           }
         }
       } catch {

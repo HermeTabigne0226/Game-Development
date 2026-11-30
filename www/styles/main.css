@@ -3910,6 +3910,50 @@ body.pvp-active .canvas-frame {
   max-width: min(820px, 95vw);
 }
 
+#update-dialog {
+  width: min(480px, 94vw);
+  max-width: min(480px, 94vw);
+}
+
+#update-dialog .update-header-brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+#update-dialog .update-header-logo {
+  width: 36px;
+  height: 36px;
+  border-radius: 8px;
+  border: 1.5px solid rgba(250, 204, 21, 0.55);
+  flex-shrink: 0;
+}
+
+#update-dialog .settings-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+#update-dialog .setting-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+#update-dialog .setting-row > div {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+#update-latest-badge {
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
 #settings-dialog .dialog-card {
   padding: 14px 18px;
   gap: 10px;
