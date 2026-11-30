@@ -1,4 +1,4 @@
-const CACHE_NAME = "shattered-crown-v207";
+const CACHE_NAME = "shattered-crown-v208";
 
 const PRECACHE_URLS = [
   "./",
@@ -59,6 +59,23 @@ const PRECACHE_URLS = [
   "./assets/generated/vfx/melee_slash_frame3.png",
   "./assets/generated/vfx/melee_slash_steel_cyan.png",
   "./assets/effects/lightning/thunderclap/lit/grid/sprite-sheet.png",
+  "./assets/effects/status/soaked/lit/grid/sprite-sheet.png",
+  "./assets/effects/status/bleeding/lit/grid/sprite-sheet.png",
+  "./assets/effects/impacts/blood-splat/lit/grid/sprite-sheet.png",
+  "./assets/effects/ui/buff-arrow/lit/grid/sprite-sheet.png",
+  "./assets/effects/melee/scythe-reap/lit/grid/sprite-sheet.png",
+  "./assets/effects/melee/spin-slash/lit/grid/sprite-sheet.png",
+  "./assets/effects/melee/whip-crack/lit/grid/sprite-sheet.png",
+  "./assets/effects/shadow/doom-mark/lit/grid/sprite-sheet.png",
+  "./assets/effects/shadow/shadow-tendrils/lit/grid/sprite-sheet.png",
+  "./assets/bloodmoon/Bloodmoon Grimoire FX Pack/Effects/Blood Magic/Sanguine Vortex/strips/Sanguine Vortex - combined strip.png",
+  "./assets/bloodmoon/Bloodmoon Grimoire FX Pack/Effects/Blood Magic/Sanguine Vortex/strips/Sanguine Vortex - ground strip.png",
+  "./assets/bloodmoon/Bloodmoon Grimoire FX Pack/Effects/Blood Magic/Sanguine Vortex/strips/Sanguine Vortex - behind strip.png",
+  "./assets/bloodmoon/Bloodmoon Grimoire FX Pack/Effects/Blood Magic/Sanguine Vortex/strips/Sanguine Vortex - front strip.png",
+  "./assets/bloodmoon/Bloodmoon Grimoire FX Pack/Effects/Blood Magic/Sanguine Vortex/strips/Sanguine Vortex - glow strip.png",
+  "./assets/bloodmoon/Bloodmoon Grimoire FX Pack/Effects/Vampire/Crimson Eclipse/strips/Crimson Eclipse - combined strip.png",
+  "./assets/bloodmoon/Bloodmoon Grimoire FX Pack/Effects/Blood Magic/Blood Ritual Circle/strips/Blood Ritual Circle - combined strip.png",
+  "./assets/bloodmoon/Bloodmoon Grimoire FX Pack/Effects/Vampire/Bat Swarm Burst/strips/Bat Swarm Burst - combined strip.png",
   "./assets/generated/ranger/ranger_idle.png",
   "./assets/generated/ranger/ranger_walk.png",
   "./assets/generated/ranger/ranger_attack.png",

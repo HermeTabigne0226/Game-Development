@@ -261,7 +261,8 @@ export function hasRelic(id, p = runtime.state?.player) {
 export function grantRandomRelic(p = runtime.state?.player) {
   if (!p) return null;
   if (!Array.isArray(p.relics)) p.relics = [];
-  const pool = Object.values(RELICS).filter((r) => !p.relics.includes(r.id));
+  const cls = p.heroClass === "paladin" ? "gilded" : (p.heroClass || "gilded");
+  const pool = Object.values(RELICS).filter((r) => !p.relics.includes(r.id) && (!r.classes || r.classes.includes(cls)));
   if (pool.length === 0) return null;
   const picked = pool[Math.floor(Math.random() * pool.length)];
   p.relics.push(picked.id);
@@ -316,8 +317,9 @@ export function getItemRarityEffect(item, heroClass = "gilded") {
     const dur = tier === 3 ? 3.5 : 3.0;
     const isMage = resolvedCls === "mage" || item.weaponType === "wand" || item.subType === "tome";
     const isRanger = resolvedCls === "ranger" || item.weaponType === "bow" || item.subType === "quiver";
+    const isReaver = resolvedCls === "reaver" || item.weaponType === "scythe" || item.subType === "chalice";
     const kind = isMage ? "burn" : "bleed";
-    const name = isMage ? "Arcane Burn" : isRanger ? "Serrated Bleed" : "Bleed";
+    const name = isMage ? "Arcane Burn" : isReaver ? "Sanguine Bleed" : isRanger ? "Serrated Bleed" : "Bleed";
     return {
       kind,
       chance,
@@ -409,6 +411,17 @@ export function getPlayerStats(p = runtime.state?.player) {
 
   if (hasRelic("greedy_idol", p)) {
     atk += Math.min(10, Math.floor((p.gold || 0) / 100));
+  }
+  if (hasRelic("windrunner_feather", p)) {
+    speedBonus += 0.35;
+    crit += 4;
+  }
+  if (hasRelic("crimson_chalice_relic", p)) {
+    bonusHp += 12;
+    crit += 3;
+  }
+  if (hasRelic("radiant_bulwark", p) && p.hp > (p.maxHp + bonusHp) * 0.5) {
+    dmgReducePct = Math.min(55, dmgReducePct + 6);
   }
 
   const critCap = runtime.state?.isPvp ? 75 : 55;
@@ -617,10 +630,10 @@ export function getRequiredClassForItem(item) {
   if (item.weaponType === "wand" || item.weaponType === "staff" || item.subType === "book") return "mage";
   if (item.subType === "chalice" || item.setId === "reaver" || item.setId === "bloodmoon" || item.setId === "warlock") return "reaver";
   if (item.subType === "shield") return "gilded";
-  if (item.weaponType === "melee") return ["gilded", "reaver"];
+  if (item.weaponType === "melee") return "gilded";
   if (item.weaponType === "bow" || item.subType === "arrows") return "ranger";
   if (item.setId === "astral" || item.setId === "sunfire") return "mage";
-  if (item.setId === "vanguard" || item.setId === "voidbreaker") return ["gilded", "reaver"];
+  if (item.setId === "vanguard" || item.setId === "voidbreaker") return "gilded";
   if (item.setId === "ranger") return "ranger";
   return null;
 }

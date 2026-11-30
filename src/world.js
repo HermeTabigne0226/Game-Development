@@ -1,5 +1,5 @@
 import { sfx } from "./audio.js";
-import { combatHooks, damageEnemy, getAimAngle, hurtPlayer, performMeleeAttack, stunPlayer, unlockCodex } from "./combat.js";
+import { combatHooks, damageEnemy, getAimAngle, healPlayer, hurtPlayer, performMeleeAttack, stunPlayer, unlockCodex } from "./combat.js";
 import { createScaledScroll, DEFAULT_LOADOUT, ELITE_AFFIXES, HERO_CLASSES, ITEMS, NPC_ENCOUNTERS, RELICS, SCROLL_IDS, SHRINE_ENCOUNTERS, SPELLS, rollEquipmentByFloor } from "./data.js";
 import { MAP_H, MAP_W, TILE, computeFOV, createScaledEnemy, generateFloor } from "./dungeon.js";
 import { checkBossSpotted, revealBossRoom, startBossMatch, updateBossPhase2Transition, updateEnemiesAndBosses } from "./enemyAI.js";
@@ -968,6 +968,9 @@ export function updateSimulation(dt) {
     }
   }
 
+  if (p.crimsonFlashTimer > 0) {
+    p.crimsonFlashTimer = Math.max(0, p.crimsonFlashTimer - dt);
+  }
   if (p.retributionTimer > 0) {
     p.retributionTimer = Math.max(0, p.retributionTimer - dt);
     p.retributionTick = (p.retributionTick || 0) - dt;
@@ -1036,8 +1039,9 @@ export function updateSimulation(dt) {
   }
 
   s.mpRegenTimer += dt;
-  if (s.mpRegenTimer >= 2.4) {
-    s.mpRegenTimer -= 2.4;
+  const mpRegenInterval = p.heroClass === "reaver" ? 7.2 : 2.4;
+  if (s.mpRegenTimer >= mpRegenInterval) {
+    s.mpRegenTimer -= mpRegenInterval;
     if (p.mp < stats.maxMp) {
       const regenAmt = 1 + (p.bonusMpRegen || 0) + (stats.itemMpRegen || 0);
       p.mp = Math.min(stats.maxMp, p.mp + regenAmt);
@@ -1061,15 +1065,37 @@ export function updateSimulation(dt) {
     p.ultCharge.timer -= dt;
     p.anim = "attack";
     p.animTimer = 0.2;
-    const chargeRad = p.ultCharge.spell?.radii?.[p.ultCharge.rankIdx] || 2.8;
-    for (const e of s.level.enemies) {
+    const isEclipse = Boolean(p.ultCharge.isEclipse);
+    const chargeRad = p.ultCharge.radius ?? p.ultCharge.spell?.radii?.[p.ultCharge.rankIdx] ?? 2.8;
+    for (const e of [...s.level.enemies]) {
       if (e.hp <= 0) continue;
       const dx = p.x - e.x;
       const dy = p.y - e.y;
       const d = Math.hypot(dx, dy);
-      if (d <= chargeRad + 0.8) {
-        e.chilled = Math.max(e.chilled || 0, 0.35);
-        if (!e.isPvpPlayer && d > 0.25) {
+      if (d <= chargeRad + (isEclipse ? 0.35 : 0.8)) {
+        e.chilled = Math.max(e.chilled || 0, isEclipse ? 0.55 : 0.35);
+        if (isEclipse) {
+          if (!p.ultCharge.movedMap) p.ultCharge.movedMap = new Map();
+          const prev = p.ultCharge.movedMap.get(e.id);
+          if (prev) {
+            const step = Math.hypot(e.x - prev.x, e.y - prev.y);
+            prev.x = e.x;
+            prev.y = e.y;
+            prev.acc += step;
+            if (prev.acc >= 0.35) {
+              prev.acc -= 0.35;
+              const moveDmg = Math.max(2, Math.round(stats.atk * 0.35));
+              damageEnemy(e, moveDmg, false, "Eclipse Rupture", 0, 0, { isSkill: true, isAoe: true });
+              if (e.hp > 0) {
+                e.bleedTimer = Math.max(e.bleedTimer || 0, 2.5);
+                e.bleedDmg = Math.max(e.bleedDmg || 0, Math.max(2, Math.round(stats.atk * 0.22)));
+              }
+              spawnBurst(e.x, e.y, "#f43f5e", 4, 0.7);
+            }
+          } else {
+            p.ultCharge.movedMap.set(e.id, { x: e.x, y: e.y, acc: 0 });
+          }
+        } else if (!e.isPvpPlayer && d > 0.25) {
           const pullSpd = e.isBoss ? 0.75 : 1.35;
           const ang = Math.atan2(dy, dx);
           moveWithSlide(e, Math.cos(ang) * pullSpd * dt, Math.sin(ang) * pullSpd * dt, 0.25);
@@ -1084,7 +1110,7 @@ export function updateSimulation(dt) {
         y: p.y * TILE_SIZE + Math.sin(ang) * rad - 10,
         vx: -Math.cos(ang) * 18,
         vy: -24 - Math.random() * 18,
-        color: Math.random() < 0.5 ? "#fde047" : "#f59e0b",
+        color: isEclipse ? (Math.random() < 0.5 ? "#f43f5e" : "#be123c") : (Math.random() < 0.5 ? "#fde047" : "#f59e0b"),
         size: 3,
         life: 0.28,
         maxLife: 0.28,
@@ -1093,6 +1119,40 @@ export function updateSimulation(dt) {
     if (p.ultCharge.timer <= 0) {
       const { rankIdx, spell } = p.ultCharge;
       p.ultCharge = null;
+      if (isEclipse) {
+        s.shake = 12;
+        s.hitstop = 0.05;
+        sfx.ultSlam();
+        const radius = spell.radii?.[rankIdx] || 3.6;
+        const dmg = Math.round(stats.atk * spell.mults[rankIdx]) + (spell.flats?.[rankIdx] || 0);
+        const stunDur = spell.stuns?.[rankIdx] || 1.4;
+        const radPx = radius * TILE_SIZE;
+        spawnRing(p.x, p.y, radPx, "#f43f5e", 0.45, { lineWidth: 2.4 });
+        spawnRing(p.x, p.y, radPx * 1.15, "#be123c", 0.5, { delay: 0.06, lineWidth: 1.8 });
+        spawnVfxAnim(p.x, p.y, "vfx_bat_swarm", radPx * 1.75, 0.65, { anchorX: 0.5, anchorY: 0.82, alpha: 0.95 });
+        spawnBurst(p.x, p.y, "#f43f5e", 24, 1.35);
+        if (s.isPvp) {
+          broadcastPvpAction({ kind: "vfx_anim", x: p.x, y: p.y, sheetKey: "vfx_bat_swarm", sizePx: radPx * 1.75, duration: 0.65, anchorX: 0.5, anchorY: 0.82 });
+          broadcastPvpAction({ kind: "ring", x: p.x, y: p.y, radPx, color: "#f43f5e", dur: 0.45 });
+        }
+        let totalDmgDealt = 0;
+        for (const e of [...s.level.enemies]) {
+          if (Math.hypot(e.x - p.x, e.y - p.y) <= radius + 0.35) {
+            e.stunTimer = Math.max(e.stunTimer || 0, stunDur);
+            e.windupTimer = 0;
+            const beforeHp = e.hp;
+            damageEnemy(e, dmg, true, spell.name, 0, 0, { isSkill: true, isAoe: true, stunDur, canInterrupt: true });
+            totalDmgDealt += Math.max(0, beforeHp - Math.max(0, e.hp));
+            if (e.hp > 0) {
+              e.bleedTimer = Math.max(e.bleedTimer || 0, 3.0);
+              e.bleedDmg = Math.max(e.bleedDmg || 0, Math.max(3, Math.round(stats.atk * 0.25)));
+            }
+          }
+        }
+        if (totalDmgDealt > 0) {
+          healPlayer(Math.max(1, Math.round(totalDmgDealt * 0.25)), spell.name);
+        }
+      } else {
       s.shake = 14;
       s.hitstop = 0.055;
       sfx.ultSlam();
@@ -1123,6 +1183,7 @@ export function updateSimulation(dt) {
           damageEnemy(e, finalDmg, isSweetSpot, spell.name, nx * 4.5, ny * 4.5, { isSkill: true, isAoe: true, canInterrupt: true, stunDur });
           addFloat(e.x, e.y - 0.45, isSweetSpot ? "CENTER SMASH!" : "STUNNED!", "#fde047");
         }
+      }
       }
     }
   } else if (p.radiantCharge) {
@@ -1815,6 +1876,26 @@ export function updateSimulation(dt) {
       else if (pr.projKind === "holy_lance" || pr.projKind === "sun_orb") spawnVfxAnim(pr.x, pr.y, "vfx_holy_impact", 68, 0.36);
       else if (pr.projKind === "water_bolt") spawnVfxAnim(pr.x, pr.y, "vfx_water_impact", 64, 0.34);
       else if (pr.projKind === "thorn_shot") spawnVfxAnim(pr.x, pr.y, "vfx_thorn_impact", 60, 0.32);
+      else if (pr.projKind === "blood_wave") {
+        const bx = blocked ? pr.x - pr.vx * dt * 0.6 : pr.x;
+        const by = blocked ? pr.y - pr.vy * dt * 0.6 : pr.y;
+        spawnVfxAnim(bx, by, "vfx_blood_splat", 72, 0.36, { flipX: pr.vx < 0, alpha: 0.95 });
+        spawnRing(bx, by, 1.35 * TILE_SIZE, "#ef4444", 0.28);
+        spawnBurst(bx, by, "#ef4444", 10, 1.1);
+        const bleedDur = pr.bleed || 2.0;
+        const bleedTickDmg = Math.max(2, Math.round(pr.dmg * 0.2));
+        const splashDmg = Math.max(2, Math.round(pr.dmg * 0.45));
+        for (const oe of [...(s.level?.enemies || [])]) {
+          if (oe.hp <= 0 || pr.hitIds?.has(oe.id)) continue;
+          if (Math.hypot(oe.x - bx, oe.y - by) <= 1.35) {
+            damageEnemy(oe, splashDmg, false, "Blood Splash", { isAoE: true });
+            if (oe.hp > 0) {
+              oe.bleedTimer = Math.max(oe.bleedTimer || 0, bleedDur);
+              oe.bleedDmg = Math.max(oe.bleedDmg || 0, bleedTickDmg);
+            }
+          }
+        }
+      }
       else spawnBurst(pr.x, pr.y, pr.color, 6, 0.7);
       s.projectiles.splice(i, 1);
       continue;
@@ -1880,6 +1961,40 @@ export function updateSimulation(dt) {
             e.poisonTick = e.poisonTick ?? 0.65;
           } else if (pr.projKind === "piercing_shot") {
             spawnVfxAnim(e.x, e.y, "vfx_holy_impact", 62, 0.34);
+          } else if (pr.projKind === "piercing_lance") {
+            spawnVfxAnim(e.x, e.y, "vfx_reaver_blood_vfx1", 58, 0.34, { alpha: 0.9 });
+            if (pr.bleed && e.hp > 0) {
+              e.bleedTimer = Math.max(e.bleedTimer || 0, pr.bleed);
+              e.bleedDmg = Math.max(e.bleedDmg || 0, Math.max(2, Math.round(pr.dmg * 0.22)));
+            }
+            if (pr.mpOnHit && !s.isPvp) {
+              p.mp = Math.min(stats.maxMp, p.mp + pr.mpOnHit);
+              addFloat(p.x, p.y - 0.55, `+${pr.mpOnHit} MP`, "#38bdf8");
+            }
+          } else if (pr.projKind === "blood_wave") {
+            spawnVfxAnim(e.x, e.y, "vfx_blood_splat", 72, 0.36, { flipX: pr.vx < 0, alpha: 0.95 });
+            spawnRing(e.x, e.y, 1.35 * TILE_SIZE, "#ef4444", 0.28);
+            spawnBurst(e.x, e.y, "#ef4444", 10, 1.1);
+            const bleedDur = pr.bleed || 2.0;
+            const bleedTickDmg = Math.max(2, Math.round(pr.dmg * 0.2));
+            if (e.hp > 0) {
+              e.bleedTimer = Math.max(e.bleedTimer || 0, bleedDur);
+              e.bleedDmg = Math.max(e.bleedDmg || 0, bleedTickDmg);
+            }
+            const splashDmg = Math.max(2, Math.round(pr.dmg * 0.45));
+            for (const oe of [...(s.level?.enemies || [])]) {
+              if (oe === e || oe.hp <= 0) continue;
+              if (Math.hypot(oe.x - e.x, oe.y - e.y) <= 1.35) {
+                damageEnemy(oe, splashDmg, false, "Blood Splash", { isAoE: true });
+                if (oe.hp > 0) {
+                  oe.bleedTimer = Math.max(oe.bleedTimer || 0, bleedDur);
+                  oe.bleedDmg = Math.max(oe.bleedDmg || 0, bleedTickDmg);
+                }
+              }
+            }
+          } else if (pr.projKind === "blood_wraith") {
+            spawnVfxAnim(e.x, e.y, "vfx_reaver_blood_vfx1", 56, 0.32, { alpha: 0.88 });
+            healPlayer(4, pr.label || "Feast of the Warlock");
           } else if (pr.isArrow && pr.isSkill) {
             spawnVfxAnim(e.x, e.y, "vfx_arrow_impact", 44, 0.32, { angle: Math.atan2(pr.vy, pr.vx), anchorX: 0.78, anchorY: 0.53 });
           }
@@ -2153,22 +2268,22 @@ export function updateSimulation(dt) {
         iz.tickTimer = iz.tickInterval;
         const ringColor = iz.isBloodVortex ? "rgba(239, 68, 68, 0.78)" : "rgba(251, 146, 60, 0.72)";
         const burstColor = iz.isBloodVortex ? "#ef4444" : "#f97316";
-        if (iz.isBloodVortex) {
-          spawnVfxAnim(iz.x, iz.y, "vfx_reaver_blood_loop", iz.radius * TILE_SIZE * 1.5, 0.52, { alpha: 0.85 });
-          spawnVfxAnim(iz.x, iz.y, "vfx_reaver_hw_6", iz.radius * TILE_SIZE * 1.6, 0.52, { filter: "sepia(1) saturate(6) hue-rotate(-38deg) brightness(1.0) contrast(1.12)", alpha: 0.82 });
-        }
         spawnRing(iz.x, iz.y, iz.radius * TILE_SIZE, ringColor, 0.3);
         for (const e of [...s.level.enemies]) {
           if (Math.hypot(e.x - iz.x, e.y - iz.y) <= iz.radius + 0.35) {
-            e.chilled = Math.max(e.chilled || 0, 0.6);
+            e.chilled = Math.max(e.chilled || 0, iz.isBloodVortex ? 0.9 : 0.6);
             if (iz.isBloodVortex && !e.isPvpPlayer && !e.isBoss) {
               const dx = iz.x - e.x;
               const dy = iz.y - e.y;
               const d = Math.hypot(dx, dy) || 1;
               if (d > 0.3) moveWithSlide(e, (dx / d) * 0.32, (dy / d) * 0.32, e.radius || 0.35);
             }
-            damageEnemy(e, iz.tickDmg, false, iz.spell.name, 0, 0, { isSkill: true, isAoe: true, chillDur: 0.6 });
+            damageEnemy(e, iz.tickDmg, false, iz.spell.name, 0, 0, { isSkill: true, isAoe: true, chillDur: iz.isBloodVortex ? 0.9 : 0.6 });
             if (iz.isBloodVortex) {
+              if (e.hp > 0) {
+                e.bleedTimer = Math.max(e.bleedTimer || 0, 2.5);
+                e.bleedDmg = Math.max(e.bleedDmg || 0, Math.max(2, Math.round(iz.tickDmg * 0.5)));
+              }
               healPlayer(2, iz.spell.name);
             } else if (e.hp > 0) {
               e.infernoBurnTimer = Math.max(e.infernoBurnTimer || 0, 2.5);

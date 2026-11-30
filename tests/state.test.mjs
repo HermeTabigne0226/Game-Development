@@ -151,8 +151,12 @@ describe("state.js — Equipment, Set Bonuses & Player Stats", () => {
     assert.equal(isItemAllowedForClass(bow, "reaver"), false);
 
     const sword = { slot: "weapon", weaponType: "melee" };
-    assert.equal(isItemAllowedForClass(sword, "reaver"), true);
+    assert.equal(isItemAllowedForClass(sword, "reaver"), false);
     assert.equal(isItemAllowedForClass(sword, "gilded"), true);
+
+    const scythe = { slot: "weapon", weaponType: "melee", heroClass: "reaver", setId: "reaver" };
+    assert.equal(isItemAllowedForClass(scythe, "reaver"), true);
+    assert.equal(isItemAllowedForClass(scythe, "gilded"), false);
 
     const shield = { slot: "subweapon", subType: "shield" };
     assert.equal(isItemAllowedForClass(shield, "gilded"), true);

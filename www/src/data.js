@@ -1,8 +1,21 @@
 // Game data: classes, storyline acts, relics, items, spells, enemies, elites, and meta-upgrades
 
-export const GAME_VERSION = "v.1.4.0.1 Beta";
+export const GAME_VERSION = "v.1.4.1 Beta";
 
 export const HERO_PATCH_NOTES = [
+  {
+    version: "v.1.4.1 Beta",
+    title: "Crimson Reaver Overhaul, Bloodmoon VFX & Class-Based Relics",
+    notes: [
+      "Crimson Reaver Resource Rework: Lowered starting MP (15 base MP), removed level-up MP growth (+0 MP/lv), and slowed MP regen (7.2s) so Reaver relies on HP via Blood Magic.",
+      "Sanguine Thirst (3rd Hit): Unleashes a non-piercing Sanguine Wave that bursts on first impact (enemy, object, or wall) into a directional Blood Splash AoE with Bleed.",
+      "Crimson Vortex: Reworked into a crimson vortex pillar with dripping blood overlay, dealing slow + sustained DPS + Bleed DoT (no instant impact burst).",
+      "Hematic Shroud & Pact of the Chalice: Added layered Bloodmoon 3D blood-spiral aura (Hematic Shroud), rising crimson buff chevrons (Pact of the Chalice), full crimson cast flash, and pulsing neon crimson silhouette outline.",
+      "Crimson Eclipse (ULT): Now costs 25% current HP (0 MP) and channels a 2.5s Blood Moon ritual circle with swirling bats that slows foes and inflicts movement rupture damage + Bleed before detonating and healing 25% of damage dealt.",
+      "Sanguine Chains & Feast of the Warlock: Upgraded with crimson whip-lash & shadow-tendril VFX, Doom Mark skulls, and scythe/spin melee slashes.",
+      "Class-Based Relics & Rarity Effects: Added Sanguine Bleed rarity effect for Reaver weapons/chalices, converted Royal Golden Chalice into an equippable Legendary Reaver chalice, filtered all relic rolls by hero class, and added 6 class relics (Blood Pact Sigil, Hemorrhage Crest, Crimson Chalice, Radiant Bulwark, Arcane Prism, Windrunner Feather) plus chain lightning VFX & floating text on relic procs.",
+    ],
+  },
   {
     version: "v.1.4.0 Beta",
     title: "New 4th Hero Class: Crimson Reaver (Blood Warlock)",
@@ -62,6 +75,16 @@ export const HERO_PATCH_NOTES = [
 ];
 
 export const PATCH_NOTES = [
+  {
+    version: "v.1.4.1 Beta",
+    title: "Crimson Reaver VFX Overhaul, Class Relics, Charge Bar & EXP Balance",
+    notes: [
+      "Crimson Reaver Bloodmoon VFX & Kit Polish: Layered 3D Blood Spiral for Hematic Shroud, 2.5s charging Blood Moon Eclipse ritual (25% current HP cost, movement rupture + Bleed, heals 25% of damage dealt), crimson-flashing cast & neon silhouette glow, directional Blood Splash on 3rd-hit Sanguine Wave, and HP-focused Blood Magic MP tuning.",
+      "Screen-Space Skill Charging Bar: Added a centered glowing charge progress indicator above the HUD for all charging skills (Crimson Eclipse, Skyfall Judgment, Radiant Cleave, Valiant Charge).",
+      "Class-Based Relics & Relic VFX: Relics now roll per hero class with 6 new balanced class relics, animated chain lightning bolts for Stormcaller Sigil, and floating proc text across active relics.",
+      "EXP Curve & Loot Polish: Smooth curved EXP scaling from lower to higher floors, Sanguine Bleed rarity bonus for Reaver gear, and Royal Golden Chalice converted into a balanced Legendary Reaver off-hand chalice.",
+    ],
+  },
   {
     version: "v.1.4.0.1 Beta",
     title: "UI Patches — Mobile PvP Lobby, 3D Hero Picker & Saved Presets",
@@ -767,15 +790,15 @@ export const HERO_CLASSES = {
     name: "Crimson Reaver",
     role: "Blood Warlock",
     passiveName: "Sanguine Thirst",
-    passiveDesc: "Every 3rd melee strike cleaves in a crimson arc (+25% DMG) and leeches 6% max HP (4% in PvP).",
-    growthDesc: "Level-Up: +1 ATK (+1 every 3rd lv), +1 DEF (2/3 lvs), +9 HP, +4 MP.",
+    passiveDesc: "Every 3rd melee strike unleashes a Sanguine Wave that bursts on impact into a Blood Splash AoE with Bleed, leeching 6% max HP (4% in PvP). Blood Magic: spends HP if out of MP.",
+    growthDesc: "Level-Up: +14 HP, +1 ATK (2/3 lvs), +1 DEF (2/3 lvs), +0 MP, +0% CRIT.",
     dashName: "Bloodstep",
     dashDesc: "Phase-dash in crimson mist, slashing foes in your path (90% ATK) and healing 3 HP per hit.",
-    bonusHp: 6,
-    bonusMp: 4,
-    bonusAtk: 2,
+    bonusHp: 16,
+    bonusMp: -25,
+    bonusAtk: 1,
     bonusDef: 1,
-    bonusCrit: 3,
+    bonusCrit: 0,
     bonusSpeed: 0.25,
     startWeapon: "reaver_scythe",
     startSubweapon: "reaver_chalice_common",
@@ -1510,7 +1533,8 @@ export const SPELLS = [
     isUltimate: true,
     maxRank: 3,
     reqLevels: [5, 10, 15],
-    mpCost: 13,
+    mpCost: 0,
+    hpCostPct: 0.25,
     cooldowns: [15.0, 13.0, 11.0],
     mults: [2.25, 2.8, 3.4],
     flats: [12, 20, 28],
@@ -1519,7 +1543,7 @@ export const SPELLS = [
     range: 4.2,
     type: "crimson_eclipse",
     icon: "assets/generated/reaver/reaver-skill-icons/128x128/reaver_ult_a_crimson_eclipse.png",
-    desc: "ULTIMATE [Reaver] (Lv 5, 10, 15): Channel a 0.95s Crimson Eclipse, then detonate a massive blood nova (225%–340% ATK + stun) and heal 15% max HP.",
+    desc: "ULTIMATE [Reaver] (Lv 5, 10, 15): Sacrifice 25% current HP to channel a 2.5s Blood Moon circle that slows foes and inflicts movement rupture damage + Bleed, then detonates (225%–340% ATK + stun + Bleed) and heals 25% of damage dealt.",
     color: "#ef4444",
   },
   {
@@ -1570,31 +1594,78 @@ export const RELICS = {
     id: "mana_siphon",
     name: "Astral Siphon",
     color: "#60a5fa",
+    classes: ["gilded", "mage", "ranger"],
     desc: "Slaying any enemy restores 3 MP.",
   },
   twin_fletch: {
     id: "twin_fletch",
     name: "Twin-Fletch Charm",
     color: "#4ade80",
+    classes: ["ranger"],
     desc: "Ranged attacks have a 35% chance to fire an extra angled bolt (55% ATK).",
   },
   vampiric_fang: {
     id: "vampiric_fang",
     name: "Crimson Fang",
     color: "#f87171",
+    classes: ["gilded", "ranger", "reaver"],
     desc: "Critical hits restore 2 HP.",
   },
   aegis_heart: {
     id: "aegis_heart",
     name: "Heart of Bastion",
     color: "#facc15",
+    classes: ["gilded", "reaver"],
     desc: "Taking a hit below 40% HP grants +8 DEF & brief ward (14s CD).",
   },
   frost_core: {
     id: "frost_core",
     name: "Permafrost Core",
     color: "#7dd3fc",
+    classes: ["mage", "ranger"],
     desc: "Chilled or frozen enemies take +20% bonus damage from all hits.",
+  },
+  blood_pact_sigil: {
+    id: "blood_pact_sigil",
+    name: "Blood Pact Sigil",
+    color: "#fb7185",
+    classes: ["reaver"],
+    desc: "Slaying any enemy restores 3 HP.",
+  },
+  hemorrhage_crest: {
+    id: "hemorrhage_crest",
+    name: "Hemorrhage Crest",
+    color: "#be123c",
+    classes: ["reaver"],
+    desc: "Bleeding enemies take +18% bonus damage from your hits.",
+  },
+  radiant_bulwark: {
+    id: "radiant_bulwark",
+    name: "Radiant Bulwark",
+    color: "#fbbf24",
+    classes: ["gilded"],
+    desc: "+6% Damage Reduction while above 50% HP.",
+  },
+  arcane_prism: {
+    id: "arcane_prism",
+    name: "Arcane Prism",
+    color: "#c084fc",
+    classes: ["mage"],
+    desc: "Skill hits have a 25% chance to restore 1 MP.",
+  },
+  windrunner_feather: {
+    id: "windrunner_feather",
+    name: "Windrunner Feather",
+    color: "#86efac",
+    classes: ["ranger"],
+    desc: "+0.35 Move Speed and +4% Crit Chance.",
+  },
+  crimson_chalice_relic: {
+    id: "crimson_chalice_relic",
+    name: "Crimson Chalice",
+    color: "#f43f5e",
+    classes: ["reaver"],
+    desc: "+12 Max HP and +3% Crit Chance.",
   },
   greedy_idol: {
     id: "greedy_idol",
@@ -2897,12 +2968,18 @@ export const ITEMS = {
   golden_chalice: {
     id: "golden_chalice",
     name: "Royal Golden Chalice",
-    type: "consumable",
+    type: "subweapon",
+    slot: "subweapon",
     rarity: "legendary",
+    subType: "chalice",
+    heroClass: "reaver",
     icon: "assets/16x16 RPG Item Pack/Item__71.png",
-    grantGold: 85,
+    def: 9,
+    maxHp: 42,
+    atk: 8,
+    crit: 5,
     price: 85,
-    desc: "Converts into +85 Gold on pickup.",
+    desc: "Gilded blood vessel for Crimson Reavers. +9 DEF, +42 Max HP, +8 ATK, +5% CRIT.",
   },
 };
 

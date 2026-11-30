@@ -166,13 +166,13 @@ export function grantXP(amount) {
     p.xp -= p.xpNext;
     p.level += 1;
     p.skillPoints = (p.skillPoints || 0) + 1;
-    p.xpNext = 20 + (p.level - 1) * 10;
+    p.xpNext = Math.round(20 + (p.level - 1) * 12 + Math.pow(Math.max(0, p.level - 1), 1.6) * 2);
     const isMage = p.heroClass === "mage";
     const isRanger = p.heroClass === "ranger";
     const isReaver = p.heroClass === "reaver";
-    const hpGain = isMage ? 7 : isRanger ? 8 : isReaver ? 9 : 10;
-    const mpGain = isMage ? 6 : (isRanger || isReaver) ? 4 : 3;
-    const atkGain = isMage ? (p.level % 4 === 0 ? 2 : 1) : (p.level % 3 === 0 ? 2 : 1);
+    const hpGain = isMage ? 7 : isRanger ? 8 : isReaver ? 14 : 10;
+    const mpGain = isMage ? 6 : isRanger ? 4 : isReaver ? 0 : 3;
+    const atkGain = isMage ? (p.level % 4 === 0 ? 2 : 1) : isReaver ? (p.level % 3 === 0 ? 0 : 1) : (p.level % 3 === 0 ? 2 : 1);
     const defGain = isMage ? (p.level % 2 === 0 ? 1 : 0) : (isRanger || isReaver) ? (p.level % 3 === 0 ? 0 : 1) : (p.level % 2 === 0 ? 2 : 1);
     const critGain = isRanger && p.level % 3 === 0 ? 1 : 0;
     p.maxHp += hpGain;
@@ -244,9 +244,18 @@ export function healPlayer(amount, sourceLabel = null) {
   const before = p.hp;
   p.hp = Math.min(stats.maxHp, p.hp + finalHeal);
   const gained = Math.max(0, Math.round(p.hp - before));
-  if (sourceLabel) {
-    addFloat(p.x, p.y - 0.35, `+${finalHeal} HP`, "#4ade80");
-    addLog(`${sourceLabel} (+${finalHeal} HP).`, "heal");
+  if (gained > 0) {
+    addFloat(p.x, p.y - 0.35, `+${gained} HP`, "#4ade80");
+    if (sourceLabel) addLog(`${sourceLabel} (+${gained} HP).`, "heal");
+    const now = performance.now();
+    if (!p._lastHealAuraAt || now - p._lastHealAuraAt >= 150) {
+      p._lastHealAuraAt = now;
+      spawnRing(p.x, p.y, 34, "#ef4444", 0.36);
+      spawnBurst(p.x, p.y, "#ef4444", 6, 0.85);
+      if (s.isPvp) {
+        broadcastPvpAction({ kind: "ring", x: p.x, y: p.y, radPx: 34, color: "#ef4444", dur: 0.36 });
+      }
+    }
   }
   runtime.uiDirty = true;
   return gained;
@@ -306,6 +315,14 @@ export function damageEnemy(enemy, rawDmg, isCrit = false, sourceLabel = "strike
   let modDmg = rawDmg * shieldMult;
   if (hasRelic("frost_core", p) && ((enemy.chilled || 0) > 0 || (enemy.frozenTimer || 0) > 0)) {
     modDmg *= 1.2;
+  }
+  if (hasRelic("hemorrhage_crest", p) && (enemy.bleedTimer || 0) > 0) {
+    modDmg *= 1.18;
+  }
+  if (options.isSkill && hasRelic("arcane_prism", p) && Math.random() < 0.25) {
+    const beforeMp = p.mp || 0;
+    p.mp = Math.min(stats.maxMp, beforeMp + 1);
+    if (p.mp > beforeMp) addFloat(p.x, p.y - 0.55, "+1 MP · PRISM", "#c084fc");
   }
   if (stats.setPassives.has("voidbreaker_slayer") && (enemy.isBoss || enemy.isElite)) {
     modDmg *= 1.2;
@@ -389,6 +406,9 @@ export function damageEnemy(enemy, rawDmg, isCrit = false, sourceLabel = "strike
   addFloat(enemy.x, enemy.y, `${dmg}${isCrit ? "!" : ""}`, isCrit ? "#fde047" : "#f87171");
   spawnBurst(enemy.x, enemy.y, isCrit ? "#fde047" : "#ef4444", isCrit ? 12 : 8);
   addLog(`Your ${sourceLabel} hits ${enemy.name} for ${dmg} damage${isCrit ? " (CRIT!)" : ""}.`, "combat");
+  if ((p.chaliceLifestealTimer || 0) > 0 && !options.isReflect) {
+    healPlayer(3, "Pact of the Chalice");
+  }
 
   if (!options.noOnHit) {
     // Sunfire 4pc burn
@@ -430,24 +450,38 @@ export function damageEnemy(enemy, rawDmg, isCrit = false, sourceLabel = "strike
 
     // Crimson Fang Relic: Crits heal 2 HP
     if (isCrit && hasRelic("vampiric_fang", p)) {
-      healPlayer(2);
+      healPlayer(2, "Crimson Fang");
     }
 
-    // Stormcaller Sigil Relic: Every 4th hit arcs lightning to up to 2 nearby enemies
+    // Stormcaller Sigil Relic: Every 4th hit arcs lightning to up to 2 nearby enemies (or strikes target in 1v1)
     if (hasRelic("storm_sigil", p)) {
       p.hitCounter = (p.hitCounter || 0) + 1;
       if (p.hitCounter >= 4) {
         p.hitCounter = 0;
-        const chainTargets = s.level.enemies
-          .filter((other) => other.uid !== enemy.uid && other.hp > 0 && Math.hypot(other.x - enemy.x, other.y - enemy.y) <= 3.6)
+        const nearby = s.level.enemies
+          .filter((other) => other.uid !== enemy.uid && other.hp > 0 && Math.hypot(other.x - enemy.x, other.y - enemy.y) <= 4.2)
+          .sort((a, b) => Math.hypot(a.x - enemy.x, a.y - enemy.y) - Math.hypot(b.x - enemy.x, b.y - enemy.y))
           .slice(0, 2);
+        const chainTargets = nearby.length > 0 ? nearby : (enemy.hp > 0 ? [enemy] : []);
         if (chainTargets.length > 0) {
           sfx.smite();
           const arcDmg = Math.max(2, Math.round(stats.atk * 0.65));
+          let curX = nearby.length > 0 ? enemy.x : p.x;
+          let curY = nearby.length > 0 ? enemy.y : p.y;
           for (const ct of chainTargets) {
+            const segDist = Math.hypot(ct.x - curX, ct.y - curY);
+            const segPx = Math.max(48, segDist * TILE_SIZE);
+            const segAngle = Math.atan2(ct.y - curY, ct.x - curX);
+            spawnVfxAnim(curX, curY, "vfx_chain_lightning", segPx, 0.38, { angle: segAngle, anchorX: 0, anchorY: 0.5 });
+            spawnVfxAnim(ct.x, ct.y, "vfx_lightning_impact", 56, 0.32);
             spawnRing(ct.x, ct.y, 26, "#38bdf8", 0.25);
-            addFloat(ct.x, ct.y - 0.4, "LIGHTNING!", "#38bdf8");
+            addFloat(ct.x, ct.y - 0.5, "CHAIN LIGHTNING!", "#38bdf8");
+            if (s.isPvp) {
+              broadcastPvpAction({ kind: "vfx", x: curX, y: curY, sheetKey: "vfx_chain_lightning", sizePx: segPx, duration: 0.38, angle: segAngle, anchorX: 0, anchorY: 0.5 });
+            }
             damageEnemy(ct, arcDmg, false, "Stormcaller Sigil", 0, 0, { noOnHit: true, isAoe: true });
+            curX = ct.x;
+            curY = ct.y;
           }
         }
       }
@@ -477,7 +511,13 @@ export function damageEnemy(enemy, rawDmg, isCrit = false, sourceLabel = "strike
       p.gold += goldEarned;
 
       if (hasRelic("mana_siphon", p)) {
-        p.mp = Math.min(stats.maxMp, p.mp + 3);
+        const beforeMp = p.mp || 0;
+        p.mp = Math.min(stats.maxMp, beforeMp + 3);
+        const gainedMp = Math.round(p.mp - beforeMp);
+        if (gainedMp > 0) addFloat(p.x, p.y - 0.55, `+${gainedMp} MP · SIPHON`, "#60a5fa");
+      }
+      if (hasRelic("blood_pact_sigil", p)) {
+        healPlayer(3, "Blood Pact Sigil");
       }
       if (stats.setPassives.has("crimson_harvest")) {
         healPlayer(5);
@@ -747,6 +787,7 @@ export function performMeleeAttack() {
     if (hasRelic("twin_fletch", p) && Math.random() < 0.35) {
       const side = Math.random() < 0.5 ? 0.14 : -0.14;
       pushShot(angle + side, Math.max(1, Math.round(baseDmg * 0.55)), 0.85, false);
+      addFloat(p.x, p.y - 0.55, "TWIN-FLETCH!", "#4ade80");
     }
 
     spawnBurst(p.x + Math.cos(angle) * 0.4, p.y + Math.sin(angle) * 0.4, color, 4, 0.55);
@@ -804,9 +845,6 @@ export function performMeleeAttack() {
         const nx = dist > 0.01 ? dx / dist : Math.cos(angle);
         const ny = dist > 0.01 ? dy / dist : Math.sin(angle);
         damageEnemy(e, dmg, isCrit, isSanguineCleave ? "Sanguine Thirst" : "blade", nx * 3.8, ny * 3.8);
-        if ((p.chaliceLifestealTimer || 0) > 0 && !e.isPvpPlayer) {
-          healPlayer(3, "Pact of the Chalice");
-        }
         hitAny = true;
       }
     }
@@ -834,15 +872,21 @@ export function performMeleeAttack() {
       isEnemy: false,
       isArrow: true,
       projKind: "blood_wave",
-      pierce: true,
+      pierce: false,
       hitIds: new Set(),
       bleed: 2.0,
       life: 0.42,
       label: "Sanguine Wave",
     });
-    spawnVfxAnim(wx, wy, "vfx_reaver_slash_3", 68, 0.3, { angle });
+    spawnVfxAnim(wx, wy, "vfx_reaver_slash_3", 84, 0.34, {
+      angle,
+      filter: "sepia(1) saturate(8) hue-rotate(-48deg) brightness(0.95) contrast(1.25)",
+    });
+    spawnRing(wx, wy, 42, "#ef4444", 0.28);
+    spawnBurst(wx, wy, "#ef4444", 12, 1.15);
     if (s.isPvp) {
-      broadcastPvpAction({ kind: "projectile", x: wx, y: wy, vx: Math.cos(angle) * waveSpeed, vy: Math.sin(angle) * waveSpeed, radius: 0.45, color: "#ef4444", isArrow: true, projKind: "blood_wave", pierce: true, life: 0.42 });
+      broadcastPvpAction({ kind: "vfx_anim", x: wx, y: wy, sheetKey: "vfx_reaver_slash_3", sizePx: 84, duration: 0.34, angle });
+      broadcastPvpAction({ kind: "projectile", x: wx, y: wy, vx: Math.cos(angle) * waveSpeed, vy: Math.sin(angle) * waveSpeed, radius: 0.45, color: "#ef4444", isArrow: true, projKind: "blood_wave", pierce: false, life: 0.42 });
     }
   }
 
@@ -1017,8 +1061,10 @@ export function performDash() {
 
   if (hasRelic("ember_spur", p)) {
     const emberDmg = Math.max(2, Math.round(stats.atk * 0.7));
+    spawnVfxAnim(p.x, p.y, "vfx_fireball_impact", 72, 0.38, { alpha: 0.9 });
     spawnBurst(p.x, p.y, "#fb923c", 12, 1.1);
     spawnRing(p.x, p.y, 48, "#fb923c", 0.3);
+    addFloat(p.x, p.y - 0.5, "EMBER SPUR!", "#fb923c");
     for (const e of [...s.level.enemies]) {
       if (Math.hypot(e.x - p.x, e.y - p.y) <= 1.75) {
         damageEnemy(e, emberDmg, false, "Emberweave Spur", 0, 0, { isAoe: true });
@@ -1048,13 +1094,27 @@ export function castSpell(spellId) {
     : stats.setPassives.has("astral_efficiency")
       ? Math.max(1, Math.round(spell.mpCost * 0.75))
       : spell.mpCost;
-  if (mpCost > 0 && p.mp < mpCost) {
-    addLog("Not enough MP!", "info");
-    return;
-  }
-
   const rIdx = Math.min(rank - 1, spell.cooldowns.length - 1);
-  if (mpCost > 0) p.mp -= mpCost;
+  if (mpCost > 0) {
+    if (p.mp >= mpCost) {
+      p.mp -= mpCost;
+    } else if (p.heroClass === "reaver") {
+      const mpSpent = Math.max(0, Math.floor(p.mp));
+      const hpCost = mpCost - mpSpent;
+      if (p.hp <= hpCost) {
+        addLog("Not enough MP or HP!", "info");
+        return;
+      }
+      p.mp = Math.max(0, p.mp - mpSpent);
+      p.hp = Math.max(1, p.hp - hpCost);
+      addFloat(p.x, p.y - 0.85, `-${hpCost} HP (BLOOD)`, "#fb7185");
+      spawnBurst(p.x, p.y, "#e11d48", 8, 0.85);
+      addLog(`${spell.name}: Blood Magic spent ${mpSpent} MP + ${hpCost} HP!`, "combat");
+    } else {
+      addLog("Not enough MP!", "info");
+      return;
+    }
+  }
   s.spellCooldowns[spell.id] = spell.cooldowns[rIdx];
   if (p.heroClass === "mage") {
     p.basicShotCount = (p.basicShotCount || 0) + 1;
@@ -2082,19 +2142,25 @@ export function castSpell(spellId) {
       maxRadius: rad,
       timer: 3.0,
       duration: 3.0,
-      tickTimer: 0.1,
+      tickTimer: 0.5,
       tickInterval: 0.5,
       tickDmg,
       color: "#ef4444",
       isBloodVortex: true,
       spell,
     });
-    spawnVfxAnim(tx, ty, "vfx_reaver_crimson_vortex", rad * TILE_SIZE * 1.9, 0.75);
-    spawnVfxAnim(tx, ty, "vfx_reaver_hw_2", rad * TILE_SIZE * 1.9, 1.35, { filter: "sepia(1) saturate(6) hue-rotate(-38deg) brightness(1.0) contrast(1.15)", alpha: 0.9 });
-    spawnVfxAnim(tx, ty, "vfx_reaver_blood_loop", rad * TILE_SIZE * 1.5, 0.85, { loops: 2, alpha: 0.88 });
+    const vortexW = rad * TILE_SIZE * 0.95;
+    spawnVfxAnim(tx, ty + 0.2, "vfx_bleeding", vortexW * 0.95, 3.0, { anchorX: 0.5, anchorY: 0.88, loops: 4, alpha: 0.92 });
+    spawnVfxAnim(tx, ty + 0.25, "vfx_reaver_crimson_vortex", vortexW, 3.0, {
+      anchorX: 0.5,
+      anchorY: 0.88,
+      loops: 4,
+      filter: "sepia(1) saturate(8) hue-rotate(-48deg) brightness(1.08) contrast(1.25) drop-shadow(0 0 8px rgba(239,68,68,0.85))",
+    });
     spawnRing(tx, ty, rad * TILE_SIZE, "#ef4444", 0.4);
     if (s.isPvp) {
-      broadcastPvpAction({ kind: "vfx_anim", x: tx, y: ty, sheetKey: "vfx_reaver_crimson_vortex", sizePx: rad * TILE_SIZE * 1.9, duration: 0.75 });
+      broadcastPvpAction({ kind: "vfx_anim", x: tx, y: ty + 0.2, sheetKey: "vfx_bleeding", sizePx: vortexW * 0.95, duration: 3.0, anchorX: 0.5, anchorY: 0.88, loops: 4 });
+      broadcastPvpAction({ kind: "vfx_anim", x: tx, y: ty + 0.25, sheetKey: "vfx_reaver_crimson_vortex", sizePx: vortexW, duration: 3.0, anchorX: 0.5, anchorY: 0.88, loops: 4 });
       broadcastPvpAction({ kind: "ring", x: tx, y: ty, radPx: rad * TILE_SIZE, color: "#ef4444", dur: 0.4 });
     }
     return;
@@ -2105,13 +2171,17 @@ export function castSpell(spellId) {
     const dmg = Math.round(stats.atk * spell.mults[rIdx]) + (spell.flats?.[rIdx] || 0);
     const stunDur = spell.stuns?.[rIdx] || 1.2;
     sfx.playClip("assets/generated/reaver-sfx/sfx_2b_sanguine_chains.wav", 0.65);
-    spawnVfxAnim(tx, ty, "vfx_reaver_sanguine_chains", 2.4 * TILE_SIZE * 1.8, 0.65);
-    spawnVfxAnim(tx, ty, "vfx_reaver_blood_vfx2", 92, 0.55, { alpha: 0.92 });
-    spawnVfxAnim(tx, ty, "vfx_dark_2", 78, 0.58, { filter: "sepia(1) saturate(6) hue-rotate(-38deg) brightness(0.98) contrast(1.12)", alpha: 0.9 });
+    const chainMidX = (p.x + tx) * 0.5;
+    const chainMidY = (p.y + ty) * 0.5;
+    const chainDistPx = Math.max(84, Math.hypot(tx - p.x, ty - p.y) * TILE_SIZE);
+    spawnVfxAnim(chainMidX, chainMidY, "vfx_reaver_chain_lash", chainDistPx, 0.36, { angle, alpha: 0.95 });
+    spawnVfxAnim(tx, ty, "vfx_reaver_chain_bind", 2.2 * TILE_SIZE * 1.35, 0.65, { alpha: 0.94 });
+    spawnVfxAnim(tx, ty, "vfx_reaver_sanguine_chains", 2.4 * TILE_SIZE * 1.5, 0.55, { alpha: 0.85 });
     spawnRing(tx, ty, 2.2 * TILE_SIZE, "#e11d48", 0.38);
     spawnBurst(tx, ty, "#ef4444", 14, 1.15);
     if (s.isPvp) {
-      broadcastPvpAction({ kind: "vfx_anim", x: tx, y: ty, sheetKey: "vfx_reaver_sanguine_chains", sizePx: 2.4 * TILE_SIZE * 1.8, duration: 0.65 });
+      broadcastPvpAction({ kind: "vfx_anim", x: chainMidX, y: chainMidY, sheetKey: "vfx_reaver_chain_lash", sizePx: chainDistPx, duration: 0.36, angle });
+      broadcastPvpAction({ kind: "vfx_anim", x: tx, y: ty, sheetKey: "vfx_reaver_chain_bind", sizePx: 2.2 * TILE_SIZE * 1.35, duration: 0.65 });
       broadcastPvpAction({ kind: "ring", x: tx, y: ty, radPx: 2.2 * TILE_SIZE, color: "#e11d48", dur: 0.38, floatText: "CHAINED!", floatColor: "#fb7185" });
     }
     for (const e of [...s.level.enemies]) {
@@ -2141,13 +2211,12 @@ export function castSpell(spellId) {
     p.hasteBonus = Math.max(p.hasteBonus || 0.7, spell.speedBonuses?.[rIdx] || 0.6);
     p.chaliceLifestealTimer = Math.max(p.chaliceLifestealTimer || 0, dur);
     sfx.playClip("assets/generated/reaver-sfx/sfx_3a_pact_of_the_chalice.wav", 0.65);
-    spawnVfxAnim(p.x, p.y, "vfx_reaver_pact_chalice", 84, 0.55);
-    spawnVfxAnim(p.x, p.y, "vfx_reaver_blood_vfx3", 86, 0.5, { alpha: 0.9 });
+    p.crimsonFlashTimer = 0.65;
+    p.crimsonFlashMax = 0.65;
     spawnRing(p.x, p.y, 44, "#fb7185", 0.35);
     spawnBurst(p.x, p.y, "#ef4444", 12, 1.0);
     addFloat(p.x, p.y - 0.5, `BLOOD PACT +${atkBonus} ATK!`, "#fb7185");
     if (s.isPvp) {
-      broadcastPvpAction({ kind: "vfx_anim", x: p.x, y: p.y, sheetKey: "vfx_reaver_pact_chalice", sizePx: 84, duration: 0.55 });
       broadcastPvpAction({ kind: "ring", x: p.x, y: p.y, radPx: 44, color: "#fb7185", dur: 0.35 });
     }
     runtime.uiDirty = true;
@@ -2164,12 +2233,12 @@ export function castSpell(spellId) {
     p.retributionRadius = 2.4;
     healPlayer(Math.max(4, Math.round(stats.maxHp * 0.08)), spell.name);
     sfx.playClip("assets/generated/reaver-sfx/sfx_3b_hematic_shroud.wav", 0.65);
-    spawnVfxAnim(p.x, p.y, "vfx_reaver_hematic_shroud", 84, 0.55);
-    spawnVfxAnim(p.x, p.y, "vfx_reaver_blood_vfx3", 92, 0.55, { alpha: 0.9 });
+    p.crimsonFlashTimer = 0.65;
+    p.crimsonFlashMax = 0.65;
     spawnRing(p.x, p.y, 42, "#be123c", 0.35);
     addFloat(p.x, p.y - 0.5, `SHROUD +${defBonus} DEF!`, "#fb7185");
     if (s.isPvp) {
-      broadcastPvpAction({ kind: "vfx_anim", x: p.x, y: p.y, sheetKey: "vfx_reaver_hematic_shroud", sizePx: 84, duration: 0.55 });
+      broadcastPvpAction({ kind: "vfx_anim", x: p.x, y: p.y, sheetKey: "vfx_reaver_hematic_shroud", sizePx: 92, duration: 1.2 });
       broadcastPvpAction({ kind: "ring", x: p.x, y: p.y, radPx: 42, color: "#be123c", dur: 0.35 });
     }
     runtime.uiDirty = true;
@@ -2178,28 +2247,26 @@ export function castSpell(spellId) {
 
   if (spell.type === "crimson_eclipse") {
     const rad = spell.radii?.[rIdx] || 3.6;
-    const dmg = Math.round(stats.atk * spell.mults[rIdx]) + (spell.flats?.[rIdx] || 0);
-    const stunDur = spell.stuns?.[rIdx] || 1.4;
+    const chargeDur = 2.5;
+    const hpSac = Math.max(1, Math.floor(p.hp * (spell.hpCostPct || 0.25)));
+    p.hp = Math.max(1, p.hp - hpSac);
+    addFloat(p.x, p.y - 0.35, `-${hpSac} HP`, "#ef4444");
     sfx.playClip("assets/generated/reaver-sfx/sfx_ult_a_crimson_eclipse.wav", 0.72);
-    spawnRing(p.x, p.y, rad * TILE_SIZE, "#ef4444", 0.45);
-    spawnBurst(p.x, p.y, "#f43f5e", 24, 1.35);
-    spawnVfxAnim(p.x, p.y, "vfx_reaver_crimson_eclipse", rad * TILE_SIZE * 1.9, 0.65);
-    spawnVfxAnim(p.x, p.y, "vfx_reaver_new_vfx1_end", rad * TILE_SIZE * 1.5, 0.55, { alpha: 0.92 });
-    spawnVfxAnim(p.x, p.y, "vfx_reaver_blood_vfx4", rad * TILE_SIZE * 1.7, 0.68, { alpha: 0.92 });
-    spawnVfxAnim(p.x, p.y, "vfx_dark_2", rad * TILE_SIZE * 1.2, 0.65, { filter: "sepia(1) saturate(6) hue-rotate(-38deg) brightness(1.0) contrast(1.15)", alpha: 0.9 });
+    p.ultCharge = {
+      timer: chargeDur,
+      duration: chargeDur,
+      rankIdx: rIdx,
+      spell,
+      radius: rad,
+      isEclipse: true,
+      movedMap: new Map(),
+    };
+    spawnRing(p.x, p.y, rad * TILE_SIZE, "#f43f5e", 0.35);
+    addFloat(p.x, p.y - 0.6, "CRIMSON ECLIPSE!", "#fb7185");
     if (s.isPvp) {
-      broadcastPvpAction({ kind: "vfx_anim", x: p.x, y: p.y, sheetKey: "vfx_reaver_crimson_eclipse", sizePx: rad * TILE_SIZE * 1.9, duration: 0.65 });
-      broadcastPvpAction({ kind: "ring", x: p.x, y: p.y, radPx: rad * TILE_SIZE, color: "#ef4444", dur: 0.45 });
+      broadcastPvpAction({ kind: "ult_charge", x: p.x, y: p.y, radius: rad, duration: chargeDur, isEclipse: true });
     }
-    for (const e of [...s.level.enemies]) {
-      const dist = Math.hypot(e.x - p.x, e.y - p.y);
-      if (dist <= rad + 0.35) {
-        e.stunTimer = Math.max(e.stunTimer || 0, stunDur);
-        damageEnemy(e, dmg, true, spell.name, 0, 0, { isSkill: true, isAoe: true, stunDur, canInterrupt: true });
-      }
-    }
-    healPlayer(Math.max(6, Math.round(stats.maxHp * 0.15)), spell.name);
-    s.shake = Math.max(s.shake, 7);
+    runtime.uiDirty = true;
     return;
   }
 
@@ -2211,11 +2278,12 @@ export function castSpell(spellId) {
     p.hasteTimer = Math.max(p.hasteTimer || 0, dur);
     p.hasteBonus = Math.max(p.hasteBonus || 0.7, 1.15);
     p.feastWarlock = { timer: dur, tickInterval: 0.35, tickTimer: 0, radius: rad, dmg, spell };
-    spawnVfxAnim(p.x, p.y, "vfx_reaver_feast_warlock", rad * TILE_SIZE * 1.8, 0.6);
-    spawnVfxAnim(p.x, p.y, "vfx_reaver_hw_3", rad * TILE_SIZE * 1.7, 0.75, { filter: "sepia(1) saturate(6) hue-rotate(-38deg) brightness(1.0) contrast(1.15)", alpha: 0.92 });
+    spawnVfxAnim(p.x, p.y, "vfx_reaver_slash_2", rad * TILE_SIZE * 1.65, 0.75, { loops: 2, filter: "sepia(1) saturate(8) hue-rotate(-48deg) brightness(0.98) contrast(1.25)", alpha: 0.92 });
+    spawnVfxAnim(p.x, p.y - 0.35, "vfx_doom_mark", 62, 0.95, { followTarget: p, offsetY: -22, alpha: 0.95 });
     spawnRing(p.x, p.y, rad * TILE_SIZE, "#f43f5e", 0.4);
     if (s.isPvp) {
-      broadcastPvpAction({ kind: "vfx_anim", x: p.x, y: p.y, sheetKey: "vfx_reaver_feast_warlock", sizePx: rad * TILE_SIZE * 1.8, duration: 0.6 });
+      broadcastPvpAction({ kind: "vfx_anim", x: p.x, y: p.y, sheetKey: "vfx_reaver_slash_2", sizePx: rad * TILE_SIZE * 1.65, duration: 0.75, loops: 2 });
+      broadcastPvpAction({ kind: "vfx_anim", x: p.x, y: p.y - 0.35, sheetKey: "vfx_doom_mark", sizePx: 62, duration: 0.95 });
       broadcastPvpAction({ kind: "ring", x: p.x, y: p.y, radPx: rad * TILE_SIZE, color: "#f43f5e", dur: 0.4 });
     }
     addLog(`${spell.name}: Unleashed a crimson blood-wraith swarm!`, "story");

@@ -91,17 +91,29 @@ const VFX_SHEET_META = {
   ambient_dust_motes: { fw: 96, fh: 96, cols: 8, frames: 32 },
   vfx_reaver_sanguine_reap: { fw: 128, fh: 128, cols: 4, frames: 4 },
   vfx_reaver_blood_lance: { fw: 128, fh: 128, cols: 4, frames: 4 },
-  vfx_reaver_crimson_vortex: { fw: 128, fh: 128, cols: 4, frames: 4 },
+  vfx_reaver_crimson_vortex: { fw: 48, fh: 80, cols: 8, frames: 16 },
   vfx_reaver_sanguine_chains: { fw: 128, fh: 128, cols: 4, frames: 4 },
-  vfx_reaver_pact_chalice: { fw: 128, fh: 128, cols: 4, frames: 4 },
-  vfx_reaver_hematic_shroud: { fw: 128, fh: 128, cols: 4, frames: 4 },
-  vfx_reaver_crimson_eclipse: { fw: 128, fh: 128, cols: 4, frames: 4 },
+  vfx_reaver_pact_chalice: { fw: 40, fh: 48, cols: 8, frames: 13 },
+  vfx_reaver_hematic_shroud: { fw: 128, fh: 128, cols: 32, frames: 32 },
+  vfx_reaver_shroud_ground: { fw: 128, fh: 128, cols: 32, frames: 32 },
+  vfx_reaver_shroud_behind: { fw: 128, fh: 128, cols: 32, frames: 32 },
+  vfx_reaver_shroud_front: { fw: 128, fh: 128, cols: 32, frames: 32 },
+  vfx_reaver_shroud_glow: { fw: 128, fh: 128, cols: 32, frames: 32 },
+  vfx_blood_splat: { fw: 128, fh: 120, cols: 8, frames: 16 },
+  vfx_bleeding: { fw: 40, fh: 56, cols: 8, frames: 20 },
+  vfx_reaver_crimson_eclipse: { fw: 128, fh: 128, cols: 16, frames: 36 },
+  vfx_blood_ritual_circle: { fw: 128, fh: 128, cols: 32, frames: 32 },
+  vfx_bat_swarm: { fw: 128, fh: 128, cols: 28, frames: 28 },
   vfx_reaver_feast_warlock: { fw: 128, fh: 128, cols: 4, frames: 4 },
   vfx_dark_1: { fw: 40, fh: 32, cols: 10, frames: 20 },
   vfx_dark_2: { fw: 48, fh: 64, cols: 16, frames: 16 },
-  vfx_reaver_slash_1: { fw: 128, fh: 128, cols: 5, frames: 9 },
-  vfx_reaver_slash_2: { fw: 128, fh: 128, cols: 5, frames: 7 },
-  vfx_reaver_slash_3: { fw: 128, fh: 128, cols: 5, frames: 9 },
+  vfx_reaver_slash_1: { fw: 96, fh: 92, cols: 8, frames: 16 },
+  vfx_reaver_slash_2: { fw: 120, fh: 72, cols: 8, frames: 14 },
+  vfx_reaver_slash_3: { fw: 96, fh: 92, cols: 8, frames: 16 },
+  vfx_reaver_wave: { fw: 128, fh: 128, cols: 5, frames: 9 },
+  vfx_reaver_chain_lash: { fw: 96, fh: 40, cols: 8, frames: 8 },
+  vfx_reaver_chain_bind: { fw: 64, fh: 56, cols: 8, frames: 21 },
+  vfx_doom_mark: { fw: 44, fh: 67, cols: 8, frames: 20 },
   vfx_reaver_blood_vfx1: { fw: 128, fh: 128, cols: 5, frames: 10 },
   vfx_reaver_blood_vfx2: { fw: 128, fh: 128, cols: 12, frames: 12 },
   vfx_reaver_blood_vfx3: { fw: 128, fh: 128, cols: 4, frames: 4 },
@@ -132,8 +144,8 @@ const PROJ_SHEET_MAP = {
   thorn_shot: { key: "vfx_poison_dart", dw: 46, dh: 19 },
   arrow_volley: { key: "vfx_arrow_flight", dw: 36, dh: 12 },
   piercing_shot: { key: "vfx_piercing_lance", dw: 54, dh: 21 },
-  blood_wave: { key: "vfx_reaver_slash_3", dw: 58, dh: 58 },
-  blood_wraith: { key: "vfx_reaver_hw_1", dw: 42, dh: 42 },
+  blood_wave: { key: "vfx_reaver_wave", dw: 74, dh: 74, filter: "sepia(1) saturate(8) hue-rotate(-48deg) brightness(0.95) contrast(1.25)" },
+  blood_wraith: { key: "vfx_doom_mark", dw: 36, dh: 54, filter: "sepia(1) saturate(8) hue-rotate(-48deg) brightness(1.0) contrast(1.2)" },
 };
 
 let cachedTorchGlow = null;
@@ -971,7 +983,8 @@ export function renderFrame(ts) {
       if (vx < viewMinX - 120 || vx > viewMaxX + 120 || vy < viewMinY - 120 || vy > viewMaxY + 120) continue;
       ctx.save();
       ctx.globalAlpha = Math.max(0, Math.min(1, (va.alpha ?? 1) * fade));
-      if (va.filter) ctx.filter = va.filter;
+      const vfxFilter = va.filter || ((va.sheetKey === "vfx_reaver_crimson_vortex" || va.sheetKey === "vfx_reaver_pact_chalice" || va.sheetKey === "vfx_doom_mark" || va.sheetKey === "vfx_reaver_chain_lash" || va.sheetKey === "vfx_reaver_chain_bind") ? "sepia(1) saturate(8) hue-rotate(-48deg) brightness(0.95) contrast(1.25)" : null);
+      if (vfxFilter) ctx.filter = vfxFilter;
       ctx.translate(vx, vy);
       if (liveAng) ctx.rotate(liveAng);
       if (va.flipX) ctx.scale(-1, 1);
@@ -1274,11 +1287,66 @@ export function renderFrame(ts) {
   if ((p.hasteTimer || 0) > 0) {
     drawHasteRegenAura(ctx, assets, ts, p, pz);
   }
+  if (p.heroClass === "reaver" && (p.retributionTimer || 0) > 0) {
+    const sMeta = VFX_SHEET_META.vfx_reaver_shroud_behind;
+    if (sMeta && (assets.vfx_reaver_shroud_ground || assets.vfx_reaver_shroud_behind)) {
+      const fIdx = Math.floor((ts * 0.022) % sMeta.frames);
+      const dw = 92;
+      const dh = 92;
+      const sx = p.x * TILE_SIZE - dw * 0.5;
+      const sy = p.y * TILE_SIZE + 14 - pz * 0.5 - dh * 0.82;
+      ctx.save();
+      ctx.globalAlpha = 0.92;
+      if (assets.vfx_reaver_shroud_ground) drawGridVfxFrame(ctx, assets.vfx_reaver_shroud_ground, sMeta, fIdx, sx, sy, dw, dh);
+      if (assets.vfx_reaver_shroud_behind) drawGridVfxFrame(ctx, assets.vfx_reaver_shroud_behind, sMeta, fIdx, sx, sy, dw, dh);
+      ctx.restore();
+    }
+  }
+  if (p.ultCharge?.isEclipse) {
+    const uc = p.ultCharge;
+    const prog = Math.min(1, 1 - uc.timer / uc.duration);
+    const radTiles = uc.radius ?? uc.spell?.radii?.[uc.rankIdx] ?? 3.6;
+    const radPx = radTiles * TILE_SIZE;
+    const pxCenter = p.x * TILE_SIZE;
+    const pyCenter = p.y * TILE_SIZE;
+    // Circling Blood Ritual Star centered directly under the character's feet (behind hero)
+    const rcSheet = assets.vfx_blood_ritual_circle;
+    const rcMeta = VFX_SHEET_META.vfx_blood_ritual_circle;
+    if (rcSheet && rcMeta) {
+      const rcFrame = Math.floor((ts * 0.022) % rcMeta.frames);
+      const rcSz = radPx * 2.15;
+      ctx.save();
+      ctx.globalAlpha = 0.92;
+      drawGridVfxFrame(ctx, rcSheet, rcMeta, rcFrame, pxCenter - rcSz * 0.5, pyCenter + 14 - rcSz * 0.84, rcSz, rcSz);
+      ctx.restore();
+    }
+    // Blood Moon Eclipse rising behind the character so the hero stays fully visible
+    const ecSheet = assets.vfx_reaver_crimson_eclipse;
+    const ecMeta = VFX_SHEET_META.vfx_reaver_crimson_eclipse;
+    if (ecSheet && ecMeta) {
+      const ecFrame = Math.min(ecMeta.frames - 1, Math.floor(prog * ecMeta.frames));
+      const ecSz = Math.min(220, radPx * 1.4);
+      ctx.save();
+      ctx.globalAlpha = 0.96;
+      drawGridVfxFrame(ctx, ecSheet, ecMeta, ecFrame, pxCenter - ecSz * 0.5, pyCenter - 28 - ecSz * 0.86 - pz, ecSz, ecSz);
+      ctx.restore();
+    }
+  }
 
   const pSheet = assets[`${heroPrefix}_${p.anim}`] || assets[`${heroPrefix}_idle`] || assets.gilded_idle;
   ctx.save();
   if (p.iFrames > 0 && !p.leap && Math.floor(ts / 60) % 2 === 0) ctx.globalAlpha = 0.55;
-  if (!isMobileLayout()) {
+  if (p.heroClass === "reaver" && ((p.tempAtkTimer || 0) > 0 || (p.retributionTimer || 0) > 0 || (p.crimsonFlashTimer || 0) > 0 || Boolean(p.ultCharge?.isEclipse))) {
+    const glowPulse = 0.5 + 0.5 * Math.sin(ts * 0.01);
+    const cf = (p.crimsonFlashTimer || 0) > 0 ? Math.min(1, p.crimsonFlashTimer / (p.crimsonFlashMax || 0.65)) : 0;
+    const outlineAlpha = (0.75 + glowPulse * 0.25).toFixed(2);
+    const glowBlur = (6 + glowPulse * 7 + cf * 8).toFixed(1);
+    const outlineRgb = (p.tempAtkTimer || 0) > 0 ? "255,42,85" : "244,63,94";
+    const flashFilter = cf > 0
+      ? ` sepia(${cf.toFixed(2)}) saturate(${(1 + cf * 9).toFixed(2)}) hue-rotate(${(-48 * cf).toFixed(1)}deg) brightness(${(1.06 + glowPulse * 0.1 + cf * 0.32).toFixed(2)})`
+      : ` brightness(${(1.06 + glowPulse * 0.1).toFixed(2)})`;
+    ctx.filter = `drop-shadow(1px 0 0 rgba(${outlineRgb},${outlineAlpha})) drop-shadow(-1px 0 0 rgba(${outlineRgb},${outlineAlpha})) drop-shadow(0 1px 0 rgba(${outlineRgb},${outlineAlpha})) drop-shadow(0 -1px 0 rgba(${outlineRgb},${outlineAlpha})) drop-shadow(0 0 ${glowBlur}px rgba(255,20,60,0.95))${flashFilter}`;
+  } else if (!isMobileLayout()) {
     ctx.shadowColor = "rgba(0, 0, 0, 0.85)";
     ctx.shadowBlur = 6;
   }
@@ -1442,6 +1510,8 @@ export function renderFrame(ts) {
       ctx.rotate(sl.angle);
       if (sl.flipY) ctx.scale(1, -1);
       ctx.globalAlpha = t > 0.8 ? Math.max(0.15, (1 - t) / 0.2) : 1;
+      const slashFilter = sl.filter || (sl.sheetKey.startsWith("vfx_reaver_slash_") ? "sepia(1) saturate(8) hue-rotate(-48deg) brightness(0.95) contrast(1.25)" : null);
+      if (slashFilter) ctx.filter = slashFilter;
       drawGridVfxFrame(ctx, assets[sl.sheetKey], meta, frameIdx, -dw * 0.45, -dh * 0.5, dw, dh);
       ctx.restore();
       continue;
@@ -1532,6 +1602,7 @@ export function renderFrame(ts) {
         const boost = pr.projKind === "arcane_orb" && pr.pierce ? 1.2 : 1;
         const dw = sheetSpec.dw * boost;
         const dh = sheetSpec.dh * boost;
+        if (sheetSpec.filter) ctx.filter = sheetSpec.filter;
         drawGridVfxFrame(ctx, sheetImg, sheetMeta, fIdx, -dw * 0.55, -dh / 2, dw, dh);
       } else if (pr.isArrow && assets.arrow_proj) {
         if (pr.fireTrail || pr.pierce) {
@@ -1875,6 +1946,66 @@ export function renderFrame(ts) {
     ctx.restore();
   }
 
+  // Screen-space Skill Charging Indicator for all charging skills
+  const activeCharge = p.ultCharge
+    ? {
+        name: p.ultCharge.spell?.name || (p.ultCharge.isEclipse ? "Crimson Eclipse" : "Skyfall Judgment"),
+        timer: Math.max(0, p.ultCharge.timer),
+        duration: Math.max(0.05, p.ultCharge.duration || 1.0),
+        color: p.ultCharge.isEclipse ? "#f43f5e" : "#facc15",
+        glow: p.ultCharge.isEclipse ? "rgba(244, 63, 94, 0.7)" : "rgba(250, 204, 21, 0.7)",
+      }
+    : p.radiantCharge
+    ? {
+        name: p.radiantCharge.spell?.name || "Radiant Cleave",
+        timer: Math.max(0, p.radiantCharge.timer),
+        duration: Math.max(0.05, p.radiantCharge.duration || 0.55),
+        color: "#facc15",
+        glow: "rgba(250, 204, 21, 0.7)",
+      }
+    : p.valiantCharge && p.valiantCharge.phase === "charge"
+    ? {
+        name: p.valiantCharge.spell?.name || "Valiant Charge",
+        timer: Math.max(0, p.valiantCharge.timer),
+        duration: Math.max(0.05, p.valiantCharge.duration || 0.45),
+        color: "#fbbf24",
+        glow: "rgba(251, 191, 36, 0.7)",
+      }
+    : null;
+  if (activeCharge) {
+    const pct = Math.max(0, Math.min(1, 1 - activeCharge.timer / activeCharge.duration));
+    const barW = Math.min(240, Math.max(170, canvas.width * 0.34));
+    const barH = 12;
+    const bx = (canvas.width - barW) * 0.5;
+    const by = canvas.height - (isMobileLayout() ? 104 : 112);
+    ctx.save();
+    ctx.font = "800 12px system-ui, sans-serif";
+    ctx.textAlign = "center";
+    ctx.textBaseline = "bottom";
+    ctx.strokeStyle = "rgba(0,0,0,0.85)";
+    ctx.lineWidth = 3;
+    const label = `CHARGING ${activeCharge.name.toUpperCase()} · ${activeCharge.timer.toFixed(1)}s`;
+    ctx.strokeText(label, canvas.width * 0.5, by - 5);
+    ctx.fillStyle = activeCharge.color;
+    ctx.fillText(label, canvas.width * 0.5, by - 5);
+
+    ctx.fillStyle = "rgba(15, 23, 42, 0.88)";
+    ctx.strokeStyle = "rgba(255, 255, 255, 0.28)";
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.roundRect(bx, by, barW, barH, 6);
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.shadowColor = activeCharge.glow;
+    ctx.shadowBlur = 10;
+    ctx.fillStyle = activeCharge.color;
+    ctx.beginPath();
+    ctx.roundRect(bx + 2, by + 2, Math.max(4, (barW - 4) * pct), barH - 4, 4);
+    ctx.fill();
+    ctx.restore();
+  }
+
   const pAnimSheet = assets[`${heroPrefix}_${p.anim}`] || assets[`${heroPrefix}_idle`] || assets.gilded_idle;
   portraitCtx.clearRect(0, 0, 64, 64);
   portraitCtx.imageSmoothingEnabled = false;
@@ -1927,24 +2058,46 @@ export function renderFrame(ts) {
 /** Render active skill charges, telegraphs, and buffs for either the local hero or a PvP rival. */
 function drawPowerUpAura(ctx, assets, ts, entity, ez = 0) {
   ctx.save();
-  if (assets.vfx_power_up_aura) {
-    const meta = VFX_SHEET_META.vfx_power_up_aura;
-    const frameIdx = Math.floor((ts * 0.016) % meta.frames);
-    const dw = 64;
+  const isReaver = entity.heroClass === "reaver";
+  if (isReaver) {
+    const pulse = 0.5 + 0.5 * Math.sin(ts * 0.01);
+    const gx = entity.x * TILE_SIZE;
+    const gy = entity.y * TILE_SIZE - 2 - ez * 0.5;
+    const grad = ctx.createRadialGradient(gx, gy, 4, gx, gy, 24 + pulse * 8);
+    grad.addColorStop(0, `rgba(244, 63, 94, ${0.32 + pulse * 0.16})`);
+    grad.addColorStop(0.6, `rgba(190, 18, 60, ${0.18 + pulse * 0.1})`);
+    grad.addColorStop(1, "rgba(190, 18, 60, 0)");
+    ctx.fillStyle = grad;
+    ctx.beginPath();
+    ctx.arc(gx, gy, 24 + pulse * 8, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  const sheet = isReaver ? (assets.vfx_reaver_pact_chalice || assets.vfx_power_up_aura) : assets.vfx_power_up_aura;
+  const meta = isReaver && assets.vfx_reaver_pact_chalice ? VFX_SHEET_META.vfx_reaver_pact_chalice : VFX_SHEET_META.vfx_power_up_aura;
+  if (sheet && meta) {
+    const prog = isReaver ? ((ts * 0.0014) % 1) : 0;
+    const frameIdx = isReaver
+      ? 2 + Math.min(9, Math.floor(prog * 10))
+      : Math.floor((ts * 0.015) % meta.frames);
+    const dw = isReaver ? 44 : 64;
     const dh = dw * (meta.fh / meta.fw);
-    ctx.globalAlpha = 0.88;
+    const riseY = isReaver ? prog * 12 : 0;
+    ctx.globalAlpha = isReaver ? Math.sin(prog * Math.PI) * 0.92 : 0.88;
+    if (isReaver) ctx.filter = "sepia(1) saturate(8) hue-rotate(-48deg) brightness(1.05) contrast(1.2)";
     drawGridVfxFrame(
       ctx,
-      assets.vfx_power_up_aura,
+      sheet,
       meta,
       frameIdx,
       entity.x * TILE_SIZE - dw * 0.5,
-      entity.y * TILE_SIZE + 14 - ez * 0.5 - dh * 0.89,
+      entity.y * TILE_SIZE + (isReaver ? -4 - riseY : 14) - ez * 0.5 - dh * (isReaver ? 0.85 : 0.89),
       dw,
       dh
     );
   } else {
-    ctx.strokeStyle = `rgba(251, 146, 60, ${0.55 + Math.sin(ts * 0.014) * 0.25})`;
+    ctx.strokeStyle = isReaver
+      ? `rgba(239, 68, 68, ${0.55 + Math.sin(ts * 0.014) * 0.25})`
+      : `rgba(251, 146, 60, ${0.55 + Math.sin(ts * 0.014) * 0.25})`;
     ctx.lineWidth = 2;
     ctx.beginPath();
     ctx.arc(entity.x * TILE_SIZE, entity.y * TILE_SIZE - ez * 0.5, 22, 0, Math.PI * 2);
@@ -1954,8 +2107,10 @@ function drawPowerUpAura(ctx, assets, ts, entity, ez = 0) {
 }
 
 function drawHasteRegenAura(ctx, assets, ts, entity, ez = 0) {
-  ctx.save();
+  const isReaver = entity.heroClass === "reaver";
   const useElectric = Boolean(entity.stormField);
+  if (isReaver && !useElectric && (entity.tempAtkTimer || 0) > 0) return;
+  ctx.save();
   const sheet = useElectric ? assets.vfx_electrified_aura : assets.vfx_regen_aura;
   const meta = useElectric ? VFX_SHEET_META.vfx_electrified_aura : VFX_SHEET_META.vfx_regen_aura;
   if (sheet && meta) {
@@ -1963,6 +2118,7 @@ function drawHasteRegenAura(ctx, assets, ts, entity, ez = 0) {
     const dw = 64;
     const dh = dw * (meta.fh / meta.fw);
     ctx.globalAlpha = 0.88;
+    if (isReaver && !useElectric) ctx.filter = "sepia(1) saturate(8) hue-rotate(-48deg) brightness(0.95) contrast(1.25)";
     drawGridVfxFrame(
       ctx,
       sheet,
@@ -1974,7 +2130,9 @@ function drawHasteRegenAura(ctx, assets, ts, entity, ez = 0) {
       dh
     );
   } else {
-    ctx.strokeStyle = `rgba(52, 211, 153, ${0.55 + Math.sin(ts * 0.014) * 0.25})`;
+    ctx.strokeStyle = isReaver
+      ? `rgba(244, 63, 94, ${0.55 + Math.sin(ts * 0.014) * 0.25})`
+      : `rgba(52, 211, 153, ${0.55 + Math.sin(ts * 0.014) * 0.25})`;
     ctx.lineWidth = 2;
     ctx.beginPath();
     ctx.arc(entity.x * TILE_SIZE, entity.y * TILE_SIZE - ez * 0.5, 22, 0, Math.PI * 2);
@@ -2026,6 +2184,50 @@ function drawEntityChargesAndAuras(ctx, assets, ts, entity) {
     const pxCenter = entity.x * TILE_SIZE;
     const pyCenter = entity.y * TILE_SIZE;
     ctx.save();
+    if (uc.isEclipse) {
+      // For PvP rival, also draw ground star & eclipse since rival doesn't run the local pre-sprite pass
+      if (entity !== runtime.state?.player) {
+        const rcSheet = assets.vfx_blood_ritual_circle;
+        const rcMeta = VFX_SHEET_META.vfx_blood_ritual_circle;
+        if (rcSheet && rcMeta) {
+          const rcFrame = Math.floor((ts * 0.022) % rcMeta.frames);
+          const rcSz = radPx * 2.15;
+          ctx.save();
+          ctx.globalAlpha = 0.92;
+          drawGridVfxFrame(ctx, rcSheet, rcMeta, rcFrame, pxCenter - rcSz * 0.5, pyCenter + 14 - rcSz * 0.84, rcSz, rcSz);
+          ctx.restore();
+        }
+        const ecSheet = assets.vfx_reaver_crimson_eclipse;
+        const ecMeta = VFX_SHEET_META.vfx_reaver_crimson_eclipse;
+        if (ecSheet && ecMeta) {
+          const ecFrame = Math.min(ecMeta.frames - 1, Math.floor(prog * ecMeta.frames));
+          const ecSz = Math.min(220, radPx * 1.4);
+          ctx.save();
+          ctx.globalAlpha = 0.96;
+          drawGridVfxFrame(ctx, ecSheet, ecMeta, ecFrame, pxCenter - ecSz * 0.5, pyCenter - 28 - ecSz * 0.86 - ez, ecSz, ecSz);
+          ctx.restore();
+        }
+      }
+      // Subtle crimson expanding charge ring
+      ctx.strokeStyle = `rgba(244, 63, 94, ${0.55 + prog * 0.4})`;
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.arc(pxCenter, pyCenter, radPx * prog, 0, Math.PI * 2);
+      ctx.stroke();
+
+      // Bats swirling in front around the ritual circle
+      const batSheet = assets.vfx_bat_swarm;
+      const batMeta = VFX_SHEET_META.vfx_bat_swarm;
+      if (batSheet && batMeta) {
+        const batFrame = Math.floor((ts * 0.024) % batMeta.frames);
+        const batSz = radPx * 1.55;
+        ctx.save();
+        ctx.globalAlpha = 0.92;
+        drawGridVfxFrame(ctx, batSheet, batMeta, batFrame, pxCenter - batSz * 0.5, pyCenter + 10 - batSz * 0.8 - ez, batSz, batSz);
+        ctx.restore();
+      }
+      ctx.restore();
+    } else {
     const grad = ctx.createRadialGradient(pxCenter, pyCenter, 6, pxCenter, pyCenter, radPx);
     grad.addColorStop(0, `rgba(254, 249, 195, ${0.18 + prog * 0.16})`);
     grad.addColorStop(0.65, `rgba(251, 191, 36, ${0.08 + prog * 0.1})`);
@@ -2075,6 +2277,7 @@ function drawEntityChargesAndAuras(ctx, assets, ts, entity) {
       ctx.stroke();
     }
     ctx.restore();
+    }
   }
 
   if (entity.valiantCharge) {
@@ -2237,24 +2440,49 @@ function drawEntityChargesAndAuras(ctx, assets, ts, entity) {
   }
 
   if (entity.retributionTimer > 0) {
-    const radPx = (entity.retributionRadius || 2.1) * TILE_SIZE;
-    ctx.save();
-    if (assets.vfx_damage_aoe_field) {
-      ctx.imageSmoothingEnabled = false;
-      ctx.globalAlpha = 0.72 + Math.sin(ts * 0.01) * 0.15;
-      ctx.translate(entity.x * TILE_SIZE, entity.y * TILE_SIZE);
-      ctx.rotate(ts * 0.001);
-      const sz = radPx * 2.12;
-      ctx.drawImage(assets.vfx_damage_aoe_field, -sz / 2, -sz / 2, sz, sz);
+    if (entity.heroClass === "reaver") {
+      const shroudMeta = VFX_SHEET_META.vfx_reaver_shroud_front;
+      if (shroudMeta && (assets.vfx_reaver_shroud_front || assets.vfx_reaver_shroud_glow)) {
+        const frameIdx = Math.floor((ts * 0.022) % shroudMeta.frames);
+        const dw = 92;
+        const dh = 92;
+        const sx = entity.x * TILE_SIZE - dw * 0.5;
+        const sy = entity.y * TILE_SIZE + 14 - ez * 0.5 - dh * 0.82;
+        ctx.save();
+        if (entity !== runtime.state?.player) {
+          ctx.globalAlpha = 0.92;
+          if (assets.vfx_reaver_shroud_ground) drawGridVfxFrame(ctx, assets.vfx_reaver_shroud_ground, shroudMeta, frameIdx, sx, sy, dw, dh);
+          if (assets.vfx_reaver_shroud_behind) drawGridVfxFrame(ctx, assets.vfx_reaver_shroud_behind, shroudMeta, frameIdx, sx, sy, dw, dh);
+        }
+        ctx.globalAlpha = 0.95;
+        if (assets.vfx_reaver_shroud_front) drawGridVfxFrame(ctx, assets.vfx_reaver_shroud_front, shroudMeta, frameIdx, sx, sy, dw, dh);
+        if (assets.vfx_reaver_shroud_glow) {
+          ctx.globalCompositeOperation = "lighter";
+          ctx.globalAlpha = 0.85;
+          drawGridVfxFrame(ctx, assets.vfx_reaver_shroud_glow, shroudMeta, frameIdx, sx, sy, dw, dh);
+        }
+        ctx.restore();
+      }
     } else {
-      ctx.strokeStyle = `rgba(239, 68, 68, ${0.55 + Math.sin(ts * 0.012) * 0.25})`;
-      ctx.lineWidth = 2.2;
-      ctx.setLineDash([6, 4]);
-      ctx.beginPath();
-      ctx.arc(entity.x * TILE_SIZE, entity.y * TILE_SIZE, radPx, 0, Math.PI * 2);
-      ctx.stroke();
+      const radPx = (entity.retributionRadius || 2.1) * TILE_SIZE;
+      ctx.save();
+      if (assets.vfx_damage_aoe_field) {
+        ctx.imageSmoothingEnabled = false;
+        ctx.globalAlpha = 0.72 + Math.sin(ts * 0.01) * 0.15;
+        ctx.translate(entity.x * TILE_SIZE, entity.y * TILE_SIZE);
+        ctx.rotate(ts * 0.001);
+        const sz = radPx * 2.12;
+        ctx.drawImage(assets.vfx_damage_aoe_field, -sz / 2, -sz / 2, sz, sz);
+      } else {
+        ctx.strokeStyle = `rgba(239, 68, 68, ${0.55 + Math.sin(ts * 0.012) * 0.25})`;
+        ctx.lineWidth = 2.2;
+        ctx.setLineDash([6, 4]);
+        ctx.beginPath();
+        ctx.arc(entity.x * TILE_SIZE, entity.y * TILE_SIZE, radPx, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+      ctx.restore();
     }
-    ctx.restore();
   }
 
   if (entity.tempAtkTimer > 0 && entity !== runtime.state?.player) {
@@ -2264,7 +2492,7 @@ function drawEntityChargesAndAuras(ctx, assets, ts, entity) {
     drawHasteRegenAura(ctx, assets, ts, entity, ez);
   }
 
-  if (entity.tempDefTimer > 0 && !(entity.manaShieldTimer > 0)) {
+  if (entity.tempDefTimer > 0 && !(entity.manaShieldTimer > 0) && entity.heroClass !== "reaver") {
     ctx.save();
     if (assets.vfx_aegis_guard) {
       ctx.imageSmoothingEnabled = false;

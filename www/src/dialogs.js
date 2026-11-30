@@ -686,7 +686,7 @@ export function openShopDialog(shop) {
       const card = document.createElement("button");
       card.type = "button";
       card.className = `skill-swap-card ${isUlt ? "ult" : ""} ${isSelected ? "selected" : ""}`;
-      card.innerHTML = `<img src="${cand.icon}" alt="" /><div class="skill-swap-card-body"><strong>${cand.name}${isUlt ? " (ULT)" : ""}</strong><span class="skill-swap-meta">${cand.mpCost} MP · ${cand.cooldowns[0]}s CD · Max Lv ${cand.maxRank}</span><span class="skill-swap-desc">${cand.desc}</span></div>`;
+      card.innerHTML = `<img src="${cand.icon}" alt="" /><div class="skill-swap-card-body"><strong>${cand.name}${isUlt ? " (ULT)" : ""}</strong><span class="skill-swap-meta"${p.heroClass === "reaver" ? ' style="color:#fb7185"' : ""}>${cand.hpCostPct ? `${Math.round(cand.hpCostPct * 100)}% HP` : `${cand.mpCost} MP`} · ${cand.cooldowns[0]}s CD · Max Lv ${cand.maxRank}</span><span class="skill-swap-desc">${cand.desc}</span></div>`;
       card.addEventListener("click", () => { swapState.candidateId = cand.id; renderSkillSwapPanel(locked); });
       grid.appendChild(card);
     }

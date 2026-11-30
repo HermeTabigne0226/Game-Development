@@ -502,7 +502,10 @@ export function updateCooldownUI() {
     if (overlay) overlay.style.transform = `scaleY(${ratio})`;
     const costLabel = btn.querySelector(".spell-meta span");
     const effectiveCost = isPvp ? 0 : Math.max(1, Math.round(sp.mpCost * mpDiscount));
-    const outOfMana = !isPvp && !locked && p.mp < effectiveCost;
+    const isBloodMagic = !isPvp && !locked && p.heroClass === "reaver" && p.mp < effectiveCost;
+    const bloodHpCost = isBloodMagic ? effectiveCost - Math.max(0, Math.floor(p.mp)) : 0;
+    const canBloodCast = isBloodMagic && p.hp > bloodHpCost;
+    const outOfMana = !isPvp && !locked && p.mp < effectiveCost && !canBloodCast;
     if (costLabel) {
       costLabel.textContent = locked
         ? canUpgrade
@@ -514,7 +517,9 @@ export function updateCooldownUI() {
           ? "Out of Mana"
           : isPvp
             ? `Lv${rank}/${sp.maxRank} · Free`
-            : `Lv${rank}/${sp.maxRank} · ${effectiveCost} MP`;
+            : canBloodCast
+              ? `Lv${rank}/${sp.maxRank} · ${Math.max(0, Math.floor(p.mp))}MP+${bloodHpCost}HP`
+              : `Lv${rank}/${sp.maxRank} · ${effectiveCost} MP`;
     }
     btn.classList.toggle("locked", locked);
     btn.classList.toggle("out-of-mana", outOfMana && cd <= 0);
@@ -542,7 +547,10 @@ export function updateCooldownUI() {
     const locked = rank <= 0;
     const cd = s.spellCooldowns[sp.id] || 0;
     const effectiveCost = isPvp ? 0 : Math.max(1, Math.round(sp.mpCost * mpDiscount));
-    const outOfMana = !isPvp && !locked && p.mp < effectiveCost;
+    const isBloodMagic = !isPvp && !locked && p.heroClass === "reaver" && p.mp < effectiveCost;
+    const bloodHpCost = isBloodMagic ? effectiveCost - Math.max(0, Math.floor(p.mp)) : 0;
+    const canBloodCast = isBloodMagic && p.hp > bloodHpCost;
+    const outOfMana = !isPvp && !locked && p.mp < effectiveCost && !canBloodCast;
     const maxed = rank >= sp.maxRank;
     const reqHeroLv = !maxed && sp.reqLevels ? sp.reqLevels[rank] : null;
     const canUpgrade = !maxed && (p.skillPoints || 0) > 0 && (reqHeroLv === null || p.level >= reqHeroLv);
@@ -891,7 +899,7 @@ export function updateUI() {
             <strong>[${idx + 1}] ${sp.name}${sp.isUltimate ? " · ULT" : ""}</strong>
             <span class="stats-skill-rank">${rankText}</span>
           </div>
-          <span class="stats-skill-sub">${sp.mpCost} MP · ${cd}s CD</span>
+          <span class="stats-skill-sub"${p.heroClass === "reaver" ? ' style="color:#fb7185"' : ""}>${sp.hpCostPct ? `${Math.round(sp.hpCostPct * 100)}% HP` : `${sp.mpCost} MP`} · ${cd}s CD</span>
           <span class="stats-skill-desc">${sp.desc}</span>
         </div>
       `;

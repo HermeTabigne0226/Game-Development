@@ -215,4 +215,19 @@ describe("combat.js — Damage, Passives, Mitigation & Leveling", () => {
     assert.ok(enemy.hp < 100, "Sanguine Reap should damage nearby enemy");
     assert.ok(runtime.state.player.hp > 50, "Sanguine Reap should heal Reaver on hit");
   });
+
+  it("Crimson Reaver Blood Magic consumes remaining MP + HP when out of MP", async () => {
+    const { castSpell } = await import("../src/combat.js");
+    runtime.state.player.heroClass = "reaver";
+    runtime.state.player.hp = 60;
+    runtime.state.player.maxHp = 100;
+    runtime.state.player.mp = 3;
+    runtime.state.player.maxMp = 20;
+    runtime.state.player.skillRanks = { feast_of_the_warlock: 1 }; // costs 13 MP -> 3 MP + 10 HP
+
+    castSpell("feast_of_the_warlock");
+    assert.equal(runtime.state.player.mp, 0, "Remaining MP should be consumed");
+    assert.equal(runtime.state.player.hp, 50, "Should spend 10 HP via Blood Magic when 10 MP short");
+    assert.ok(runtime.state.player.feastWarlock, "Should trigger Feast of the Warlock via Blood Magic");
+  });
 });
