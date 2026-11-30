@@ -36,6 +36,7 @@ import {
   grantRandomRelic,
   isBetterEquipmentItem,
   isItemAllowedForClass,
+  isTouchOnlyDevice,
   isWeaponSubPairValid,
   keys,
   loadSavedRun,
@@ -59,6 +60,10 @@ function escapeHtml(val) {
     .replace(/>/g, "&gt;")
     .replace(/"/g, "&quot;")
     .replace(/'/g, "&#39;");
+}
+
+function spaceHint() {
+  return isTouchOnlyDevice() ? "" : " [Space]";
 }
 
 export function useInventoryItem(index) {
@@ -316,7 +321,7 @@ export function openItemActionDialog(index) {
   const primaryBtn = document.createElement("button");
   primaryBtn.type = "button";
   primaryBtn.className = "btn btn-primary";
-  primaryBtn.textContent = item.type === "consumable" ? "Consume / Use [Space]" : classAllowed ? "Equip [Space]" : "Class Not Match";
+  primaryBtn.textContent = item.type === "consumable" ? `Consume / Use${spaceHint()}` : classAllowed ? `Equip${spaceHint()}` : "Class Not Match";
   primaryBtn.disabled = !classAllowed;
   primaryBtn.addEventListener("click", () => {
     useInventoryItem(index);
@@ -838,7 +843,7 @@ export function openShopDialog(shop) {
         sellBtn.textContent = locked
           ? `+${sellVal}g (Locked)`
           : activeShopPane === "sell"
-            ? `Sell (+${sellVal}g) [Space]`
+            ? `Sell (+${sellVal}g)${spaceHint()}`
             : `Sell (+${sellVal}g)`;
         sellBtn.disabled = locked;
         sellBtn.addEventListener("click", () => {
@@ -973,7 +978,7 @@ export function openShopDialog(shop) {
           buyBtn.textContent = "Inventory Full";
           buyBtn.title = "Your satchel is full — sell an item first.";
         } else {
-          buyBtn.textContent = activeShopPane === "buy" ? `Buy (${entry.price}g) [Space]` : `Buy (${entry.price}g)`;
+          buyBtn.textContent = activeShopPane === "buy" ? `Buy (${entry.price}g)${spaceHint()}` : `Buy (${entry.price}g)`;
           buyBtn.disabled = p.gold < entry.price;
         }
         buyBtn.addEventListener("click", () => {
@@ -1263,7 +1268,7 @@ export function openForgeDialog(prop = null) {
           : maxed
             ? `Max +${tierCfg.maxLv}`
             : activeForgePane === "temper"
-              ? `Temper (${cost}g) [Space]`
+              ? `Temper (${cost}g)${spaceHint()}`
               : `Temper (${cost}g)`;
         btn.disabled = !classAllowed || maxed || p.gold < cost;
         btn.addEventListener("click", () => {
@@ -1382,7 +1387,7 @@ export function openForgeDialog(prop = null) {
         btn.type = "button";
         btn.id = "forge-btn-active-salvage";
         btn.className = "btn btn-secondary";
-        btn.textContent = activeForgePane === "salvage" ? `Salvage (+${val}g) [Space]` : `Salvage (+${val}g)`;
+        btn.textContent = activeForgePane === "salvage" ? `Salvage (+${val}g)${spaceHint()}` : `Salvage (+${val}g)`;
         btn.addEventListener("click", () => {
           p.inventory.splice(idx, 1);
           p.gold += val;
