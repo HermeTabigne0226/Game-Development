@@ -4263,28 +4263,39 @@ body.pvp-active .canvas-frame {
 @media (max-height: 540px), (max-width: 960px) and (pointer: coarse) {
   #shop-dialog,
   #forge-dialog {
-    max-height: 96dvh;
+    width: min(960px, 98vw);
+    max-width: min(960px, 98vw);
+    max-height: 97dvh;
   }
   .shop-card {
-    max-height: 95dvh;
-    padding: 8px 10px;
-    gap: 5px;
+    max-height: 96dvh;
+    padding: 7px 10px;
+    gap: 4px;
     overflow-y: auto;
     -webkit-overflow-scrolling: touch;
   }
-  .shop-card .dialog-head h2 {
-    font-size: 0.92rem;
+  .shop-card .dialog-header {
+    margin-bottom: 0;
+  }
+  .shop-card .dialog-header .eyebrow {
+    font-size: 0.6rem;
+    line-height: 1.1;
+  }
+  .shop-card .dialog-header h1 {
+    font-size: 1rem;
+    line-height: 1.15;
+    margin: 0;
   }
   .shop-status {
-    padding: 4px 8px;
-    font-size: 0.68rem;
+    padding: 3px 8px;
+    font-size: 0.66rem;
   }
   .shop-split-grid {
     gap: 8px;
   }
   .shop-pane {
     padding: 6px;
-    gap: 5px;
+    gap: 4px;
   }
   .shop-pane-head {
     padding-bottom: 3px;
@@ -4298,7 +4309,7 @@ body.pvp-active .canvas-frame {
   .shop-slot {
     aspect-ratio: auto;
     min-height: 0;
-    height: clamp(32px, 8.6dvh, 46px);
+    height: clamp(31px, 8.1dvh, 44px);
   }
   .shop-slot img {
     width: clamp(18px, 4.6dvh, 26px);
