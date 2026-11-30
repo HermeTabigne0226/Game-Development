@@ -1,8 +1,17 @@
 // Game data: classes, storyline acts, relics, items, spells, enemies, elites, and meta-upgrades
 
-export const GAME_VERSION = "v.1.3.2.7 Beta";
+export const GAME_VERSION = "v.1.3.2.8 Beta";
 
 export const HERO_PATCH_NOTES = [
+  {
+    version: "v.1.3.2.8 Beta",
+    title: "Skill Channeling & Charge Attack Polish",
+    notes: [
+      "Channel & Charge Guard: Basic attacks are now disabled while channeling or charging skills (Pyroclast Beam, Valiant Charge, Radiant Cleave, Divine Cataclysm, Skyfall Judgment).",
+      "Aim & Redirect Preserved: Attack wheel still aims Pyroclast Beam and redirects Valiant Charge during windup.",
+      "Gale Force (Ranger): Still allows basic attacks while active.",
+    ],
+  },
   {
     version: "v.1.3.2.7 Beta",
     title: "Archmage — Pyroclast Beam & Inferno Vortex Reworks",
@@ -33,6 +42,20 @@ export const HERO_PATCH_NOTES = [
 ];
 
 export const PATCH_NOTES = [
+  {
+    version: "v.1.3.2.8 Beta",
+    title: "Mobile Optimization, Shop/Forge Polish & Skill Casting Update",
+    icons: [
+      { src: "assets/generated/skill_pyro_beam.png", label: "Skill Casting Polish" },
+      { src: "assets/effects/lightning/thunderclap/lit/grid/sprite-sheet.png", label: "Thunderclap VFX" },
+      { src: "assets/jan_gamedev_logo.jpg", label: "Updater & Stability" },
+    ],
+    notes: [
+      "Mobile Stability & In-Game Performance: Pooled WebAudio SFX buffers/voices, skipped hidden-drawer DOM rebuilds during combat, paused background canvas rendering, and disabled mobile shadowBlur passes.",
+      "Shop & Forge Mobile Polish: Removed the idle green Shop banner so 5x4 grids fill cleanly, added a red clickable Inventory Full button, and hid desktop [Space] hints on touchscreens.",
+      "Updater & Skill Casting: Added Redownload APK and a cleaner Check for Updates modal; disabled basic attacks during channeled/charged skills while keeping aim/redirect and Gale Force attacks.",
+    ],
+  },
   {
     version: "v.1.3.2.7 Beta",
     title: "Mobile Touch Drag-to-Equip, Menu Polish & Lighter APK",
