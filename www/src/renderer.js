@@ -1946,63 +1946,125 @@ export function renderFrame(ts) {
     ctx.restore();
   }
 
-  // Screen-space Skill Charging Indicator for all charging skills
-  const activeCharge = p.ultCharge
-    ? {
-        name: p.ultCharge.spell?.name || (p.ultCharge.isEclipse ? "Crimson Eclipse" : "Skyfall Judgment"),
-        timer: Math.max(0, p.ultCharge.timer),
-        duration: Math.max(0.05, p.ultCharge.duration || 1.0),
-        color: p.ultCharge.isEclipse ? "#f43f5e" : "#facc15",
-        glow: p.ultCharge.isEclipse ? "rgba(244, 63, 94, 0.7)" : "rgba(250, 204, 21, 0.7)",
-      }
-    : p.radiantCharge
-    ? {
-        name: p.radiantCharge.spell?.name || "Radiant Cleave",
-        timer: Math.max(0, p.radiantCharge.timer),
-        duration: Math.max(0.05, p.radiantCharge.duration || 0.55),
-        color: "#facc15",
-        glow: "rgba(250, 204, 21, 0.7)",
-      }
-    : p.valiantCharge && p.valiantCharge.phase === "charge"
-    ? {
-        name: p.valiantCharge.spell?.name || "Valiant Charge",
-        timer: Math.max(0, p.valiantCharge.timer),
-        duration: Math.max(0.05, p.valiantCharge.duration || 0.45),
-        color: "#fbbf24",
-        glow: "rgba(251, 191, 36, 0.7)",
-      }
-    : null;
-  if (activeCharge) {
-    const pct = Math.max(0, Math.min(1, 1 - activeCharge.timer / activeCharge.duration));
-    const barW = Math.min(240, Math.max(170, canvas.width * 0.34));
-    const barH = 12;
+  // Compact Skill Charging & Active Duration Bars above the bottom HUD
+  const skillBars = [];
+  if (p.ultCharge) {
+    const dur = Math.max(0.05, p.ultCharge.duration || 1.0);
+    const rem = Math.max(0, p.ultCharge.timer);
+    skillBars.push({
+      label: p.ultCharge.spell?.name || (p.ultCharge.isEclipse ? "Crimson Eclipse" : "Skyfall Judgment"),
+      rem,
+      pct: Math.max(0, Math.min(1, 1 - rem / dur)),
+      color: p.ultCharge.isEclipse ? "#f43f5e" : "#facc15",
+      isCharge: true,
+    });
+  }
+  if (p.radiantCharge) {
+    const dur = Math.max(0.05, p.radiantCharge.duration || 0.55);
+    const rem = Math.max(0, p.radiantCharge.timer);
+    skillBars.push({
+      label: p.radiantCharge.spell?.name || "Radiant Cleave",
+      rem,
+      pct: Math.max(0, Math.min(1, 1 - rem / dur)),
+      color: "#facc15",
+      isCharge: true,
+    });
+  }
+  if (p.valiantCharge && p.valiantCharge.phase === "charge") {
+    const dur = Math.max(0.05, p.valiantCharge.duration || 0.45);
+    const rem = Math.max(0, p.valiantCharge.timer);
+    skillBars.push({
+      label: p.valiantCharge.spell?.name || "Valiant Charge",
+      rem,
+      pct: Math.max(0, Math.min(1, 1 - rem / dur)),
+      color: "#fbbf24",
+      isCharge: true,
+    });
+  }
+  if (p.feastWarlock && p.feastWarlock.timer > 0) {
+    const dur = Math.max(0.05, p.feastWarlock.spell?.duration || 2.0);
+    skillBars.push({ label: "Feast of the Warlock", rem: p.feastWarlock.timer, pct: Math.min(1, p.feastWarlock.timer / dur), color: "#f43f5e" });
+  }
+  if (p.pyroBeam && p.pyroBeam.timer > 0) {
+    const dur = Math.max(0.05, p.pyroBeam.duration || 2.0);
+    skillBars.push({ label: "Pyroclast Beam", rem: p.pyroBeam.timer, pct: Math.min(1, p.pyroBeam.timer / dur), color: "#f97316" });
+  }
+  if (p.rapidSlash && p.rapidSlash.timer > 0) {
+    const dur = Math.max(0.05, p.rapidSlash.duration || 1.6);
+    skillBars.push({ label: "Sacred Tempest", rem: p.rapidSlash.timer, pct: Math.min(1, p.rapidSlash.timer / dur), color: "#fde047" });
+  }
+  if (p.leafTempest && p.leafTempest.timer > 0) {
+    const dur = Math.max(0.05, p.leafTempest.duration || 3.5);
+    skillBars.push({ label: "Leaf Tempest", rem: p.leafTempest.timer, pct: Math.min(1, p.leafTempest.timer / dur), color: "#4ade80" });
+  }
+  if (p.stormField && p.stormField.timer > 0) {
+    const dur = Math.max(0.05, p.stormField.duration || 4.0);
+    skillBars.push({ label: "Tempest Field", rem: p.stormField.timer, pct: Math.min(1, p.stormField.timer / dur), color: "#38bdf8" });
+  }
+  if ((p.manaShieldTimer || 0) > 0) {
+    skillBars.push({ label: "Mana Shield", rem: p.manaShieldTimer, pct: Math.min(1, p.manaShieldTimer / 5.0), color: "#38bdf8" });
+  }
+  if ((p.retributionTimer || 0) > 0) {
+    const isReaver = p.heroClass === "reaver";
+    skillBars.push({
+      label: isReaver ? "Hematic Shroud" : "Seal of Retribution",
+      rem: p.retributionTimer,
+      pct: Math.min(1, p.retributionTimer / (isReaver ? 4.5 : 5.0)),
+      color: isReaver ? "#e11d48" : "#facc15",
+    });
+  }
+  if ((p.tempAtkTimer || 0) > 0) {
+    const isReaver = p.heroClass === "reaver";
+    skillBars.push({
+      label: isReaver ? "Pact of the Chalice" : "Battle Rally",
+      rem: p.tempAtkTimer,
+      pct: Math.min(1, p.tempAtkTimer / 5.0),
+      color: isReaver ? "#fb7185" : "#fb923c",
+    });
+  } else if ((p.hasteTimer || 0) > 0 && !p.feastWarlock && !p.stormField) {
+    skillBars.push({ label: "Haste", rem: p.hasteTimer, pct: Math.min(1, p.hasteTimer / 4.0), color: "#34d399" });
+  }
+
+  if (skillBars.length > 0) {
+    const barW = 156;
+    const barH = 6;
+    const rowH = 22;
     const bx = (canvas.width - barW) * 0.5;
-    const by = canvas.height - (isMobileLayout() ? 104 : 112);
+    const baseY = canvas.height - (isMobileLayout() ? 94 : 98);
     ctx.save();
-    ctx.font = "800 12px system-ui, sans-serif";
-    ctx.textAlign = "center";
-    ctx.textBaseline = "bottom";
-    ctx.strokeStyle = "rgba(0,0,0,0.85)";
-    ctx.lineWidth = 3;
-    const label = `CHARGING ${activeCharge.name.toUpperCase()} · ${activeCharge.timer.toFixed(1)}s`;
-    ctx.strokeText(label, canvas.width * 0.5, by - 5);
-    ctx.fillStyle = activeCharge.color;
-    ctx.fillText(label, canvas.width * 0.5, by - 5);
+    for (let i = 0; i < Math.min(4, skillBars.length); i++) {
+      const sb = skillBars[i];
+      const ry = baseY - i * rowH;
+      // Compact pill backdrop
+      ctx.fillStyle = "rgba(15, 23, 42, 0.78)";
+      ctx.strokeStyle = "rgba(255, 255, 255, 0.16)";
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.roundRect(bx - 6, ry - 12, barW + 12, 20, 6);
+      ctx.fill();
+      ctx.stroke();
 
-    ctx.fillStyle = "rgba(15, 23, 42, 0.88)";
-    ctx.strokeStyle = "rgba(255, 255, 255, 0.28)";
-    ctx.lineWidth = 1.5;
-    ctx.beginPath();
-    ctx.roundRect(bx, by, barW, barH, 6);
-    ctx.fill();
-    ctx.stroke();
+      // Label left, remaining time right
+      ctx.font = "700 10px system-ui, sans-serif";
+      ctx.textBaseline = "bottom";
+      ctx.textAlign = "left";
+      ctx.fillStyle = sb.color;
+      ctx.fillText(sb.isCharge ? `▸ ${sb.label}` : sb.label, bx, ry - 1);
+      ctx.textAlign = "right";
+      ctx.fillStyle = "#e2e8f0";
+      ctx.fillText(`${sb.rem.toFixed(1)}s`, bx + barW, ry - 1);
 
-    ctx.shadowColor = activeCharge.glow;
-    ctx.shadowBlur = 10;
-    ctx.fillStyle = activeCharge.color;
-    ctx.beginPath();
-    ctx.roundRect(bx + 2, by + 2, Math.max(4, (barW - 4) * pct), barH - 4, 4);
-    ctx.fill();
+      // Progress track & fill
+      ctx.fillStyle = "rgba(30, 41, 59, 0.9)";
+      ctx.beginPath();
+      ctx.roundRect(bx, ry, barW, barH, 3);
+      ctx.fill();
+
+      ctx.fillStyle = sb.color;
+      ctx.beginPath();
+      ctx.roundRect(bx, ry, Math.max(3, barW * sb.pct), barH, 3);
+      ctx.fill();
+    }
     ctx.restore();
   }
 
