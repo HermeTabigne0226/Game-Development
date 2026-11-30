@@ -1075,13 +1075,14 @@ export function castSpell(spellId) {
     s.shake = Math.max(s.shake, 5.0);
 
     const dmg = Math.round(stats.atk * spell.mults[rIdx]) + (spell.flats?.[rIdx] || 0);
-    // Sustained flamethrower: re-aims with the caster's live direction for 2s (ticks every 0.25s)
+    // Sustained flamethrower: re-aims with live direction for 2s (ticks every 0.25s), ramping damage per consecutive hit
     p.pyroBeam = {
       timer: 2.0,
       tickInterval: 0.25,
       tickTimer: 0,
       range: maxRange,
-      tickDmg: Math.max(1, Math.round(dmg * 0.12)),
+      tickDmg: Math.max(1, Math.round(dmg * 0.11)),
+      hitStacks: new Map(),
       name: spell.name,
       vfx: beamVfx,
     };

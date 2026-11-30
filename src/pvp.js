@@ -1351,6 +1351,19 @@ export function updatePvpFrame(dt) {
     opp.y += (opp.targetY - opp.y) * Math.min(1, dt * 16);
     if (opp.hurtTimer > 0) opp.hurtTimer = Math.max(0, opp.hurtTimer - dt);
     if (opp.chilled > 0) opp.chilled = Math.max(0, opp.chilled - dt);
+    // Pyroclast Beam burn DoT on the rival
+    if ((opp.pyroBurnTimer || 0) > 0 && opp.hp > 0 && !s.pvpRoundEnded) {
+      opp.pyroBurnTimer = Math.max(0, opp.pyroBurnTimer - dt);
+      opp.pyroBurnTick = (opp.pyroBurnTick || 0) - dt;
+      if (opp.pyroBurnTick <= 0) {
+        opp.pyroBurnTick = 0.5;
+        const burnDmg = Math.max(opp.pyroBurnDmg || 1, Math.ceil(Math.max(0, opp.hp) * 0.01));
+        opp.hp = Math.max(0, opp.hp - burnDmg);
+        spawnDamageText(opp.x, opp.y - 0.5, `-${burnDmg}`, "#fb923c");
+        spawnBurst(opp.x, opp.y, "#fb923c", 3, 0.55);
+        sendPvpHit({ dmg: burnDmg, isCrit: false, source: "Pyro Burn", knockX: 0, knockY: 0, stunDur: 0, freezeDur: 0, chillDur: 0, sunderDur: 0, hitId: `pb_${Date.now()}_${Math.random()}` });
+      }
+    }
     // Inferno Vortex burn on the rival: 1.25% current HP every 0.5s for 3s
     if ((opp.infernoBurnTimer || 0) > 0 && opp.hp > 0 && !s.pvpRoundEnded) {
       opp.infernoBurnTimer = Math.max(0, opp.infernoBurnTimer - dt);

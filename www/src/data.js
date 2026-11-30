@@ -5,8 +5,9 @@ export const GAME_VERSION = "v.1.3.2.7 Beta";
 export const HERO_PATCH_NOTES = [
   {
     version: "v.1.3.2.7 Beta",
-    title: "Archmage — Inferno Vortex Rework",
+    title: "Archmage — Pyroclast Beam & Inferno Vortex Reworks",
     notes: [
+      "Pyroclast Beam (Archmage Skill 1): Sustained beam damage now ramps up over time (+22% per consecutive tick, up to 2.10x) while locked onto an enemy, and applies a lingering 2.5s Pyro Burn DoT.",
       "Inferno Vortex (Archmage Skill 2): Removed initial cast/impact burst damage. Now slows enemies inside the vortex, lasts longer (3.2s), deals balanced sustained vortex DPS + Inferno Burn DoT, and caps its visual/zone growth at a fixed max size.",
     ],
   },
@@ -1238,7 +1239,7 @@ export const SPELLS = [
     range: 6.8,
     type: "pyro_beam",
     icon: "assets/generated/skill_pyro_beam.png",
-    desc: "[Mage · Skill 1] Blast a scorching Fire Beam piercing every enemy in its path for 135%–198% ATK (Lv 1, 3, 5, 7).",
+    desc: "[Mage · Skill 1] Channel a scorching Fire Beam (2.0s) whose damage ramps up (+22%/tick, max 2.1x) while locked onto foes and inflicts Pyro Burn DoT (Lv 1, 3, 5, 7).",
     color: "#f97316",
   },
   {

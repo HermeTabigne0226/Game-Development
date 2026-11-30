@@ -483,6 +483,20 @@ export function updateEnemiesAndBosses(dt) {
       }
     }
 
+    // Pyroclast Beam burn DoT: base + 1% current HP every 0.5s for 2.5s
+    if ((e.pyroBurnTimer || 0) > 0) {
+      e.pyroBurnTimer = Math.max(0, e.pyroBurnTimer - dt);
+      e.pyroBurnTick = (e.pyroBurnTick || 0) - dt;
+      if (e.pyroBurnTick <= 0) {
+        e.pyroBurnTick = 0.5;
+        let burn = Math.max(e.pyroBurnDmg || 1, Math.ceil(Math.max(0, e.hp) * 0.01));
+        if (e.isBoss) burn = Math.min(burn, Math.max(2, (e.pyroBurnDmg || 2) * 2));
+        spawnBurst(e.x, e.y, "#fb923c", 3, 0.55);
+        damageEnemy(e, burn, false, "Pyro Burn", 0, 0, { noOnHit: true, isAoe: true });
+        if (e.hp <= 0) continue;
+      }
+    }
+
     // Inferno Vortex burn: 1.25% of current HP every 0.5s for 3s
     if ((e.infernoBurnTimer || 0) > 0) {
       e.infernoBurnTimer = Math.max(0, e.infernoBurnTimer - dt);

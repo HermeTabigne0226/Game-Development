@@ -2004,13 +2004,30 @@ export function updateSimulation(dt) {
       }
       const ex = p.x + bx * endDist;
       const ey = p.y + by * endDist;
+      const hitKeys = new Set();
       for (const e of [...s.level.enemies]) {
         if (distPointToSegment(e.x, e.y, p.x, p.y, ex, ey) <= 0.78) {
-          // Burn: extra 1.5% of the target's current HP per tick (capped on bosses)
-          let burn = Math.max(1, Math.ceil(Math.max(0, e.hp) * 0.015));
-          if (e.isBoss) burn = Math.min(burn, Math.max(1, Math.round(pb.tickDmg * 1.5)));
-          damageEnemy(e, pb.tickDmg + burn, false, pb.name, bx * 0.8, by * 0.8, { isSkill: true, pierce: true, isAoe: true, noOnHit: true });
+          const key = e.uid ?? e;
+          hitKeys.add(key);
+          const stacks = Math.min(6, (pb.hitStacks?.get(key) || 0) + 1);
+          pb.hitStacks?.set(key, stacks);
+          const rampMult = 1 + (stacks - 1) * 0.22;
+          const hitDmg = Math.max(1, Math.round(pb.tickDmg * rampMult));
+          damageEnemy(e, hitDmg, false, pb.name, bx * 0.8, by * 0.8, { isSkill: true, pierce: true, isAoe: true, noOnHit: true });
+          if (e.hp > 0) {
+            e.pyroBurnTimer = 2.5;
+            e.pyroBurnTick = e.pyroBurnTick || 0.5;
+            e.pyroBurnDmg = Math.max(1, Math.round(pb.tickDmg * 0.55));
+          }
           spawnBurst(e.x, e.y, "#f97316", 4, 0.7);
+        }
+      }
+      if (pb.hitStacks) {
+        for (const [key, st] of pb.hitStacks.entries()) {
+          if (!hitKeys.has(key)) {
+            if (st > 1) pb.hitStacks.set(key, st - 1);
+            else pb.hitStacks.delete(key);
+          }
         }
       }
     }
