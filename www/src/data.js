@@ -27,14 +27,16 @@ export const HERO_PATCH_NOTES = [
 export const PATCH_NOTES = [
   {
     version: "v.1.3.2.7 Beta",
-    title: "Mobile Touch Drag-to-Equip, Right-Click Protection & Lighter APK",
+    title: "Mobile Touch Drag-to-Equip, Menu Polish & Lighter APK",
     icons: [
       { src: "assets/generated/slot_silhouettes/sword.png", label: "Touch Drag-to-Equip" },
+      { src: "assets/generated/magic books/magic book _1.png", label: "Mobile Menu & Notes" },
       { src: "assets/generated/slot_silhouettes/shield.png", label: "Right-Click Guard" },
       { src: "assets/generated/game_logo.png", label: "Lighter OGG APK" },
     ],
     notes: [
       "Smooth Mobile Drag & Drop: Rebuilt inventory, equipment, and shortcut dragging for touchscreens with a floating item preview, glowing drop targets, and forgiving edge snapping so holding and dragging to equip or assign shortcuts works reliably.",
+      "Mobile Main Menu & Patch Notes: Styled the mobile menu card to match the centered web layout with smooth vertical scrolling, moved Check Update & JAN GAMEDEV to the bottom-left, and added a tome icon to Patch Notes.",
       "Browser Context Menu Guard: Disabled right-click and long-press image-save menus on the game canvas and UI.",
       "Lighter Mobile Download: Converted background music tracks to OGG audio, cutting mobile app size in half.",
     ],
