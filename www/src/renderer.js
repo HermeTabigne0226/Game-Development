@@ -1946,7 +1946,7 @@ export function renderFrame(ts) {
     ctx.restore();
   }
 
-  // Rectangular Skill Icon Buff & Charging Indicators below the Bag button (border progress, no text)
+  // Rectangular Skill Icon Buff & Charging Indicators below the Bag button (border progress + small secs below)
   const hudSkillsEl = document.getElementById("hud-active-skills");
   if (hudSkillsEl) {
     const skillBuffs = [];
@@ -1957,6 +1957,7 @@ export function renderFrame(ts) {
       skillBuffs.push({
         id: isEc ? "charge_eclipse" : "charge_skyfall",
         icon: p.ultCharge.spell?.icon || (isEc ? "assets/generated/reaver/reaver-skill-icons/128x128/reaver_ult_a_crimson_eclipse.png" : "assets/generated/skill_skyfall_judgment.jpg"),
+        rem,
         pct: Math.max(0, Math.min(1, 1 - rem / dur)),
         color: isEc ? "#f43f5e" : "#facc15",
         glow: isEc ? "rgba(244, 63, 94, 0.65)" : "rgba(250, 204, 21, 0.65)",
@@ -1969,6 +1970,7 @@ export function renderFrame(ts) {
       skillBuffs.push({
         id: "charge_radiant",
         icon: p.radiantCharge.spell?.icon || "assets/generated/skill_radiant_cleave.png",
+        rem,
         pct: Math.max(0, Math.min(1, 1 - rem / dur)),
         color: "#facc15",
         glow: "rgba(250, 204, 21, 0.65)",
@@ -1981,6 +1983,7 @@ export function renderFrame(ts) {
       skillBuffs.push({
         id: "charge_valiant",
         icon: p.valiantCharge.spell?.icon || "assets/generated/skill_valiant_charge.png",
+        rem,
         pct: Math.max(0, Math.min(1, 1 - rem / dur)),
         color: "#fbbf24",
         glow: "rgba(251, 191, 36, 0.65)",
@@ -1992,6 +1995,7 @@ export function renderFrame(ts) {
       skillBuffs.push({
         id: "buff_feast",
         icon: p.feastWarlock.spell?.icon || "assets/generated/reaver/reaver-skill-icons/128x128/reaver_ult_b_feast_of_the_warlock.png",
+        rem: p.feastWarlock.timer,
         pct: Math.min(1, p.feastWarlock.timer / dur),
         color: "#f43f5e",
         glow: "rgba(244, 63, 94, 0.55)",
@@ -2002,6 +2006,7 @@ export function renderFrame(ts) {
       skillBuffs.push({
         id: "buff_pyro",
         icon: "assets/generated/skill_pyro_beam.png",
+        rem: p.pyroBeam.timer,
         pct: Math.min(1, p.pyroBeam.timer / dur),
         color: "#f97316",
         glow: "rgba(249, 115, 22, 0.55)",
@@ -2012,6 +2017,7 @@ export function renderFrame(ts) {
       skillBuffs.push({
         id: "buff_tempest",
         icon: "assets/generated/skill_radiant_cleave.png",
+        rem: p.rapidSlash.timer,
         pct: Math.min(1, p.rapidSlash.timer / dur),
         color: "#fde047",
         glow: "rgba(253, 224, 71, 0.55)",
@@ -2022,6 +2028,7 @@ export function renderFrame(ts) {
       skillBuffs.push({
         id: "buff_leaf",
         icon: "assets/generated/skill_leaf_tempest.png",
+        rem: p.leafTempest.timer,
         pct: Math.min(1, p.leafTempest.timer / dur),
         color: "#4ade80",
         glow: "rgba(74, 222, 128, 0.55)",
@@ -2032,6 +2039,7 @@ export function renderFrame(ts) {
       skillBuffs.push({
         id: "buff_storm",
         icon: "assets/generated/skill_tempest_field.png",
+        rem: p.stormField.timer,
         pct: Math.min(1, p.stormField.timer / dur),
         color: "#38bdf8",
         glow: "rgba(56, 189, 248, 0.55)",
@@ -2041,6 +2049,7 @@ export function renderFrame(ts) {
       skillBuffs.push({
         id: "buff_manashield",
         icon: "assets/generated/skill_mana_shield.png",
+        rem: p.manaShieldTimer,
         pct: Math.min(1, p.manaShieldTimer / 5.0),
         color: "#38bdf8",
         glow: "rgba(56, 189, 248, 0.55)",
@@ -2051,6 +2060,7 @@ export function renderFrame(ts) {
       skillBuffs.push({
         id: "buff_retribution",
         icon: isReaver ? "assets/generated/reaver/reaver-skill-icons/128x128/reaver_3b_hematic_shroud.png" : "assets/generated/skill_seal_retribution.png",
+        rem: p.retributionTimer,
         pct: Math.min(1, p.retributionTimer / (isReaver ? 4.5 : 5.0)),
         color: isReaver ? "#e11d48" : "#facc15",
         glow: isReaver ? "rgba(225, 29, 72, 0.55)" : "rgba(250, 204, 21, 0.55)",
@@ -2061,6 +2071,7 @@ export function renderFrame(ts) {
       skillBuffs.push({
         id: "buff_tempatk",
         icon: isReaver ? "assets/generated/reaver/reaver-skill-icons/128x128/reaver_3a_pact_of_the_chalice.png" : "assets/generated/skill_battle_rally.jpg",
+        rem: p.tempAtkTimer,
         pct: Math.min(1, p.tempAtkTimer / 5.0),
         color: isReaver ? "#fb7185" : "#fb923c",
         glow: isReaver ? "rgba(251, 113, 133, 0.55)" : "rgba(251, 146, 60, 0.55)",
@@ -2069,6 +2080,7 @@ export function renderFrame(ts) {
       skillBuffs.push({
         id: "buff_haste",
         icon: "assets/generated/skill_sovereign_grace.png",
+        rem: p.hasteTimer,
         pct: Math.min(1, p.hasteTimer / 4.0),
         color: "#34d399",
         glow: "rgba(52, 211, 153, 0.55)",
@@ -2080,21 +2092,34 @@ export function renderFrame(ts) {
       if (!activeIds.has(child.dataset.buffId)) child.remove();
     }
     for (const sb of skillBuffs) {
-      let tile = hudSkillsEl.querySelector(`[data-buff-id="${sb.id}"]`);
-      if (!tile) {
-        tile = document.createElement("div");
+      let wrap = hudSkillsEl.querySelector(`[data-buff-id="${sb.id}"]`);
+      if (!wrap) {
+        wrap = document.createElement("div");
+        wrap.className = "hud-skill-buff-wrap";
+        wrap.dataset.buffId = sb.id;
+        const tile = document.createElement("div");
         tile.className = "hud-skill-buff" + (sb.isCharge ? " is-charge" : "");
-        tile.dataset.buffId = sb.id;
         const img = document.createElement("img");
         img.className = "hud-skill-buff-icon";
         img.src = sb.icon;
         img.alt = "";
         tile.appendChild(img);
-        hudSkillsEl.appendChild(tile);
+        const timeEl = document.createElement("span");
+        timeEl.className = "hud-skill-buff-time";
+        wrap.appendChild(tile);
+        wrap.appendChild(timeEl);
+        hudSkillsEl.appendChild(wrap);
       }
-      tile.style.setProperty("--buff-pct", sb.pct.toFixed(3));
-      tile.style.setProperty("--buff-color", sb.color);
-      tile.style.setProperty("--buff-glow", sb.glow);
+      const tile = wrap.firstElementChild;
+      const timeEl = wrap.lastElementChild;
+      if (tile) {
+        tile.style.setProperty("--buff-pct", sb.pct.toFixed(3));
+        tile.style.setProperty("--buff-color", sb.color);
+        tile.style.setProperty("--buff-glow", sb.glow);
+      }
+      if (timeEl) {
+        timeEl.textContent = `${sb.rem.toFixed(1)}s`;
+      }
     }
   }
 
