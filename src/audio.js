@@ -5,6 +5,18 @@ class SoundEngine {
     this.ctx = null;
     this.muted = false;
     this.volumeScale = 1.0;
+    this._noiseBuf = null;
+    this._activeVoices = 0;
+  }
+
+  _getNoiseBuffer(ctx) {
+    if (this._noiseBuf && this._noiseBuf.sampleRate === ctx.sampleRate) return this._noiseBuf;
+    const len = ctx.sampleRate; // 1s reusable white noise buffer
+    const buf = ctx.createBuffer(1, len, ctx.sampleRate);
+    const data = buf.getChannelData(0);
+    for (let i = 0; i < len; i++) data[i] = Math.random() * 2 - 1;
+    this._noiseBuf = buf;
+    return buf;
   }
 
   setLevel(level) {
@@ -28,10 +40,11 @@ class SoundEngine {
 
   playTone(freq, duration, type = "square", volume = 0.08, slideTo = null) {
     const ctx = this._ensureCtx();
-    if (!ctx) return;
+    if (!ctx || this._activeVoices >= 16) return;
     const now = ctx.currentTime;
     const osc = ctx.createOscillator();
     const gain = ctx.createGain();
+    this._activeVoices += 1;
     osc.type = type;
     osc.frequency.setValueAtTime(freq, now);
     if (slideTo) {
@@ -41,6 +54,10 @@ class SoundEngine {
     gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
     osc.connect(gain);
     gain.connect(ctx.destination);
+    osc.onended = () => {
+      this._activeVoices = Math.max(0, this._activeVoices - 1);
+      try { osc.disconnect(); gain.disconnect(); } catch {}
+    };
     osc.start(now);
     osc.stop(now + duration);
   }
@@ -48,28 +65,28 @@ class SoundEngine {
   step() { this.playTone(130, 0.04, "triangle", 0.04, 90); }
   slash() {
     const ctx = this._ensureCtx();
-    if (!ctx) return;
+    if (!ctx || this._activeVoices >= 16) return;
     const now = ctx.currentTime;
-    // Crisp white-noise blade whoosh
     const dur = 0.13;
-    const bufSize = Math.floor(ctx.sampleRate * dur);
-    const buf = ctx.createBuffer(1, bufSize, ctx.sampleRate);
-    const data = buf.getChannelData(0);
-    for (let i = 0; i < bufSize; i++) data[i] = (Math.random() * 2 - 1) * (1 - i / bufSize);
+    this._activeVoices += 1;
     const noise = ctx.createBufferSource();
-    noise.buffer = buf;
+    noise.buffer = this._getNoiseBuffer(ctx);
     const filter = ctx.createBiquadFilter();
     filter.type = "bandpass";
     filter.frequency.setValueAtTime(1800, now);
     filter.frequency.exponentialRampToValueAtTime(520, now + dur);
     filter.Q.value = 1.4;
     const nGain = ctx.createGain();
-    nGain.gain.setValueAtTime(0.18, now);
+    nGain.gain.setValueAtTime(0.18 * this.volumeScale, now);
     nGain.gain.exponentialRampToValueAtTime(0.001, now + dur);
     noise.connect(filter);
     filter.connect(nGain);
     nGain.connect(ctx.destination);
-    noise.start(now);
+    noise.onended = () => {
+      this._activeVoices = Math.max(0, this._activeVoices - 1);
+      try { noise.disconnect(); filter.disconnect(); nGain.disconnect(); } catch {}
+    };
+    noise.start(now, 0, dur);
     // Metallic blade slice
     this.playTone(620, 0.09, "sawtooth", 0.06, 170);
   }

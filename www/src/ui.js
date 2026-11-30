@@ -15,6 +15,7 @@ import {
   getRarityInfo,
   getWeaponCategory,
   isBetterEquipmentItem,
+  isMobileLayout,
   isTouchOnlyDevice,
   isWeaponSubPairValid,
   loadSavedRun,
@@ -646,7 +647,8 @@ export function renderShortcuts() {
   if (!Array.isArray(p.shortcuts)) p.shortcuts = [null, null, null, null, null];
   while (p.shortcuts.length < 5) p.shortcuts.push(null);
   const slots = p.shortcuts;
-  for (const containerId of ["mobile-shortcuts", "drawer-shortcuts"]) {
+  const bagOpen = !isMobileLayout() || Boolean(document.getElementById("panel-bag")?.classList.contains("mobile-open"));
+  for (const containerId of bagOpen ? ["mobile-shortcuts", "drawer-shortcuts"] : ["mobile-shortcuts"]) {
     const container = document.getElementById(containerId);
     if (!container) continue;
     container.innerHTML = "";
@@ -854,8 +856,11 @@ export function updateUI() {
     }
   }
 
+  const statsOpen = !isMobileLayout() || Boolean(document.getElementById("panel-stats")?.classList.contains("mobile-open"));
+  const bagOpen = !isMobileLayout() || Boolean(document.getElementById("panel-bag")?.classList.contains("mobile-open"));
+
   const statsSkillsEl = document.getElementById("stats-skills-list");
-  if (statsSkillsEl) {
+  if (statsSkillsEl && statsOpen) {
     statsSkillsEl.innerHTML = "";
     const activeSpells = getActiveSpells(p);
     activeSpells.forEach((sp, idx) => {
@@ -886,7 +891,7 @@ export function updateUI() {
   }
 
   const paperdollEl = document.getElementById("bag-equip-paperdoll");
-  if (paperdollEl) {
+  if (paperdollEl && bagOpen) {
     paperdollEl.innerHTML = "";
     const isRanger = p.heroClass === "ranger";
     const isMage = p.heroClass === "mage";
@@ -1060,6 +1065,7 @@ export function updateUI() {
   if (cancelBtn) cancelBtn.hidden = !batchSelectMode;
 
   const invGrid = document.getElementById("inventory-grid");
+  if (invGrid && bagOpen) {
   invGrid.innerHTML = "";
   for (let offset = 0; offset < pageSize; offset++) {
     const i = startIdx + offset;
@@ -1145,6 +1151,7 @@ export function updateUI() {
       btn.disabled = true;
     }
     invGrid.appendChild(btn);
+  }
   }
 
   const invUpgradePill = document.getElementById("inv-upgrade-pill");

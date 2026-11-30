@@ -38,7 +38,7 @@ import {
   touchAim,
   touchMove,
 } from "./state.js";
-import { hideMainMenu, showMainMenu, syncSettingsUI, updatePerfHUD, VOLUME_CYCLE } from "./ui.js";
+import { hideMainMenu, showMainMenu, syncSettingsUI, updatePerfHUD, updateUI, VOLUME_CYCLE } from "./ui.js";
 import { createNewRun, descendFloor, enterEndlessMode, restoreRun, triggerNearbyInteract } from "./world.js";
 
 function setupControls() {
@@ -169,11 +169,13 @@ function setupControls() {
     panelBag.classList.remove("mobile-open");
     panelLogs?.classList.remove("mobile-open");
     panelStats.classList.toggle("mobile-open");
+    if (panelStats.classList.contains("mobile-open")) updateUI();
   });
   document.getElementById("btn-mobile-bag").addEventListener("click", () => {
     panelStats.classList.remove("mobile-open");
     panelLogs?.classList.remove("mobile-open");
     panelBag.classList.toggle("mobile-open");
+    if (panelBag.classList.contains("mobile-open")) updateUI();
   });
   document.getElementById("btn-mobile-logs")?.addEventListener("click", () => {
     panelStats.classList.remove("mobile-open");
