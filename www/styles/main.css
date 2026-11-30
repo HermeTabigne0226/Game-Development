@@ -5973,3 +5973,45 @@ kbd {
   0%, 100% { filter: drop-shadow(0 0 2px rgba(255, 255, 255, 0.92)) drop-shadow(0 0 4px rgba(56, 189, 248, 0.95)) brightness(1.08); }
   50% { filter: drop-shadow(0 0 2.5px rgba(255, 255, 255, 1)) drop-shadow(0 0 4px rgba(250, 204, 21, 1)) brightness(1.2); }
 }
+
+.hud-active-skills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 6px;
+  max-width: 220px;
+  pointer-events: none;
+}
+
+.hud-active-skills:empty {
+  display: none;
+}
+
+.hud-skill-buff {
+  position: relative;
+  width: 34px;
+  height: 34px;
+  border-radius: 7px;
+  padding: 2.5px;
+  background: conic-gradient(var(--buff-color, #f43f5e) calc(var(--buff-pct, 1) * 360deg), rgba(15, 23, 42, 0.85) 0deg);
+  box-shadow: 0 0 8px var(--buff-glow, rgba(244, 63, 94, 0.45)), inset 0 0 2px rgba(0, 0, 0, 0.65);
+  box-sizing: border-box;
+}
+
+.hud-skill-buff.is-charge {
+  animation: hudBuffPulse 0.65s ease-in-out infinite alternate;
+}
+
+@keyframes hudBuffPulse {
+  from { filter: brightness(1); }
+  to { filter: brightness(1.22); }
+}
+
+.hud-skill-buff-icon {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border-radius: 5px;
+  object-fit: cover;
+  background: #0f172a;
+}

@@ -1946,126 +1946,156 @@ export function renderFrame(ts) {
     ctx.restore();
   }
 
-  // Compact Skill Charging & Active Duration Bars above the bottom HUD
-  const skillBars = [];
-  if (p.ultCharge) {
-    const dur = Math.max(0.05, p.ultCharge.duration || 1.0);
-    const rem = Math.max(0, p.ultCharge.timer);
-    skillBars.push({
-      label: p.ultCharge.spell?.name || (p.ultCharge.isEclipse ? "Crimson Eclipse" : "Skyfall Judgment"),
-      rem,
-      pct: Math.max(0, Math.min(1, 1 - rem / dur)),
-      color: p.ultCharge.isEclipse ? "#f43f5e" : "#facc15",
-      isCharge: true,
-    });
-  }
-  if (p.radiantCharge) {
-    const dur = Math.max(0.05, p.radiantCharge.duration || 0.55);
-    const rem = Math.max(0, p.radiantCharge.timer);
-    skillBars.push({
-      label: p.radiantCharge.spell?.name || "Radiant Cleave",
-      rem,
-      pct: Math.max(0, Math.min(1, 1 - rem / dur)),
-      color: "#facc15",
-      isCharge: true,
-    });
-  }
-  if (p.valiantCharge && p.valiantCharge.phase === "charge") {
-    const dur = Math.max(0.05, p.valiantCharge.duration || 0.45);
-    const rem = Math.max(0, p.valiantCharge.timer);
-    skillBars.push({
-      label: p.valiantCharge.spell?.name || "Valiant Charge",
-      rem,
-      pct: Math.max(0, Math.min(1, 1 - rem / dur)),
-      color: "#fbbf24",
-      isCharge: true,
-    });
-  }
-  if (p.feastWarlock && p.feastWarlock.timer > 0) {
-    const dur = Math.max(0.05, p.feastWarlock.spell?.duration || 2.0);
-    skillBars.push({ label: "Feast of the Warlock", rem: p.feastWarlock.timer, pct: Math.min(1, p.feastWarlock.timer / dur), color: "#f43f5e" });
-  }
-  if (p.pyroBeam && p.pyroBeam.timer > 0) {
-    const dur = Math.max(0.05, p.pyroBeam.duration || 2.0);
-    skillBars.push({ label: "Pyroclast Beam", rem: p.pyroBeam.timer, pct: Math.min(1, p.pyroBeam.timer / dur), color: "#f97316" });
-  }
-  if (p.rapidSlash && p.rapidSlash.timer > 0) {
-    const dur = Math.max(0.05, p.rapidSlash.duration || 1.6);
-    skillBars.push({ label: "Sacred Tempest", rem: p.rapidSlash.timer, pct: Math.min(1, p.rapidSlash.timer / dur), color: "#fde047" });
-  }
-  if (p.leafTempest && p.leafTempest.timer > 0) {
-    const dur = Math.max(0.05, p.leafTempest.duration || 3.5);
-    skillBars.push({ label: "Leaf Tempest", rem: p.leafTempest.timer, pct: Math.min(1, p.leafTempest.timer / dur), color: "#4ade80" });
-  }
-  if (p.stormField && p.stormField.timer > 0) {
-    const dur = Math.max(0.05, p.stormField.duration || 4.0);
-    skillBars.push({ label: "Tempest Field", rem: p.stormField.timer, pct: Math.min(1, p.stormField.timer / dur), color: "#38bdf8" });
-  }
-  if ((p.manaShieldTimer || 0) > 0) {
-    skillBars.push({ label: "Mana Shield", rem: p.manaShieldTimer, pct: Math.min(1, p.manaShieldTimer / 5.0), color: "#38bdf8" });
-  }
-  if ((p.retributionTimer || 0) > 0) {
-    const isReaver = p.heroClass === "reaver";
-    skillBars.push({
-      label: isReaver ? "Hematic Shroud" : "Seal of Retribution",
-      rem: p.retributionTimer,
-      pct: Math.min(1, p.retributionTimer / (isReaver ? 4.5 : 5.0)),
-      color: isReaver ? "#e11d48" : "#facc15",
-    });
-  }
-  if ((p.tempAtkTimer || 0) > 0) {
-    const isReaver = p.heroClass === "reaver";
-    skillBars.push({
-      label: isReaver ? "Pact of the Chalice" : "Battle Rally",
-      rem: p.tempAtkTimer,
-      pct: Math.min(1, p.tempAtkTimer / 5.0),
-      color: isReaver ? "#fb7185" : "#fb923c",
-    });
-  } else if ((p.hasteTimer || 0) > 0 && !p.feastWarlock && !p.stormField) {
-    skillBars.push({ label: "Haste", rem: p.hasteTimer, pct: Math.min(1, p.hasteTimer / 4.0), color: "#34d399" });
-  }
-
-  if (skillBars.length > 0) {
-    const barW = 156;
-    const barH = 6;
-    const rowH = 22;
-    const bx = (canvas.width - barW) * 0.5;
-    const baseY = canvas.height - (isMobileLayout() ? 94 : 98);
-    ctx.save();
-    for (let i = 0; i < Math.min(4, skillBars.length); i++) {
-      const sb = skillBars[i];
-      const ry = baseY - i * rowH;
-      // Compact pill backdrop
-      ctx.fillStyle = "rgba(15, 23, 42, 0.78)";
-      ctx.strokeStyle = "rgba(255, 255, 255, 0.16)";
-      ctx.lineWidth = 1;
-      ctx.beginPath();
-      ctx.roundRect(bx - 6, ry - 12, barW + 12, 20, 6);
-      ctx.fill();
-      ctx.stroke();
-
-      // Label left, remaining time right
-      ctx.font = "700 10px system-ui, sans-serif";
-      ctx.textBaseline = "bottom";
-      ctx.textAlign = "left";
-      ctx.fillStyle = sb.color;
-      ctx.fillText(sb.isCharge ? `▸ ${sb.label}` : sb.label, bx, ry - 1);
-      ctx.textAlign = "right";
-      ctx.fillStyle = "#e2e8f0";
-      ctx.fillText(`${sb.rem.toFixed(1)}s`, bx + barW, ry - 1);
-
-      // Progress track & fill
-      ctx.fillStyle = "rgba(30, 41, 59, 0.9)";
-      ctx.beginPath();
-      ctx.roundRect(bx, ry, barW, barH, 3);
-      ctx.fill();
-
-      ctx.fillStyle = sb.color;
-      ctx.beginPath();
-      ctx.roundRect(bx, ry, Math.max(3, barW * sb.pct), barH, 3);
-      ctx.fill();
+  // Rectangular Skill Icon Buff & Charging Indicators below the Bag button (border progress, no text)
+  const hudSkillsEl = document.getElementById("hud-active-skills");
+  if (hudSkillsEl) {
+    const skillBuffs = [];
+    if (p.ultCharge) {
+      const dur = Math.max(0.05, p.ultCharge.duration || 1.0);
+      const rem = Math.max(0, p.ultCharge.timer);
+      const isEc = Boolean(p.ultCharge.isEclipse);
+      skillBuffs.push({
+        id: isEc ? "charge_eclipse" : "charge_skyfall",
+        icon: p.ultCharge.spell?.icon || (isEc ? "assets/generated/reaver/reaver-skill-icons/128x128/reaver_ult_a_crimson_eclipse.png" : "assets/generated/skill_skyfall_judgment.jpg"),
+        pct: Math.max(0, Math.min(1, 1 - rem / dur)),
+        color: isEc ? "#f43f5e" : "#facc15",
+        glow: isEc ? "rgba(244, 63, 94, 0.65)" : "rgba(250, 204, 21, 0.65)",
+        isCharge: true,
+      });
     }
-    ctx.restore();
+    if (p.radiantCharge) {
+      const dur = Math.max(0.05, p.radiantCharge.duration || 0.55);
+      const rem = Math.max(0, p.radiantCharge.timer);
+      skillBuffs.push({
+        id: "charge_radiant",
+        icon: p.radiantCharge.spell?.icon || "assets/generated/skill_radiant_cleave.png",
+        pct: Math.max(0, Math.min(1, 1 - rem / dur)),
+        color: "#facc15",
+        glow: "rgba(250, 204, 21, 0.65)",
+        isCharge: true,
+      });
+    }
+    if (p.valiantCharge && p.valiantCharge.phase === "charge") {
+      const dur = Math.max(0.05, p.valiantCharge.duration || 0.45);
+      const rem = Math.max(0, p.valiantCharge.timer);
+      skillBuffs.push({
+        id: "charge_valiant",
+        icon: p.valiantCharge.spell?.icon || "assets/generated/skill_valiant_charge.png",
+        pct: Math.max(0, Math.min(1, 1 - rem / dur)),
+        color: "#fbbf24",
+        glow: "rgba(251, 191, 36, 0.65)",
+        isCharge: true,
+      });
+    }
+    if (p.feastWarlock && p.feastWarlock.timer > 0) {
+      const dur = Math.max(0.05, p.feastWarlock.spell?.duration || 2.0);
+      skillBuffs.push({
+        id: "buff_feast",
+        icon: p.feastWarlock.spell?.icon || "assets/generated/reaver/reaver-skill-icons/128x128/reaver_ult_b_feast_of_the_warlock.png",
+        pct: Math.min(1, p.feastWarlock.timer / dur),
+        color: "#f43f5e",
+        glow: "rgba(244, 63, 94, 0.55)",
+      });
+    }
+    if (p.pyroBeam && p.pyroBeam.timer > 0) {
+      const dur = Math.max(0.05, p.pyroBeam.duration || 2.0);
+      skillBuffs.push({
+        id: "buff_pyro",
+        icon: "assets/generated/skill_pyro_beam.png",
+        pct: Math.min(1, p.pyroBeam.timer / dur),
+        color: "#f97316",
+        glow: "rgba(249, 115, 22, 0.55)",
+      });
+    }
+    if (p.rapidSlash && p.rapidSlash.timer > 0) {
+      const dur = Math.max(0.05, p.rapidSlash.duration || 1.6);
+      skillBuffs.push({
+        id: "buff_tempest",
+        icon: "assets/generated/skill_radiant_cleave.png",
+        pct: Math.min(1, p.rapidSlash.timer / dur),
+        color: "#fde047",
+        glow: "rgba(253, 224, 71, 0.55)",
+      });
+    }
+    if (p.leafTempest && p.leafTempest.timer > 0) {
+      const dur = Math.max(0.05, p.leafTempest.duration || 3.5);
+      skillBuffs.push({
+        id: "buff_leaf",
+        icon: "assets/generated/skill_leaf_tempest.png",
+        pct: Math.min(1, p.leafTempest.timer / dur),
+        color: "#4ade80",
+        glow: "rgba(74, 222, 128, 0.55)",
+      });
+    }
+    if (p.stormField && p.stormField.timer > 0) {
+      const dur = Math.max(0.05, p.stormField.duration || 4.0);
+      skillBuffs.push({
+        id: "buff_storm",
+        icon: "assets/generated/skill_tempest_field.png",
+        pct: Math.min(1, p.stormField.timer / dur),
+        color: "#38bdf8",
+        glow: "rgba(56, 189, 248, 0.55)",
+      });
+    }
+    if ((p.manaShieldTimer || 0) > 0) {
+      skillBuffs.push({
+        id: "buff_manashield",
+        icon: "assets/generated/skill_mana_shield.png",
+        pct: Math.min(1, p.manaShieldTimer / 5.0),
+        color: "#38bdf8",
+        glow: "rgba(56, 189, 248, 0.55)",
+      });
+    }
+    if ((p.retributionTimer || 0) > 0) {
+      const isReaver = p.heroClass === "reaver";
+      skillBuffs.push({
+        id: "buff_retribution",
+        icon: isReaver ? "assets/generated/reaver/reaver-skill-icons/128x128/reaver_3b_hematic_shroud.png" : "assets/generated/skill_seal_retribution.png",
+        pct: Math.min(1, p.retributionTimer / (isReaver ? 4.5 : 5.0)),
+        color: isReaver ? "#e11d48" : "#facc15",
+        glow: isReaver ? "rgba(225, 29, 72, 0.55)" : "rgba(250, 204, 21, 0.55)",
+      });
+    }
+    if ((p.tempAtkTimer || 0) > 0) {
+      const isReaver = p.heroClass === "reaver";
+      skillBuffs.push({
+        id: "buff_tempatk",
+        icon: isReaver ? "assets/generated/reaver/reaver-skill-icons/128x128/reaver_3a_pact_of_the_chalice.png" : "assets/generated/skill_battle_rally.jpg",
+        pct: Math.min(1, p.tempAtkTimer / 5.0),
+        color: isReaver ? "#fb7185" : "#fb923c",
+        glow: isReaver ? "rgba(251, 113, 133, 0.55)" : "rgba(251, 146, 60, 0.55)",
+      });
+    } else if ((p.hasteTimer || 0) > 0 && !p.feastWarlock && !p.stormField) {
+      skillBuffs.push({
+        id: "buff_haste",
+        icon: "assets/generated/skill_sovereign_grace.png",
+        pct: Math.min(1, p.hasteTimer / 4.0),
+        color: "#34d399",
+        glow: "rgba(52, 211, 153, 0.55)",
+      });
+    }
+
+    const activeIds = new Set(skillBuffs.map((b) => b.id));
+    for (const child of [...hudSkillsEl.children]) {
+      if (!activeIds.has(child.dataset.buffId)) child.remove();
+    }
+    for (const sb of skillBuffs) {
+      let tile = hudSkillsEl.querySelector(`[data-buff-id="${sb.id}"]`);
+      if (!tile) {
+        tile = document.createElement("div");
+        tile.className = "hud-skill-buff" + (sb.isCharge ? " is-charge" : "");
+        tile.dataset.buffId = sb.id;
+        const img = document.createElement("img");
+        img.className = "hud-skill-buff-icon";
+        img.src = sb.icon;
+        img.alt = "";
+        tile.appendChild(img);
+        hudSkillsEl.appendChild(tile);
+      }
+      tile.style.setProperty("--buff-pct", sb.pct.toFixed(3));
+      tile.style.setProperty("--buff-color", sb.color);
+      tile.style.setProperty("--buff-glow", sb.glow);
+    }
   }
 
   const pAnimSheet = assets[`${heroPrefix}_${p.anim}`] || assets[`${heroPrefix}_idle`] || assets.gilded_idle;
