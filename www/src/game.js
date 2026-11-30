@@ -952,11 +952,18 @@ async function init() {
   const mobileAppBox = document.getElementById("menu-mobile-app-box");
   const mobileAppHint = document.getElementById("menu-mobile-app-hint");
   const installBtn = document.getElementById("btn-install-pwa");
+  const downloadApkBtn = document.getElementById("btn-download-apk");
   const isNativeApk = Boolean(window.Capacitor || window.AndroidApp);
   const isStandalone = window.matchMedia?.("(display-mode: standalone)")?.matches || window.navigator.standalone === true;
+  const isIOS = /iPad|iPhone|iPod/i.test(navigator.userAgent || "") || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
 
   if (mobileAppBox && !isNativeApk) {
     mobileAppBox.hidden = false;
+    if (isIOS && downloadApkBtn) downloadApkBtn.hidden = true;
+    if (isIOS && installBtn && !isStandalone) installBtn.textContent = "Install on iOS";
+    if (isIOS && mobileAppHint && !isStandalone) {
+      mobileAppHint.textContent = "In Safari: tap Share, then 'Add to Home Screen' to play full-screen.";
+    }
     if (installBtn && isStandalone) installBtn.hidden = true;
   }
 

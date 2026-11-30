@@ -393,7 +393,7 @@ class MusicPlayer {
       return;
     }
     this.currentKey = key;
-    const src = BGM_TRACKS[key];
+    let src = BGM_TRACKS[key];
     if (!src) return;
     if (!this.audio) {
       this.audio = new Audio();
@@ -401,6 +401,9 @@ class MusicPlayer {
       this.audio.preload = "metadata";
     } else {
       this.audio.pause();
+    }
+    if (src.endsWith(".ogg") && !this.audio.canPlayType("audio/ogg; codecs=vorbis")) {
+      src = src.replace(/\.ogg$/i, ".wav");
     }
     this.audio.src = src;
     this.audio.currentTime = 0;
