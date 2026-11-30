@@ -131,30 +131,33 @@
     <!-- Outer Bottom Bar (Outside Main Panel) -->
     <div class="menu-outer-bottom">
       <div class="menu-outer-bottom-left">
-        <div class="menu-footer-credit">
-          <img src="assets/jan_gamedev_logo.jpg" alt="JAN GAMEDEV" class="menu-studio-logo" />
-          <div class="menu-credit-text">
-            <strong>JAN GAMEDEV</strong>
-            <span>Feel free to send suggestions: <a href="mailto:herme.tabigne@gmail.com">herme.tabigne@gmail.com</a></span>
+        <button type="button" id="menu-btn-check-update" class="btn btn-secondary menu-outer-pill" hidden>
+          <img src="assets/jan_gamedev_logo.jpg" alt="" class="pixel-icon" />
+          <span>Check Update</span>
+        </button>
+        <div id="menu-mobile-app-box" class="menu-mobile-app" hidden>
+          <div class="menu-mobile-app-info">
+            <strong>Play on Your Phone</strong>
+            <span id="menu-mobile-app-hint">Download the Android APK or install as a mobile app.</span>
+          </div>
+          <div class="menu-mobile-app-actions">
+            <a
+              id="btn-download-apk"
+              class="btn btn-secondary btn-sm"
+              href="https://github.com/HermeTabigne0226/Game-Development/releases/latest/download/Chronicles-of-the-Shattered-Crown.apk"
+              target="_blank"
+              rel="noopener noreferrer"
+              download="Chronicles-of-the-Shattered-Crown.apk"
+            >Download APK</a>
+            <button type="button" id="btn-install-pwa" class="btn btn-primary btn-sm">Install App</button>
           </div>
         </div>
-        <button type="button" id="menu-btn-check-update" class="btn btn-secondary menu-outer-pill" hidden>Check Update</button>
       </div>
-      <div id="menu-mobile-app-box" class="menu-mobile-app" hidden>
-        <div class="menu-mobile-app-info">
-          <strong>Play on Your Phone</strong>
-          <span id="menu-mobile-app-hint">Download the Android APK or install as a mobile app.</span>
-        </div>
-        <div class="menu-mobile-app-actions">
-          <a
-            id="btn-download-apk"
-            class="btn btn-secondary btn-sm"
-            href="https://github.com/HermeTabigne0226/Game-Development/releases/latest/download/Chronicles-of-the-Shattered-Crown.apk"
-            target="_blank"
-            rel="noopener noreferrer"
-            download="Chronicles-of-the-Shattered-Crown.apk"
-          >Download APK</a>
-          <button type="button" id="btn-install-pwa" class="btn btn-primary btn-sm">Install App</button>
+      <div class="menu-footer-credit">
+        <img src="assets/jan_gamedev_logo.jpg" alt="JAN GAMEDEV" class="menu-studio-logo" />
+        <div class="menu-credit-text">
+          <strong>JAN GAMEDEV</strong>
+          <span>Feel free to send suggestions: <a href="mailto:herme.tabigne@gmail.com">herme.tabigne@gmail.com</a></span>
         </div>
       </div>
     </div>
