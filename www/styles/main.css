@@ -1792,7 +1792,7 @@ body[data-btn-size="big"] {
     filter: grayscale(1) brightness(0.42);
   }
   .touch-skill-btn.locked.can-upgrade img {
-    filter: grayscale(0.2) brightness(0.92);
+    filter: grayscale(1) brightness(0.48);
   }
   .touch-skill-btn.can-upgrade {
     border-color: #facc15;
@@ -2518,8 +2518,8 @@ body.pvp-active .canvas-frame {
 }
 
 .spell-btn.locked {
-  opacity: 0.5;
-  filter: grayscale(0.7);
+  opacity: 0.55;
+  filter: grayscale(1);
 }
 
 .spell-btn.locked .spell-meta span {
